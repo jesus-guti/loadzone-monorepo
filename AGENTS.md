@@ -41,3 +41,15 @@ The rules live in `.cursor/rules/`. Before editing code, read `loadzone-core.mdc
 | `loadzone-server-actions.mdc` | Server Actions |
 | `loadzone-testing.mdc` | Tests, validation, business rules or bug fixes |
 | `loadzone-spec-driven.mdc` | Non-trivial features or multi-file refactors |
+
+## Task workflow
+
+Applies when the maintainer asks you to implement or fix a Linear issue. A read-only question about an issue triggers none of this.
+
+1. Move the issue to **In Progress** when you start.
+2. Work on a branch created from `main`, named with the issue's Linear git branch name.
+3. When the work is verified, commit, push and open a pull request. Include the issue ID in the pull request title or description.
+4. Move the issue to **In Review** and comment with what changed and how it was verified.
+5. Ask before merging the pull request or marking the issue **Done**.
+
+If verification fails or is not possible, stop before step 3 and say why.
