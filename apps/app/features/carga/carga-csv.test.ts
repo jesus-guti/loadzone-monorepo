@@ -45,11 +45,11 @@ describe("formatCargaMicrocycleCsv", () => {
       '"Bea; Ruiz";;;;;;;',
       "Carlos;;;0;;;;",
       "Tiempo;0;0;80;0;0;0;0",
-      "Carga del día;0;0;200;0;0;0;0",
-      "Aguda 7d;0;0;67;50;40;33;29",
-      "Crónica 28d;0;0;67;50;40;33;29",
+      "Carga del día;0;0;400;0;0;0;0",
+      "Aguda 7d;0;0;133;100;80;67;57",
+      "Crónica 28d;0;0;133;100;80;67;57",
       "A:C;0;0;1,00;1,00;1,00;1,00;1,00",
-      "Sumatorio;200;;;;;;",
+      "Sumatorio;400;;;;;;",
     ]);
     expect(csv).not.toContain("+15%");
     expect(csv).not.toContain("MD");
