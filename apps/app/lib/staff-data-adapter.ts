@@ -1,4 +1,4 @@
-import type { MembershipRole } from "@repo/database";
+import type { Formation, MembershipRole } from "@repo/database";
 import { database } from "@repo/database";
 import { resolveStorageUrl } from "@repo/storage/shared";
 
@@ -30,6 +30,7 @@ export type StaffTeamRow = {
   ageBandPolicy: unknown;
   reminderConsentPolicy: unknown;
   minutesPromptHour: number;
+  defaultFormation: Formation;
 };
 
 export type StaffSeasonRow = {
@@ -64,6 +65,7 @@ const teamListSelect = {
   ageBandPolicy: true,
   reminderConsentPolicy: true,
   minutesPromptHour: true,
+  defaultFormation: true,
 } as const;
 
 async function loadClubAndTeams(input: {

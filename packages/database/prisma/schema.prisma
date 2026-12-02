@@ -45,6 +45,8 @@ enum Formation {
   F_4_2_3_1
   F_3_5_2
   F_5_3_2
+  F_5_4_1
+  F_3_4_3
 }
 
 enum LineupRole {
@@ -474,6 +476,8 @@ model Team {
   reminderConsentPolicy      Json?
   /// Local hour (0–23) when the staff minutes banner may appear.
   minutesPromptHour          Int              @default(20)
+  /// System of play a new Match lineup opens with.
+  defaultFormation           Formation        @default(F_4_3_3)
   createdAt                  DateTime         @default(now())
   updatedAt                  DateTime         @updatedAt
   club                       Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)

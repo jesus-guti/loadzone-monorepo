@@ -4,6 +4,7 @@ import { database, Prisma } from "@repo/database";
 import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { FORMATIONS, type Formation } from "@/features/minutes/derive";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { parseWellnessLimits } from "@/lib/wellness-limits";
 import { parseAgeBandPolicyFromFormData } from "../lib/age-band-policy-form";
@@ -61,6 +62,7 @@ const categorySchema = z.string().max(100);
 const timezoneSchema = z.string().min(2).max(100);
 const reminderMinutesSchema = z.coerce.number().int().min(0).max(1440);
 const optionalTemplateIdSchema = z.string().optional();
+const formationSchema = z.enum(FORMATIONS);
 
 export async function updateTeamCategory(
   category: string
@@ -107,6 +109,29 @@ export async function updateTeamTimezone(
     return ok();
   } catch {
     return fail("No se pudo guardar la zona horaria.");
+  }
+}
+
+export async function updateTeamDefaultFormation(
+  formation: Formation
+): Promise<SettingsFieldResult> {
+  try {
+    const staffContext = await requireActiveTeam();
+    if (!staffContext) {
+      return fail("Equipo no encontrado");
+    }
+    const parsed = formationSchema.safeParse(formation);
+    if (!parsed.success) {
+      return fail("Sistema de juego no válido");
+    }
+    await database.team.update({
+      where: { id: staffContext.activeTeam.id },
+      data: { defaultFormation: parsed.data },
+    });
+    revalidateEquipo();
+    return ok();
+  } catch {
+    return fail("No se pudo guardar el sistema de juego.");
   }
 }
 

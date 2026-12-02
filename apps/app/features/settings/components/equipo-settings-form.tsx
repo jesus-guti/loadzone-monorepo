@@ -1,9 +1,22 @@
 "use client";
 
 import { Input } from "@repo/design-system/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@repo/design-system/components/select";
 import { useState } from "react";
 import {
+  FORMATION_LABEL,
+  FORMATIONS,
+  type Formation,
+} from "@/features/minutes/derive";
+import {
   updateTeamCategory,
+  updateTeamDefaultFormation,
   updateTeamTimezone,
 } from "../actions/settings-field-actions";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
@@ -14,19 +27,24 @@ type EquipoSettingsFormProps = {
   readonly teamId: string;
   readonly initialCategory: string;
   readonly initialTimezone: string;
+  readonly initialDefaultFormation: Formation;
 };
 
 export function EquipoSettingsForm({
   teamId,
   initialCategory,
   initialTimezone,
+  initialDefaultFormation,
 }: EquipoSettingsFormProps) {
-  const { saveDebounced, flushDebounced } = useSettingsAutosave({
+  const { saveImmediate, saveDebounced, flushDebounced } = useSettingsAutosave({
     teamId,
     routeKey: "equipo",
   });
   const [category, setCategory] = useState(initialCategory);
   const [timezone, setTimezone] = useState(initialTimezone);
+  const [defaultFormation, setDefaultFormation] = useState(
+    initialDefaultFormation
+  );
 
   return (
     <div>
@@ -45,6 +63,40 @@ export function EquipoSettingsForm({
             }}
             placeholder="Ej: Juvenil, Senior, Cadete"
           />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Alineación">
+        <SettingsRow
+          description="Con el que empieza cada partido. Puedes cambiarlo en el partido."
+          htmlFor="settings-default-formation"
+          label="Sistema de juego"
+        >
+          <Select
+            items={FORMATIONS.map((item) => ({
+              value: item,
+              label: FORMATION_LABEL[item],
+            }))}
+            onValueChange={(next) => {
+              const formation = FORMATIONS.find((item) => item === next);
+              if (formation) {
+                setDefaultFormation(formation);
+                saveImmediate(() => updateTeamDefaultFormation(formation));
+              }
+            }}
+            value={defaultFormation}
+          >
+            <SelectTrigger className="w-full" id="settings-default-formation">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FORMATIONS.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {FORMATION_LABEL[item]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsRow>
       </SettingsSection>
 
