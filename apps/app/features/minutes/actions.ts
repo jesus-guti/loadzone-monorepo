@@ -8,6 +8,7 @@ import {
   type Formation,
   minutesPlayedByPlayer,
 } from "@/features/minutes/derive";
+import { substitutionError } from "@/features/minutes/lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 type ActionResult = { success: boolean; error?: string };
@@ -132,6 +133,10 @@ export async function saveMatchLineup(
     const ids = new Set([...data.starterIds, ...data.benchIds]);
     if (ids.size !== data.starterIds.length + data.benchIds.length) {
       return { success: false, error: "Un jugador no puede repetirse" };
+    }
+    const changeError = substitutionError(data);
+    if (changeError) {
+      return { success: false, error: changeError };
     }
     const { error, session } = await sessionForStaff(data.sessionId);
     if (error || !session) {
