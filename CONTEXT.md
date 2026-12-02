@@ -133,11 +133,11 @@ The single duration of a non-match **Session** (training, recovery, or other). E
 _Avoid_: Per-player training minutes; check-in duration; **Minutes played**.
 
 **Match lineup**:
-The starters and the bench for one match **Session**, laid out on one of seven formations: 4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 5-4-1, or 3-4-3. Each **Team** has a default formation, set in team settings. A match with no saved lineup opens on that default, with the starters and bench of the previous match; a formation changed for one match is not carried to the next. Changing the default does not alter saved lineups. Switching formation on a match keeps the same starters and bench; only the shape changes. There is no library of named lineups. Bench players stay at 0 **Minutes played** until a **Substitution** brings them on. **Minutes played** are not entered by hand.
+The starters and the bench for one match **Session**, laid out on one of seven formations: 4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 5-4-1, or 3-4-3. Each **Team** has a default formation, set in team settings. A match with no saved lineup opens on that default, with the starters and bench of the previous match; a formation changed for one match is not carried to the next. Changing the default does not alter saved lineups. Switching formation on a match keeps the same starters and bench; only the shape changes. The stored order of the starters is their place in the shape, from the goalkeeper forward, left to right. There is no library of named lineups. Bench players stay at 0 **Minutes played** until a **Substitution** brings them on. **Minutes played** are not entered by hand.
 _Avoid_: A free list of minutes per player; rebuilding the XI from scratch every match when the previous one still applies; treating the bench as full-match minutes; a custom-drawn formation.
 
 **Substitution**:
-One change in a match: a player leaves and, unless it is a sending-off, another enters at a given minute. A sending-off is an exit with no entry; that player’s **Minutes played** stop at that minute and nobody receives the rest. **Minutes played** are derived from these events.
+One change in a match: a player leaves and, unless it is a sending-off, another enters at a given minute. A sending-off is an exit with no entry; that player’s **Minutes played** stop at that minute and nobody receives the rest. Only a **Player** on the pitch can leave, and only a bench **Player** who has not yet come on can enter. **Minutes played** are derived from these events.
 _Avoid_: Typing the resulting minutes instead of the minute of the change; forcing a replacement on a sending-off.
 
 **Minutes played**:

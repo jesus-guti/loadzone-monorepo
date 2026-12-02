@@ -68,8 +68,14 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
   if (!session) {
     notFound();
   }
+  // Archived players of a saved lineup stay listed so it is shown whole.
+  const savedIds =
+    session.lineup?.players.map((player) => player.playerId) ?? [];
   const players = await database.player.findMany({
-    where: { teamId: session.teamId, isArchived: false },
+    where: {
+      teamId: session.teamId,
+      OR: [{ isArchived: false }, { id: { in: savedIds } }],
+    },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
