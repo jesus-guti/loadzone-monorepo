@@ -139,13 +139,22 @@ function onePlayerMinutes(
   const open = Math.max(0, Math.min(leave, end) - Math.min(entered, end));
   return (
     open +
-    stoppageCredit(entered, exited, input.extraTime, [
-      input.stoppageFirst,
-      input.stoppageSecond,
-      input.extraTime ? input.stoppageExtraFirst : 0,
-      input.extraTime ? input.stoppageExtraSecond : 0,
-    ])
+    stoppageCredit(entered, exited, input.extraTime, creditedStoppage(input))
   );
+}
+
+/**
+ * With nothing marked in either regulation half, the second half takes the
+ * stoppage that brings a match to its default length.
+ */
+function creditedStoppage(input: LineupMinutesInput): readonly number[] {
+  const unmarked = input.stoppageFirst === 0 && input.stoppageSecond === 0;
+  return [
+    input.stoppageFirst,
+    unmarked ? UNLOGGED_MATCH_MINUTES - 90 : input.stoppageSecond,
+    input.extraTime ? input.stoppageExtraFirst : 0,
+    input.extraTime ? input.stoppageExtraSecond : 0,
+  ];
 }
 
 /** Open-play minutes plus stoppage for players still on at each whistle. */
@@ -161,12 +170,9 @@ export function minutesPlayedByPlayer(
 }
 
 export function fullMatchLength(input: LineupMinutesInput): number {
-  const open = input.extraTime ? 120 : 90;
-  return (
-    open +
-    input.stoppageFirst +
-    input.stoppageSecond +
-    (input.extraTime ? input.stoppageExtraFirst + input.stoppageExtraSecond : 0)
+  return creditedStoppage(input).reduce(
+    (total, minutes) => total + minutes,
+    regulationEnd(input.extraTime)
   );
 }
 

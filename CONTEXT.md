@@ -145,7 +145,7 @@ A **Player**’s time on the pitch in one match **Session**, derived from the **
 _Avoid_: Typing each player’s match minutes by hand; using the player’s check-in duration as match minutes.
 
 **Full match length**:
-Regulation time plus the stoppage staff mark for each half, and the same again for each half of extra time when the match has it. A player on the pitch for the whole match is credited every half they finish and that half’s stoppage. Stoppage for a half is credited only to players still on at that half’s whistle. A **Substitution** minute at 46–90 falls in the second half.
+Regulation time plus the stoppage staff mark for each half, and the same again for each half of extra time when the match has it. A player on the pitch for the whole match is credited every half they finish and that half’s stoppage. Stoppage for a half is credited only to players still on at that half’s whistle. A **Substitution** minute at 46–90 falls in the second half. When no stoppage is marked in either regulation half, the second half counts 5, so a match without extra time lasts 95.
 _Avoid_: A flat 90 that ignores stoppage; one stoppage figure for the whole match; giving stoppage to a player already substituted off.
 
 **Team day minutes**:
