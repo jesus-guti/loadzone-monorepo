@@ -153,7 +153,7 @@ The single duration for a civil day used when computing that day’s **Team dail
 _Avoid_: Minutes played; per-player duration; a separate staff field beside the training duration or the match stoppage; summing training and match on the same civil day.
 
 **Team daily load**:
-That civil day’s team load: the mean RPE of players who reported RPE, multiplied by the **Team day minutes**. A civil day with no reported RPE is 0.
+That civil day’s team load: the mean RPE of players who reported an RPE above 0, multiplied by the **Team day minutes**. A reported 0 means the player did not train and stays out of the mean. A civil day with no RPE above 0 is 0.
 _Avoid_: Player sRPE; **PlayerDailyStats** acute load; omitting a rest day from the mean.
 
 **Acute team load**:

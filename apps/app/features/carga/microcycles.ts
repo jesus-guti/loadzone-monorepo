@@ -32,7 +32,7 @@ export type DayColumn = {
   /** Null on a Monday–Sunday week with no match. */
   readonly matchDay: string | null;
   readonly minutes: number;
-  /** Mean personal load of players who reported RPE. Rest days are 0. */
+  /** Mean personal load of players who reported RPE above 0. Rest days are 0. */
   readonly teamLoad: number;
   readonly jump: boolean;
   readonly acute: number;
@@ -52,7 +52,7 @@ export type PlayerRow = {
   readonly name: string;
   /** Session load (RPE × shared minutes). Feeds team daily load. */
   readonly loads: readonly number[];
-  /** Reported RPE (1–10). Null when the player did not report that day. */
+  /** Reported RPE (0–10). Null when the player did not report that day. */
   readonly rpe: readonly (number | null)[];
 };
 
@@ -260,7 +260,8 @@ export function buildMicrocycleSheet(
 
   const teamLoads = dates.map((date, dayIndex) => {
     const reported = players.flatMap((player, playerIndex) => {
-      if (input.players[playerIndex]?.rpeByDate[date] === undefined) {
+      const rpe = input.players[playerIndex]?.rpeByDate[date];
+      if (rpe === undefined || rpe === 0) {
         return [];
       }
       return [player.loads[dayIndex] ?? 0];

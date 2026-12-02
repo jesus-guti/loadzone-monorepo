@@ -119,6 +119,28 @@ describe("buildMicrocycleSheet", () => {
     expect(matchDay.players[0]?.loads[0]).toBe(7 * MATCH_MINUTES);
   });
 
+  it("leaves a reported RPE of 0 out of the team mean", () => {
+    const sheet = buildMicrocycleSheet({
+      seasonStart: "2026-08-03",
+      seasonEnd: "2026-08-04",
+      matchDates: [],
+      sessionDates: ["2026-08-03", "2026-08-04"],
+      players: [
+        {
+          id: "a",
+          name: "Aitor",
+          rpeByDate: { "2026-08-03": 6, "2026-08-04": 0 },
+        },
+        { id: "b", name: "Bruno", rpeByDate: { "2026-08-03": 0 } },
+      ],
+    });
+
+    expect(sheet.days[0]?.teamLoad).toBe(6 * SESSION_MINUTES);
+    expect(sheet.days[1]?.teamLoad).toBe(0);
+    expect(sheet.players[1]?.rpe[0]).toBe(0);
+    expect(sheet.players[1]?.loads[0]).toBe(0);
+  });
+
   it("uses logged team day minutes, including the sum of two matches", () => {
     const sheet = buildMicrocycleSheet({
       seasonStart: "2026-08-03",
