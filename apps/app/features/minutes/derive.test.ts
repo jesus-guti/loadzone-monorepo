@@ -162,9 +162,16 @@ describe("matchLineupStart", () => {
     ],
   };
 
+  const activePlayerIds = new Set(["a", "b", "c", "z"]);
+
   it("takes the system from the team and the players from the previous match", () => {
     expect(
-      matchLineupStart({ saved: null, previous, teamDefault: "F_5_4_1" })
+      matchLineupStart({
+        saved: null,
+        previous,
+        teamDefault: "F_5_4_1",
+        activePlayerIds,
+      })
     ).toEqual({
       formation: "F_5_4_1",
       starterIds: ["a", "b"],
@@ -178,13 +185,34 @@ describe("matchLineupStart", () => {
       players: [{ playerId: "z", role: "STARTER" as const, sortOrder: 0 }],
     };
     expect(
-      matchLineupStart({ saved, previous, teamDefault: "F_5_4_1" })
+      matchLineupStart({
+        saved,
+        previous,
+        teamDefault: "F_5_4_1",
+        activePlayerIds,
+      })
     ).toEqual({ formation: "F_3_4_3", starterIds: ["z"], benchIds: [] });
   });
 
   it("starts empty on the team system when there is no earlier lineup", () => {
     expect(
-      matchLineupStart({ saved: null, previous: null, teamDefault: "F_4_4_2" })
+      matchLineupStart({
+        saved: null,
+        previous: null,
+        teamDefault: "F_4_4_2",
+        activePlayerIds,
+      })
     ).toEqual({ formation: "F_4_4_2", starterIds: [], benchIds: [] });
+  });
+
+  it("does not copy a player who is no longer on the active roster", () => {
+    expect(
+      matchLineupStart({
+        saved: null,
+        previous,
+        teamDefault: "F_4_4_2",
+        activePlayerIds: new Set(["b"]),
+      })
+    ).toEqual({ formation: "F_4_4_2", starterIds: ["b"], benchIds: [] });
   });
 });

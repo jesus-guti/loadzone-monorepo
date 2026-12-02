@@ -51,14 +51,19 @@ function idsByRole(
 
 /**
  * What a match's lineup editor opens with. A saved lineup wins whole. A new one
- * takes the system from the Team and only the players from the previous match.
+ * takes the system from the Team and only the players from the previous match,
+ * leaving out those no longer on the active roster (they cannot be saved).
  */
 export function matchLineupStart(input: {
   readonly saved: StoredLineup | null;
   readonly previous: StoredLineup | null;
   readonly teamDefault: Formation;
+  readonly activePlayerIds: ReadonlySet<string>;
 }): LineupStart {
-  const players = (input.saved ?? input.previous)?.players ?? [];
+  const copied = input.previous?.players.filter((player) =>
+    input.activePlayerIds.has(player.playerId)
+  );
+  const players = input.saved?.players ?? copied ?? [];
   return {
     formation: input.saved?.formation ?? input.teamDefault,
     starterIds: idsByRole(players, "STARTER"),

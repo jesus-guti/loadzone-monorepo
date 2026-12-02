@@ -3,33 +3,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
-import { matchLineupStart, type StoredLineup } from "@/features/minutes/derive";
+import { matchLineupStart } from "@/features/minutes/derive";
 import { MinutesEditor } from "@/features/minutes/minutes-editor";
+import { previousLineup } from "@/features/minutes/previous-lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = { title: "Minutos | LoadZone" };
 
 type PageProps = { params: Promise<{ sessionId: string }> };
-
-async function previousLineup(
-  teamId: string,
-  startsAt: Date
-): Promise<StoredLineup | null> {
-  return database.matchLineup.findFirst({
-    where: {
-      teamSession: {
-        teamId,
-        type: "MATCH",
-        startsAt: { lt: startsAt },
-      },
-    },
-    orderBy: { teamSession: { startsAt: "desc" } },
-    select: {
-      formation: true,
-      players: { select: { playerId: true, role: true, sortOrder: true } },
-    },
-  });
-}
 
 const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
   const { sessionId } = await params;
@@ -81,6 +62,7 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
     saved: session.lineup,
     previous,
     teamDefault: staff.activeTeam.defaultFormation,
+    activePlayerIds: new Set(players.map((player) => player.id)),
   });
   return (
     <>
