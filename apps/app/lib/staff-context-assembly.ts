@@ -1,5 +1,5 @@
 import type { CurrentUser } from "@repo/auth/server";
-import type { MembershipRole, PlatformRole } from "@repo/database";
+import type { Formation, MembershipRole, PlatformRole } from "@repo/database";
 import {
   type AgeBandPolicy,
   parseAgeBandPolicy,
@@ -50,6 +50,7 @@ export type TeamSummary = {
   reminderConsentPolicy: ReminderConsentPolicy;
   reminderConsentPolicySource: "team" | "defaults";
   minutesPromptHour: number;
+  defaultFormation: Formation;
 };
 
 export type StaffClubSummary = {
@@ -126,6 +127,7 @@ export function assembleStaffContext(input: AssembleInput): StaffContext {
       reminderConsentPolicy: reminderConsent.policy,
       reminderConsentPolicySource: reminderConsent.source,
       minutesPromptHour: team.minutesPromptHour,
+      defaultFormation: team.defaultFormation,
     };
   });
 

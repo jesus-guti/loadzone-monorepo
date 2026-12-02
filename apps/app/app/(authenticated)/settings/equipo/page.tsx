@@ -17,6 +17,7 @@ export default async function EquipoSettingsPage() {
     <EquipoSettingsForm
       key={staffContext.activeTeam.id}
       teamId={staffContext.activeTeam.id}
+      initialDefaultFormation={staffContext.activeTeam.defaultFormation}
       initialCategory={staffContext.activeTeam.category ?? ""}
       initialTimezone={staffContext.activeTeam.timezone}
     />

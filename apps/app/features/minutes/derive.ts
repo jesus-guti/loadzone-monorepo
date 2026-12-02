@@ -3,22 +3,68 @@ export const UNLOGGED_MATCH_MINUTES = 95;
 export const DEFAULT_PROMPT_HOUR = 20;
 
 export const FORMATIONS = [
-  "F_4_3_3",
   "F_4_4_2",
+  "F_4_3_3",
   "F_4_2_3_1",
   "F_3_5_2",
   "F_5_3_2",
+  "F_5_4_1",
+  "F_3_4_3",
 ] as const;
 
 export type Formation = (typeof FORMATIONS)[number];
 
 export const FORMATION_LABEL: Record<Formation, string> = {
-  F_4_3_3: "4-3-3",
   F_4_4_2: "4-4-2",
+  F_4_3_3: "4-3-3",
   F_4_2_3_1: "4-2-3-1",
   F_3_5_2: "3-5-2",
   F_5_3_2: "5-3-2",
+  F_5_4_1: "5-4-1",
+  F_3_4_3: "3-4-3",
 };
+
+export type StoredLineup = {
+  readonly formation: Formation;
+  readonly players: readonly {
+    readonly playerId: string;
+    readonly role: "STARTER" | "BENCH";
+    readonly sortOrder: number;
+  }[];
+};
+
+export type LineupStart = {
+  readonly formation: Formation;
+  readonly starterIds: readonly string[];
+  readonly benchIds: readonly string[];
+};
+
+function idsByRole(
+  players: StoredLineup["players"],
+  role: "STARTER" | "BENCH"
+): string[] {
+  return players
+    .filter((player) => player.role === role)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((player) => player.playerId);
+}
+
+/**
+ * What a match's lineup editor opens with. A saved lineup wins whole. A new one
+ * takes the system from the Team and only the players from the previous match.
+ */
+export function matchLineupStart(input: {
+  readonly saved: StoredLineup | null;
+  readonly previous: StoredLineup | null;
+  readonly teamDefault: Formation;
+}): LineupStart {
+  const players = (input.saved ?? input.previous)?.players ?? [];
+  return {
+    formation: input.saved?.formation ?? input.teamDefault,
+    starterIds: idsByRole(players, "STARTER"),
+    benchIds: idsByRole(players, "BENCH"),
+  };
+}
 
 export type SubstitutionInput = {
   readonly minute: number;

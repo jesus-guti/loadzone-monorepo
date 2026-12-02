@@ -58,6 +58,7 @@ function makeTeam(id: string, overrides?: Partial<StaffTeamRow>): StaffTeamRow {
     ageBandPolicy: null,
     reminderConsentPolicy: null,
     minutesPromptHour: 20,
+    defaultFormation: "F_4_3_3",
     ...overrides,
   };
 }

@@ -1,7 +1,10 @@
 import { resolveLoadMinutes } from "@repo/database/session-minutes";
 import { describe, expect, it } from "vitest";
 import {
+  FORMATION_LABEL,
+  FORMATIONS,
   fullMatchLength,
+  matchLineupStart,
   minutesPlayedByPlayer,
   shouldPromptMinutes,
   teamDayMinutes,
@@ -132,5 +135,56 @@ describe("resolveLoadMinutes", () => {
         checkInDuration: 40,
       })
     ).toBe(40);
+  });
+});
+
+describe("formation catalogue", () => {
+  it("offers exactly the seven systems", () => {
+    expect(FORMATIONS.map((formation) => FORMATION_LABEL[formation])).toEqual([
+      "4-4-2",
+      "4-3-3",
+      "4-2-3-1",
+      "3-5-2",
+      "5-3-2",
+      "5-4-1",
+      "3-4-3",
+    ]);
+  });
+});
+
+describe("matchLineupStart", () => {
+  const previous = {
+    formation: "F_3_5_2" as const,
+    players: [
+      { playerId: "c", role: "BENCH" as const, sortOrder: 0 },
+      { playerId: "b", role: "STARTER" as const, sortOrder: 1 },
+      { playerId: "a", role: "STARTER" as const, sortOrder: 0 },
+    ],
+  };
+
+  it("takes the system from the team and the players from the previous match", () => {
+    expect(
+      matchLineupStart({ saved: null, previous, teamDefault: "F_5_4_1" })
+    ).toEqual({
+      formation: "F_5_4_1",
+      starterIds: ["a", "b"],
+      benchIds: ["c"],
+    });
+  });
+
+  it("keeps a saved match's own system and players", () => {
+    const saved = {
+      formation: "F_3_4_3" as const,
+      players: [{ playerId: "z", role: "STARTER" as const, sortOrder: 0 }],
+    };
+    expect(
+      matchLineupStart({ saved, previous, teamDefault: "F_5_4_1" })
+    ).toEqual({ formation: "F_3_4_3", starterIds: ["z"], benchIds: [] });
+  });
+
+  it("starts empty on the team system when there is no earlier lineup", () => {
+    expect(
+      matchLineupStart({ saved: null, previous: null, teamDefault: "F_4_4_2" })
+    ).toEqual({ formation: "F_4_4_2", starterIds: [], benchIds: [] });
   });
 });

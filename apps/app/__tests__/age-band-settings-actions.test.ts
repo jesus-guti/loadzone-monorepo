@@ -88,6 +88,7 @@ function staffFixture(overrides?: Partial<StaffContext>): StaffContext {
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       reminderConsentPolicySource: "defaults",
       minutesPromptHour: 20,
+      defaultFormation: "F_4_3_3",
     },
     ...overrides,
   } as StaffContext;
