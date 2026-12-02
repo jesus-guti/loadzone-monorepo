@@ -127,6 +127,24 @@ export function anchorDayKey(
   return days.find((day) => day.key > today)?.key ?? days.at(-1)?.key ?? null;
 }
 
+export type MicrocycleStatus = "pasado" | "en-curso" | "futuro";
+
+/** Where a Monday–Sunday block sits relative to today. */
+export function microcycleStatus(
+  microcycle: { readonly days: readonly { readonly key: string }[] },
+  today: string
+): MicrocycleStatus {
+  const first = microcycle.days[0];
+  const last = microcycle.days.at(-1);
+  if (first && first.key > today) {
+    return "futuro";
+  }
+  if (last && last.key < today) {
+    return "pasado";
+  }
+  return "en-curso";
+}
+
 /** "A. Apellido": initial plus first surname. A single word is truncated. */
 export function abbreviatePlayerName(name: string): string {
   const parts = name

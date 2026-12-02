@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MicrocycleChart } from "./microcycle-chart";
+import { buildMicrocycleSheet, microcycleStatus } from "./microcycles";
+
+const sheet = buildMicrocycleSheet({
+  seasonStart: "2026-08-03",
+  seasonEnd: "2026-08-23",
+  matchDates: [],
+  sessionDates: ["2026-08-04", "2026-08-06", "2026-08-11"],
+  players: [
+    {
+      id: "p1",
+      name: "Ana Ruiz",
+      rpeByDate: { "2026-08-04": 5, "2026-08-06": 5, "2026-08-11": 3 },
+    },
+  ],
+});
+
+afterEach(cleanup);
+
+describe("microcycleStatus", () => {
+  it.each([
+    ["2026-08-02", ["futuro", "futuro", "futuro"]],
+    ["2026-08-10", ["pasado", "en-curso", "futuro"]],
+    ["2026-08-16", ["pasado", "en-curso", "futuro"]],
+    ["2026-08-24", ["pasado", "pasado", "pasado"]],
+  ])("places each week relative to %s", (today, expected) => {
+    expect(
+      sheet.microcycles.map((item) => microcycleStatus(item, today))
+    ).toEqual(expected);
+  });
+});
+
+describe("MicrocycleChart", () => {
+  it("compares every week's load sum and marks the one in progress", () => {
+    render(
+      <MicrocycleChart
+        microcycles={sheet.microcycles}
+        onSelect={() => undefined}
+        today="2026-08-12"
+      />
+    );
+
+    expect(
+      screen.getAllByRole("button").map((bar) => bar.getAttribute("aria-label"))
+    ).toEqual([
+      "Microciclo 1: 800",
+      "Microciclo 2: 240, en curso",
+      "Microciclo 3: 0",
+    ]);
+    expect(screen.getByText(/Microciclo 2 · 240 · en curso/)).toBeTruthy();
+  });
+
+  it("selects a week and asks the grid to show its Monday", () => {
+    const onSelect = vi.fn();
+    render(
+      <MicrocycleChart
+        microcycles={sheet.microcycles}
+        onSelect={onSelect}
+        today="2026-08-12"
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Microciclo 1: 800" }));
+
+    expect(onSelect).toHaveBeenCalledWith("2026-08-03");
+    expect(screen.getByText("Microciclo 1 · 800")).toBeTruthy();
+  });
+});
