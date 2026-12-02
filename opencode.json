@@ -3,7 +3,6 @@
   "instructions": [
     ".cursor/rules/loadzone-core.mdc",
     ".cursor/rules/loadzone-architecture.mdc",
-    ".cursor/rules/loadzone-bugfix.mdc",
     ".cursor/rules/loadzone-admin-shell.mdc",
     ".cursor/rules/loadzone-content-design.mdc",
     ".cursor/rules/loadzone-design-system.mdc",

@@ -4,7 +4,7 @@
 
 - **Repository files** (`CONTEXT.md`, PRDs under `.scratch/`, `docs/**`, ADRs, issue markdown, code comments meant for maintainers): write in **English**.
 - **Product UI copy** in apps: use **Spanish** (and keep translation/i18n patterns consistent with each app’s approach).
-- **Grill sessions** (`/grill-me`, `/grill-with-docs`): you may ask the maintainer questions in **Spanish** for clarity; anything **saved to the repo** from those sessions (glossary updates, PRDs, ADRs, specs) must be **English**.
+- **Grill sessions** (the agent interviews the maintainer): you may ask the maintainer questions in **Spanish** for clarity; anything **saved to the repo** from those sessions (glossary updates, PRDs, ADRs, specs) must be **English**.
 
 ## Agent skills
 
@@ -23,3 +23,21 @@ Five triage roles use the default strings (`needs-triage`, …) as Linear labels
 ### Product direction
 
 Staff ICP pivot (preparador físico, Match Day–centric planning, **Carga**, minimize time-in-app): see `docs/agents/product-direction.md` and always-on rule `loadzone-product-direction.mdc`.
+
+## Project rules
+
+The rules live in `.cursor/rules/`. Before editing code, read `loadzone-core.mdc` and every other rule whose row matches the work.
+
+| Rule file | Read when |
+| --- | --- |
+| `loadzone-core.mdc` | Always |
+| `loadzone-product-direction.mdc` | Planning or building staff features |
+| `loadzone-design-system.mdc` | UI in `apps/app`, `apps/player` or `packages/design-system` |
+| `loadzone-architecture.mdc` | Code or data flow in `apps/app`, `apps/player` or `apps/api` |
+| `loadzone-admin-shell.mdc` | Staff app screens and navigation |
+| `loadzone-player-pwa.mdc` | Anything in `apps/player` |
+| `loadzone-content-design.mdc` | UI copy |
+| `loadzone-loading-ux.mdc` | Loading states |
+| `loadzone-server-actions.mdc` | Server Actions |
+| `loadzone-testing.mdc` | Tests, validation, business rules or bug fixes |
+| `loadzone-spec-driven.mdc` | Non-trivial features or multi-file refactors |
