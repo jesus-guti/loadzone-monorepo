@@ -62,6 +62,30 @@ describe("minutesPlayedByPlayer", () => {
   });
 });
 
+describe("a lineup with no stoppage marked", () => {
+  const unmarked = {
+    ...base,
+    stoppageFirst: 0,
+    stoppageSecond: 0,
+    stoppageExtraFirst: 0,
+    stoppageExtraSecond: 0,
+  };
+
+  it("counts 95 for whoever finishes the match", () => {
+    const played = minutesPlayedByPlayer({
+      ...unmarked,
+      substitutions: [{ minute: 60, playerOutId: "a", playerInId: "c" }],
+    });
+    expect(played).toEqual({ a: 60, b: 95, c: 35 });
+    expect(fullMatchLength(unmarked)).toBe(95);
+  });
+
+  it("keeps the marked figures once either half has stoppage", () => {
+    expect(fullMatchLength({ ...unmarked, stoppageFirst: 2 })).toBe(92);
+    expect(fullMatchLength({ ...unmarked, stoppageSecond: 3 })).toBe(93);
+  });
+});
+
 describe("teamDayMinutes", () => {
   it("sums both full match lengths and ignores training on a match day", () => {
     expect(
