@@ -173,10 +173,11 @@ export async function GET(request: Request): Promise<NextResponse> {
               tqrEntries.length
             : null;
 
+        // A reported 0 means the player did not train.
+        const trainedRpe = rpeOnlyEntries.flatMap((e) => (e.rpe ? [e.rpe] : []));
         const rpeAvg7d =
-          rpeOnlyEntries.length > 0
-            ? rpeOnlyEntries.reduce((sum, e) => sum + (e.rpe ?? 0), 0) /
-              rpeOnlyEntries.length
+          trainedRpe.length > 0
+            ? trainedRpe.reduce((sum, rpe) => sum + rpe, 0) / trainedRpe.length
             : null;
 
         const riskLevel = determineRiskLevel(acwr);
