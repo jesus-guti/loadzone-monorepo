@@ -1,4 +1,5 @@
 import { addCivilDays } from "@repo/database/recoverable-streak";
+import { isTrainedRpe } from "@repo/database/trained-rpe";
 
 /** Training and other non-match sessions until staff can edit duration. */
 export const SESSION_MINUTES = 80;
@@ -32,7 +33,6 @@ export type DayColumn = {
   /** Null on a Monday–Sunday week with no match. */
   readonly matchDay: string | null;
   readonly minutes: number;
-  /** Mean personal load of players who reported RPE above 0. Rest days are 0. */
   readonly teamLoad: number;
   readonly jump: boolean;
   readonly acute: number;
@@ -279,7 +279,7 @@ export function buildMicrocycleSheet(
   const teamLoads = dates.map((date, dayIndex) => {
     const reported = players.flatMap((player, playerIndex) => {
       const rpe = input.players[playerIndex]?.rpeByDate[date];
-      if (rpe === undefined || rpe === 0) {
+      if (!isTrainedRpe(rpe)) {
         return [];
       }
       return [player.loads[dayIndex] ?? 0];
