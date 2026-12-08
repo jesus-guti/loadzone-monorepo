@@ -1,9 +1,8 @@
+import { FULL_MATCH_LENGTH_DEFAULT } from "@repo/database/session-minutes";
+
 /** PROTOTYPE — placeholder numbers for the Carga microcycles screen. Not production data. */
 
 export type AcBand = "bajo" | "optimo" | "transicion" | "peligro";
-
-/** Shared minutes for a day that has a session, when no match length is known. */
-export const SHARED_DAY_MINUTES = 95;
 
 export type DayColumn = {
   readonly key: string;
@@ -73,7 +72,7 @@ function seedWeek(
       weekday,
       dateLabel: `${start.days[index]} ${start.month}`,
       matchDay: matchDays[index] ?? null,
-      minutes: targetLoad === 0 ? 0 : SHARED_DAY_MINUTES,
+      minutes: targetLoad === 0 ? 0 : FULL_MATCH_LENGTH_DEFAULT,
       targetLoad,
     };
   });
