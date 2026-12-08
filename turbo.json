@@ -14,7 +14,21 @@
         ".react-email/**"
       ]
     },
+    "lint": {},
+    "//#lint": {
+      "cache": false
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@repo/database#typecheck": {
+      "dependsOn": ["build", "^build"]
+    },
     "test": {
+      "dependsOn": ["^test", "^build"]
+    },
+    "@repo/database#test": {
       "dependsOn": ["^test", "build"]
     },
     "analyze": {

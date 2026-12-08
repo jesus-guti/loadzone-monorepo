@@ -10,7 +10,8 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
-    "check": "npx ultracite@latest check",
+    "lint": "ultracite check",
+    "check": "turbo run lint typecheck test --continue=dependencies-successful",
     "fix": "npx ultracite@latest fix",
     "test": "turbo test",
     "analyze": "turbo analyze",
