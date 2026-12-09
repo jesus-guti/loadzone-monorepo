@@ -15,6 +15,7 @@ import {
 import {
   CaretLeftIcon,
   CaretRightIcon,
+  DotsSixIcon,
   DotsSixVerticalIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
@@ -164,7 +165,7 @@ function EventChip({ event }: { readonly event: CalendarSession }) {
     <div
       className={cn(
         TYPE_EVENT_SURFACE[event.type],
-        "flex w-full min-w-0 items-stretch rounded-sm",
+        "flex w-full min-w-0 flex-col rounded-sm md:flex-row md:items-stretch",
         event.status === "CANCELLED" && "line-through opacity-60",
         isDragging && "relative z-20 opacity-80 shadow-md"
       )}
@@ -177,18 +178,22 @@ function EventChip({ event }: { readonly event: CalendarSession }) {
     >
       <button
         aria-label={`Arrastrar ${event.title} a otro día para duplicarla`}
-        className="flex shrink-0 cursor-grab touch-none items-center px-0.5 text-text-tertiary"
+        className="flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-text-tertiary md:h-auto md:w-auto md:px-0.5"
         type="button"
         {...attributes}
         {...listeners}
       >
-        <DotsSixVerticalIcon className="size-4" />
+        <DotsSixIcon className="size-4 md:hidden" />
+        <DotsSixVerticalIcon className="hidden size-4 md:block" />
       </button>
       <Link
-        className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 pr-2 text-left md:flex-row md:items-center md:gap-2"
+        className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0"
         href={`/sessions/${event.id}`}
       >
-        <span className="min-w-0 line-clamp-2 text-[11px] font-medium leading-snug hover:underline md:line-clamp-none md:flex-1 md:truncate md:leading-tight">
+        <span className="break-words text-[10px] font-medium leading-tight md:hidden">
+          {TYPE_LABEL[event.type]}
+        </span>
+        <span className="hidden min-w-0 flex-1 truncate text-[11px] font-medium leading-tight hover:underline md:block">
           {event.title}
         </span>
         <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
