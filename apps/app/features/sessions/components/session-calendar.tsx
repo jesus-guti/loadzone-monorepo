@@ -2,13 +2,27 @@
 
 import { Button } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
+import { toast } from "@repo/design-system/components/sonner";
+import {
+  DndContext,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
 import {
   CaretLeftIcon,
   CaretRightIcon,
+  DotsSixVerticalIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { duplicateSession } from "../actions/session-actions";
+import { sameTimeOnDay } from "../quick-session";
 
 export type CalendarSession = {
   id: string;
@@ -126,6 +140,65 @@ function buildHrefForNew(date: Date): string {
   return `/sessions/new?date=${formatYmd(date)}`;
 }
 
+function DayCell({
+  ymd,
+  className,
+  children,
+}: {
+  readonly ymd: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: ymd });
+  return (
+    <div className={cn(className, isOver && "bg-brand/10")} ref={setNodeRef}>
+      {children}
+    </div>
+  );
+}
+
+function EventChip({ event }: { readonly event: CalendarSession }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({ id: event.id });
+  return (
+    <div
+      className={cn(
+        TYPE_EVENT_SURFACE[event.type],
+        "flex w-full min-w-0 items-stretch rounded-sm",
+        event.status === "CANCELLED" && "line-through opacity-60",
+        isDragging && "relative z-20 opacity-80 shadow-md"
+      )}
+      ref={setNodeRef}
+      style={
+        transform
+          ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
+          : undefined
+      }
+    >
+      <button
+        aria-label={`Arrastrar ${event.title} a otro día para duplicarla`}
+        className="flex shrink-0 cursor-grab touch-none items-center px-0.5 text-text-tertiary"
+        type="button"
+        {...attributes}
+        {...listeners}
+      >
+        <DotsSixVerticalIcon className="size-4" />
+      </button>
+      <Link
+        className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 pr-2 text-left md:flex-row md:items-center md:gap-2"
+        href={`/sessions/${event.id}`}
+      >
+        <span className="min-w-0 line-clamp-2 text-[11px] font-medium leading-snug hover:underline md:line-clamp-none md:flex-1 md:truncate md:leading-tight">
+          {event.title}
+        </span>
+        <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
+          {formatSessionTime(event.startsAt)}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 export function SessionCalendar({
   sessions,
   initialDate,
@@ -151,6 +224,41 @@ export function SessionCalendar({
     }
     return map;
   }, [sessions]);
+
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+  );
+
+  function handleDragEnd(event: DragEndEvent): void {
+    const source = sessions.find((session) => session.id === event.active.id);
+    const targetYmd = event.over ? String(event.over.id) : null;
+    if (!source || !targetYmd) {
+      return;
+    }
+    const sourceStart = new Date(source.startsAt);
+    if (targetYmd === formatYmd(sourceStart)) {
+      return;
+    }
+    const [year, month, day] = targetYmd.split("-").map(Number);
+    const startsAt = sameTimeOnDay(
+      sourceStart,
+      new Date(year!, month! - 1, day!)
+    );
+    startTransition(async () => {
+      const result = await duplicateSession({
+        sourceSessionId: source.id,
+        startsAt: startsAt.toISOString(),
+      });
+      if (result.success) {
+        toast.success("Sesión duplicada");
+        router.refresh();
+      } else {
+        toast.error(result.error ?? "Error al duplicar la sesión.");
+      }
+    });
+  }
 
   const days = view === "month" ? buildMonthGrid(cursor) : buildWeekGrid(cursor);
   const today = startOfDay(new Date());
@@ -192,6 +300,7 @@ export function SessionCalendar({
         })();
 
   return (
+    <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
     <div
       className={cn(
         "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
@@ -282,7 +391,7 @@ export function SessionCalendar({
           const isToday = isSameDay(day, today);
 
           return (
-            <div
+            <DayCell
               className={cn(
                 "group relative flex flex-col min-h-[110px] px-1 py-1 md:min-h-[130px] md:border-l md:border-t md:border-border-tertiary/60 md:px-2 md:py-1.5",
                 index % 7 === 6 && "md:border-r",
@@ -290,6 +399,7 @@ export function SessionCalendar({
                 !isCurrentMonth && "bg-bg-secondary/40"
               )}
               key={`${key}-${index}`}
+              ymd={key}
             >
               <div className="flex items-center justify-between">
                 <span
@@ -314,22 +424,7 @@ export function SessionCalendar({
 
               <div className="mt-1 flex flex-col gap-1 flex-1">
                 {dayEvents.slice(0, 3).map((event) => (
-                  <Link
-                    className={cn(
-                      TYPE_EVENT_SURFACE[event.type],
-                      "flex w-full min-w-0 flex-col gap-0.5 rounded-sm px-2 py-1 text-left md:flex-row md:items-center md:gap-2 md:py-1",
-                      event.status === "CANCELLED" && "line-through opacity-60"
-                    )}
-                    href={`/sessions/${event.id}`}
-                    key={event.id}
-                  >
-                    <span className="min-w-0 line-clamp-2 text-[11px] font-medium leading-snug hover:underline md:line-clamp-none md:flex-1 md:truncate md:leading-tight">
-                      {event.title}
-                    </span>
-                    <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
-                      {formatSessionTime(event.startsAt)}
-                    </span>
-                  </Link>
+                  <EventChip event={event} key={event.id} />
                 ))}
                 {dayEvents.length > 3 ? (
                   <p className="px-0.5 text-[11px] text-text-tertiary md:px-1.5">
@@ -337,7 +432,7 @@ export function SessionCalendar({
                   </p>
                 ) : null}
               </div>
-            </div>
+            </DayCell>
           );
         })}
       </div>
@@ -362,5 +457,6 @@ export function SessionCalendar({
         ))}
       </div>
     </div>
+    </DndContext>
   );
 }
