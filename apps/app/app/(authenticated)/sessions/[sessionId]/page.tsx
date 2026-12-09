@@ -1,18 +1,17 @@
+import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
 import { database } from "@repo/database";
 import { Badge } from "@repo/design-system/components/badge";
 import { Button } from "@repo/design-system/components/button";
-import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@repo/design-system/components/card";
-import type { ReactElement } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentStaffContext } from "@/lib/auth-context";
+import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
 import {
   AttendanceForm,
@@ -21,6 +20,7 @@ import {
   SessionDurationBanner,
 } from "@/features/sessions";
 import { shouldShowDurationBanner } from "@/features/sessions/session-duration";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Sesión | LoadZone",
@@ -70,10 +70,6 @@ function formatDateRange(startsAt: Date, endsAt: Date): string {
   )} - ${timeFormatter.format(endsAt)}`;
 }
 
-function formatExerciseIndex(index: number): string {
-  return `${index + 1}`.padStart(2, "0");
-}
-
 type PageProps = {
   params: Promise<{ sessionId: string }>;
 };
@@ -108,24 +104,6 @@ const SessionDetailPage = async ({
       seriesId: true,
       preReminderMinutes: true,
       postReminderMinutes: true,
-      exercises: {
-        orderBy: { order: "asc" },
-        select: {
-          id: true,
-          order: true,
-          durationMinutesOverride: true,
-          notes: true,
-          exercise: {
-            select: {
-              id: true,
-              name: true,
-              durationMinutes: true,
-              objectivesText: true,
-              complexity: true,
-            },
-          },
-        },
-      },
       attendance: {
         select: {
           playerId: true,
@@ -169,15 +147,21 @@ const SessionDetailPage = async ({
 
   return (
     <>
-      <Header
-        page={session.title}
-        pages={["LoadZone", "Sesiones"]}
-      >
+      <Header page={session.title} pages={["LoadZone", "Sesiones"]}>
         <div className="flex items-center gap-2">
           <PrintButton />
           {session.status !== "CANCELLED" ? (
             <>
-              <Button size="icon" variant="outline" render={<Link href={`/sessions/${session.id}/edit`}><PencilSimpleIcon className="size-4" /><span className="sr-only">Editar sesión</span></Link>} />
+              <Button
+                render={
+                  <Link href={`/sessions/${session.id}/edit`}>
+                    <PencilSimpleIcon className="size-4" />
+                    <span className="sr-only">Editar sesión</span>
+                  </Link>
+                }
+                size="icon"
+                variant="outline"
+              />
               <CancelSessionButton sessionId={session.id} />
             </>
           ) : null}
@@ -231,51 +215,6 @@ const SessionDetailPage = async ({
                   {session.notes}
                 </blockquote>
               ) : null}
-            </CardContent>
-          </Card>
-
-          <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
-            <CardHeader className="px-0 pb-0">
-              <CardTitle className="text-base font-semibold text-text-primary">
-                Ejercicios
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-0 pb-0">
-              {session.exercises.length === 0 ? (
-                <p className="mt-4 text-sm text-text-secondary">
-                  Esta sesión aún no tiene ejercicios asignados.
-                </p>
-              ) : (
-                <ol className="mt-4 space-y-3">
-                  {session.exercises.map((entry, index) => (
-                    <li
-                      className="flex items-start justify-between gap-4"
-                      key={entry.id}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm">
-                          <span className="text-text-tertiary tabular-nums">
-                            {formatExerciseIndex(index)}.{" "}
-                          </span>
-                          <span className="font-medium text-text-primary">
-                            {entry.exercise.name}
-                          </span>
-                        </p>
-                        {entry.notes ? (
-                          <p className="mt-1 text-sm text-text-secondary">
-                            {entry.notes}
-                          </p>
-                        ) : null}
-                      </div>
-                      <span className="shrink-0 text-sm text-text-secondary tabular-nums">
-                        {entry.durationMinutesOverride ??
-                          entry.exercise.durationMinutes}{" "}
-                        min
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
             </CardContent>
           </Card>
 

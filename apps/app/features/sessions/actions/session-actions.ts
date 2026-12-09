@@ -1,9 +1,8 @@
 "use server";
 
-import { database } from "@repo/database";
 import type { AttendanceStatus } from "@repo/database";
+import { database } from "@repo/database";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
@@ -103,7 +102,7 @@ export async function createSession(
 
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
@@ -149,7 +148,10 @@ export async function createSession(
     const recurrence = parsed.data.recurrence;
     if (recurrence) {
       const until = new Date(recurrence.until);
-      if (Number.isNaN(until.getTime()) || until.getTime() < startsAt.getTime()) {
+      if (
+        Number.isNaN(until.getTime()) ||
+        until.getTime() < startsAt.getTime()
+      ) {
         return {
           success: false,
           error: "La fecha de fin de la repetición no es válida.",
@@ -257,7 +259,7 @@ export async function updateSession(
 ): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
@@ -312,10 +314,7 @@ export async function updateSession(
       postReminderMinutes: parsed.data.postReminderMinutes,
     };
 
-    if (
-      parsed.data.scope === "futureAndCurrent" &&
-      session.seriesId
-    ) {
+    if (parsed.data.scope === "futureAndCurrent" && session.seriesId) {
       const offsetMs = startsAt.getTime() - session.startsAt.getTime();
       const durationMs = endsAt.getTime() - startsAt.getTime();
       const futureSessions = await database.teamSession.findMany({
@@ -364,7 +363,7 @@ export async function deleteSession(
   scope: "instance" | "futureAndCurrent" = "instance"
 ): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -396,7 +395,7 @@ export async function deleteSession(
 
 export async function cancelSession(sessionId: string): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -419,84 +418,6 @@ export async function cancelSession(sessionId: string): Promise<void> {
 
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${session.id}`);
-}
-
-const attachExercisesSchema = z.object({
-  sessionId: z.string().min(1),
-  items: z.array(
-    z.object({
-      exerciseId: z.string().min(1),
-      order: z.number().int().min(0),
-      durationMinutesOverride: z
-        .number()
-        .int()
-        .min(1)
-        .max(600)
-        .nullable()
-        .optional(),
-      notes: z.string().max(500).nullable().optional(),
-    })
-  ),
-});
-
-export async function attachExercises(input: {
-  sessionId: string;
-  items: Array<{
-    exerciseId: string;
-    order: number;
-    durationMinutesOverride?: number | null;
-    notes?: string | null;
-  }>;
-}): Promise<ActionResult> {
-  try {
-    const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
-      return { success: false, error: "Equipo no encontrado" };
-    }
-
-    const parsed = attachExercisesSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? "Datos no válidos",
-      };
-    }
-
-    const session = await database.teamSession.findFirst({
-      where: {
-        id: parsed.data.sessionId,
-        teamId: staffContext.activeTeam.id,
-      },
-      select: { id: true },
-    });
-
-    if (!session) {
-      return { success: false, error: "Sesión no encontrada." };
-    }
-
-    await database.$transaction([
-      database.sessionExercise.deleteMany({
-        where: { teamSessionId: session.id },
-      }),
-      ...parsed.data.items.map((item, index) =>
-        database.sessionExercise.create({
-          data: {
-            teamSessionId: session.id,
-            exerciseId: item.exerciseId,
-            order: index,
-            durationMinutesOverride: item.durationMinutesOverride ?? null,
-            notes: item.notes ?? null,
-          },
-        })
-      ),
-    ]);
-
-    revalidatePath(`/sessions/${session.id}`);
-    revalidatePath("/sessions");
-    return { success: true, sessionId: session.id };
-  } catch {
-    return { success: false, error: "Error al asignar ejercicios." };
-  }
 }
 
 const attendanceEntrySchema = z.object({
@@ -524,7 +445,7 @@ export async function setAttendance(input: {
 }): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 

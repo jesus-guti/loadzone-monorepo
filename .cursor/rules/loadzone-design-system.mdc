@@ -30,7 +30,7 @@ alwaysApply: true
 - Spacing stays **4px multiples** only.
 - No per-Age-Band visual chrome forks in shared primitives.
 - Full invisible-list / toolbar / table framing guidance for staff data surfaces lives in
-  `loadzone-admin-shell.mdc` (canonical live reference: exercise library).
+  `loadzone-admin-shell.mdc` (canonical live reference: Carga sheet).
 
 ## Elevation
 

@@ -11,7 +11,7 @@ Recommendations in this note are implemented as **numbered vertical slices** wit
 - **PRD:** [`.scratch/architecture-deepening/PRD.md`](../../.scratch/architecture-deepening/PRD.md) — scope, implementation decisions, out-of-scope boundary.
 - **Issues (index):** [`.scratch/architecture-deepening/issues/README.md`](../../.scratch/architecture-deepening/issues/README.md) — dependency order and links to `01-…` through `09-…` issue files.
 
-**Where “staff exercise library visibility” lives in code:** Prisma predicate `exerciseLibraryWhere` in [`apps/app/features/exercises/queries/exercise-library-where.ts`](../../apps/app/features/exercises/queries/exercise-library-where.ts); observable contract tests in [`apps/app/__tests__/exercise-library-visibility-contract.test.ts`](../../apps/app/__tests__/exercise-library-visibility-contract.test.ts) (see issue `01-exercise-library-visibility-contract.md` in the folder above).
+**Where “staff exercise library visibility” lived:** the staff app no longer ships that library (JES-144). Candidates 1–4 below describe deleted files. `Exercise` and `SessionExercise` remain in the database. Do not restore the UI from this note.
 
 ---
 
@@ -90,4 +90,4 @@ Do not treat the file as disposable pass-through: it is a **common adapter** fro
 
 - For **tracked execution**, start from the [PRD](../../.scratch/architecture-deepening/PRD.md) and [issues index](../../.scratch/architecture-deepening/issues/README.md); use this document for background and the candidate table.
 - For **ad hoc exploration**, pick another row from the table to deepen (remaining gaps will often map to an open issue in that index).
-- When deepening exercise candidates, align wording with [`CONTEXT.md`](../../CONTEXT.md) (e.g. exercise library vs system catalog) and extend the glossary there if new load-related terms stabilise.
+- When deepening a live candidate, align wording with [`CONTEXT.md`](../../CONTEXT.md). Candidates 1–4 are historical: the staff exercise library is gone.

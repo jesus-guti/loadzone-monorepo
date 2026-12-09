@@ -1,11 +1,10 @@
 import { database } from "@repo/database";
-import { getExercisePickerRows } from "@/features/exercises/queries/get-exercise-library";
-import { getCurrentStaffContext } from "@/lib/auth-context";
-import { Header } from "@/components/layouts/header";
-import { SessionForm, type ExerciseLibraryItem } from "@/features/sessions";
-import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactElement } from "react";
+import { Header } from "@/components/layouts/header";
+import { SessionForm } from "@/features/sessions";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Nueva sesión | LoadZone",
@@ -26,28 +25,25 @@ const NewSessionPage = async ({
   searchParams,
 }: PageProps): Promise<ReactElement> => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     notFound();
   }
 
   const params = await searchParams;
   const baseDate = params.date ? new Date(`${params.date}T18:00:00`) : null;
-  const start = baseDate && !Number.isNaN(baseDate.getTime())
-    ? baseDate
-    : (() => {
-        const future = new Date();
-        future.setHours(18, 0, 0, 0);
-        if (future.getTime() < Date.now()) {
-          future.setDate(future.getDate() + 1);
-        }
-        return future;
-      })();
+  const start =
+    baseDate && !Number.isNaN(baseDate.getTime())
+      ? baseDate
+      : (() => {
+          const future = new Date();
+          future.setHours(18, 0, 0, 0);
+          if (future.getTime() < Date.now()) {
+            future.setDate(future.getDate() + 1);
+          }
+          return future;
+        })();
   const end = new Date(start);
   end.setMinutes(end.getMinutes() + 90);
-
-  const exerciseItems: ExerciseLibraryItem[] = await getExercisePickerRows(
-    staffContext.club.id
-  );
 
   const locationRecords = await database.teamSession.findMany({
     where: {
@@ -68,7 +64,6 @@ const NewSessionPage = async ({
         <SessionForm
           defaultEndsAt={buildLocalDateTimeValue(end)}
           defaultStartsAt={buildLocalDateTimeValue(start)}
-          exercises={exerciseItems}
           locations={locations}
           postReminderMinutes={
             staffContext.activeTeam.postSessionReminderMinutes ?? 30
