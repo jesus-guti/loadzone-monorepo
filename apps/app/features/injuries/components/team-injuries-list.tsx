@@ -2,6 +2,12 @@
 
 import { Badge } from "@repo/design-system/components/badge";
 import { Button } from "@repo/design-system/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/design-system/components/collapsible";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -15,6 +21,7 @@ import type {
   TeamPainAlertListItem,
 } from "../types";
 import { DismissPainAlertButton } from "./dismiss-pain-alert-button";
+import { InjuryBodyFigure } from "./injury-body-figure";
 import {
   RegisterInjuryDialog,
   type RegisterInjuryDialogTarget,
@@ -67,21 +74,50 @@ function EmptySectionHint({ children }: { readonly children: string }) {
   );
 }
 
-function InjuryRow({
+function regionText(injury: TeamInjuryListItem): string {
+  return injury.regionLabels.length > 0
+    ? injury.regionLabels.join(", ")
+    : "Sin zona";
+}
+
+function ActiveInjuryCard({
   injury,
   todayCivil,
-  variant = "active",
 }: {
   readonly injury: TeamInjuryListItem;
   readonly todayCivil: string;
-  readonly variant?: "active" | "closed";
 }) {
-  const isOpen = injury.endDate === null;
-  const regionText =
-    injury.regionLabels.length > 0
-      ? injury.regionLabels.join(", ")
-      : "Sin zona";
+  return (
+    <li>
+      <Link
+        className="flex h-full min-w-0 items-center gap-4 border border-border-secondary p-4 hover:bg-bg-tertiary/40"
+        href={playerProfileHref(injury.playerId)}
+      >
+        <InjuryBodyFigure regionIds={injury.regionIds} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="truncate text-base font-semibold text-text-primary">
+              {injury.playerName}
+            </span>
+            <Badge variant="destructive">Lesionado</Badge>
+          </div>
+          <p className="text-sm font-medium text-text-primary">
+            {regionText(injury)}
+          </p>
+          <p className="text-sm text-text-secondary">
+            {formatDaysOut(injury.startDate, todayCivil)} ·{" "}
+            {formatCivilDateEs(injury.startDate)}
+          </p>
+          <p className="line-clamp-2 text-sm text-text-primary">
+            {truncateText(injury.cause, 140)}
+          </p>
+        </div>
+      </Link>
+    </li>
+  );
+}
 
+function ClosedInjuryRow({ injury }: { readonly injury: TeamInjuryListItem }) {
   return (
     <li className="border-t border-border-secondary">
       <Link
@@ -93,15 +129,11 @@ function InjuryRow({
             <span className="truncate font-medium text-text-primary">
               {injury.playerName}
             </span>
-            <Badge variant={isOpen ? "destructive" : "outline"}>
-              {isOpen ? "Lesionado" : "Alta"}
-            </Badge>
+            <Badge variant="outline">Alta</Badge>
           </div>
           <p className="truncate text-sm text-text-secondary">
-            {regionText}
-            {variant === "active"
-              ? ` · ${formatDaysOut(injury.startDate, todayCivil)} · ${formatCivilDateEs(injury.startDate)}`
-              : ` · ${formatCivilDateEs(injury.startDate)}${injury.endDate ? ` → ${formatCivilDateEs(injury.endDate)}` : ""}`}
+            {regionText(injury)} · {formatCivilDateEs(injury.startDate)}
+            {injury.endDate ? ` → ${formatCivilDateEs(injury.endDate)}` : ""}
           </p>
           <p className="truncate text-sm text-text-primary">
             {truncateText(injury.cause, 100)}
@@ -207,8 +239,8 @@ export function TeamInjuriesList({
   }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-2">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+      <section className="space-y-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <SectionHeading>Pendiente de staff</SectionHeading>
         {data.painAlerts.length === 0 ? (
           <EmptySectionHint>No hay avisos pendientes.</EmptySectionHint>
@@ -224,40 +256,41 @@ export function TeamInjuriesList({
           </ul>
         )}
       </section>
-      <section className="space-y-2">
+      <section className="space-y-2 lg:col-start-1 lg:row-start-1">
         <SectionHeading>Lesionados ahora</SectionHeading>
         {data.activeInjuries.length === 0 ? (
           <EmptySectionHint>Nadie está lesionado hoy.</EmptySectionHint>
         ) : (
-          <ul className="list-none">
+          <ul className="grid list-none gap-3 xl:grid-cols-2">
             {data.activeInjuries.map((injury) => (
-              <InjuryRow
+              <ActiveInjuryCard
                 injury={injury}
                 key={injury.id}
                 todayCivil={todayCivil}
-                variant="active"
               />
             ))}
           </ul>
         )}
       </section>
-      <section className="space-y-2">
-        <SectionHeading>Histórico</SectionHeading>
-        {data.closedInjuries.length === 0 ? (
-          <EmptySectionHint>No hay lesiones dadas de alta.</EmptySectionHint>
-        ) : (
-          <ul className="list-none">
-            {data.closedInjuries.map((injury) => (
-              <InjuryRow
-                injury={injury}
-                key={injury.id}
-                todayCivil={todayCivil}
-                variant="closed"
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      <Collapsible className="space-y-2 lg:col-start-1 lg:row-start-2">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+          <CollapsibleTrigger className="group flex items-center gap-1 uppercase">
+            <CaretDownIcon className="size-3 -rotate-90 group-data-[panel-open]:rotate-0" />
+            Histórico
+          </CollapsibleTrigger>
+        </h2>
+        <CollapsibleContent>
+          {data.closedInjuries.length === 0 ? (
+            <EmptySectionHint>No hay lesiones dadas de alta.</EmptySectionHint>
+          ) : (
+            <ul className="list-none">
+              {data.closedInjuries.map((injury) => (
+                <ClosedInjuryRow injury={injury} key={injury.id} />
+              ))}
+            </ul>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
       <RegisterInjuryDialog
         onOpenChange={(open) => {
           if (!open) {

@@ -1,4 +1,5 @@
 import { database } from "@repo/database";
+import { bodyRegionCatalog } from "@repo/database/body-region-catalog";
 import { injuryNotDeletedWhere } from "@repo/database/injury-visibility";
 import {
   filterOpenPainAlerts,
@@ -53,6 +54,11 @@ function mapInjuryRow(row: InjuryDbRow): TeamInjuryListItem {
       row.regions.map((region) => region.regionId),
       row.regionDetail
     ),
+    regionIds: bodyRegionCatalog.regions
+      .filter((catalog) =>
+        row.regions.some((region) => region.regionId === catalog.id)
+      )
+      .map((catalog) => catalog.id),
     regionDetail: row.regionDetail,
   };
 }
