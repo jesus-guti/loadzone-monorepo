@@ -379,7 +379,7 @@ describe("team wellness workspace utils", () => {
     });
   });
 
-  it("orders alerts first, then worse readings, then injured, then pending", () => {
+  it("orders alerts, then injured or ill, then other completed check-ins, then players who have not filled in", () => {
     const twoAlertEntry = {
       date: "2026-05-03T00:00:00.000Z",
       ...emptyEntryFields,
@@ -428,6 +428,48 @@ describe("team wellness workspace utils", () => {
           name: "Carlos Lesionado",
           status: "INJURED",
           entries: [],
+        }),
+        createPlayer({
+          id: "injured_filled_ok",
+          name: "Luis Leve",
+          status: "INJURED",
+          entries: [
+            {
+              date: "2026-05-03T00:00:00.000Z",
+              ...emptyEntryFields,
+              recovery: 8,
+              energy: 5,
+              soreness: 1,
+              sleepHours: 8,
+              sleepQuality: 4,
+              preFilledAt: "2026-05-03T07:00:00.000Z",
+              postFilledAt: "2026-05-03T21:00:00.000Z",
+            },
+          ],
+        }),
+        createPlayer({
+          id: "ill_no_entry",
+          name: "Eva Enferma",
+          status: "ILL",
+          entries: [],
+        }),
+        createPlayer({
+          id: "partial_pending",
+          name: "Pablo Parcial",
+          status: "AVAILABLE",
+          entries: [
+            {
+              date: "2026-05-03T00:00:00.000Z",
+              ...emptyEntryFields,
+              recovery: 7,
+              energy: 4,
+              soreness: 3,
+              sleepHours: 8,
+              sleepQuality: 4,
+              preFilledAt: "2026-05-03T07:00:00.000Z",
+              postFilledAt: null,
+            },
+          ],
         }),
         createPlayer({
           id: "one_alert_ill",
@@ -504,10 +546,13 @@ describe("team wellness workspace utils", () => {
       "two_alerts",
       "one_alert_ill",
       "one_alert_healthy",
+      "injured_filled_ok",
+      "injured_no_alerts",
+      "ill_no_entry",
       "worse_soreness",
       "worse_sleep",
       "healthy_alpha",
-      "injured_no_alerts",
+      "partial_pending",
       "high_risk",
       "none_zeta",
     ]);
