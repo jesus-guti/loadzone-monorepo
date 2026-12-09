@@ -261,7 +261,7 @@ export function TeamInjuriesList({
         {data.activeInjuries.length === 0 ? (
           <EmptySectionHint>Nadie está lesionado hoy.</EmptySectionHint>
         ) : (
-          <ul className="grid list-none gap-3 xl:grid-cols-2">
+          <ul className="grid list-none gap-3">
             {data.activeInjuries.map((injury) => (
               <ActiveInjuryCard
                 injury={injury}
