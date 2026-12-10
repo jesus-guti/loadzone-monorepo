@@ -6,11 +6,14 @@ import { toast } from "@repo/design-system/components/sonner";
 import {
   DndContext,
   PointerSensor,
+  pointerWithin,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   CaretLeftIcon,
@@ -22,7 +25,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { duplicateSession } from "../actions/session-actions";
+import { moveSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
 
 export type CalendarSession = {
@@ -158,26 +161,88 @@ function DayCell({
   );
 }
 
-function EventChip({ event }: { readonly event: CalendarSession }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: event.id });
+type CalendarDrag = {
+  readonly sessionId: string;
+  readonly sourceYmd: string;
+  readonly overYmd: string | null;
+};
+
+function minutesOfDay(iso: string): number {
+  const date = new Date(iso);
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+function draggedPreview(
+  drag: CalendarDrag | null,
+  ymd: string,
+  sessions: ReadonlyArray<CalendarSession>
+): CalendarSession | undefined {
+  if (!drag || drag.overYmd !== ymd || drag.overYmd === drag.sourceYmd) {
+    return undefined;
+  }
+  return sessions.find((session) => session.id === drag.sessionId);
+}
+
+function visibleRows(
+  events: readonly CalendarSession[],
+  preview: CalendarSession | undefined
+): ReadonlyArray<{ readonly event: CalendarSession; readonly preview: boolean }> {
+  const capped = events
+    .slice(0, 3)
+    .map((event) => ({ event, preview: false }));
+  if (!preview) {
+    return capped;
+  }
+  const previewMinutes = minutesOfDay(preview.startsAt);
+  const at = capped.findIndex(
+    (row) => minutesOfDay(row.event.startsAt) > previewMinutes
+  );
+  const next = [...capped];
+  next.splice(at < 0 ? next.length : at, 0, { event: preview, preview: true });
+  return next;
+}
+
+function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
+  return (
+    <>
+      <span className="break-words text-[10px] font-medium leading-tight md:hidden">
+        {TYPE_LABEL[event.type]}
+      </span>
+      <span className="hidden min-w-0 flex-1 truncate text-[11px] font-medium leading-tight hover:underline md:block">
+        {event.title}
+      </span>
+      <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
+        {formatSessionTime(event.startsAt)}
+      </span>
+    </>
+  );
+}
+
+function EventChip({
+  event,
+  dimmed,
+}: {
+  readonly event: CalendarSession;
+  readonly dimmed: boolean;
+}) {
+  const { attributes, listeners, setNodeRef } = useDraggable({
+    id: event.id,
+  });
   return (
     <div
       className={cn(
         TYPE_EVENT_SURFACE[event.type],
         "flex w-full min-w-0 flex-col rounded-sm md:flex-row md:items-stretch",
-        event.status === "CANCELLED" && "line-through opacity-60",
-        isDragging && "relative z-20 opacity-80 shadow-md"
+        event.status === "CANCELLED" && "line-through",
+        dimmed
+          ? "opacity-40"
+          : event.status === "CANCELLED" && "opacity-60"
       )}
+      data-drag-source={dimmed ? "true" : "false"}
       ref={setNodeRef}
-      style={
-        transform
-          ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
-          : undefined
-      }
     >
       <button
-        aria-label={`Arrastrar ${event.title} a otro día para duplicarla`}
+        aria-label={`Arrastrar ${event.title} a otro día`}
         className="flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-text-tertiary md:h-auto md:w-auto md:px-0.5"
         type="button"
         {...attributes}
@@ -190,16 +255,29 @@ function EventChip({ event }: { readonly event: CalendarSession }) {
         className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0"
         href={`/sessions/${event.id}`}
       >
-        <span className="break-words text-[10px] font-medium leading-tight md:hidden">
-          {TYPE_LABEL[event.type]}
-        </span>
-        <span className="hidden min-w-0 flex-1 truncate text-[11px] font-medium leading-tight hover:underline md:block">
-          {event.title}
-        </span>
-        <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
-          {formatSessionTime(event.startsAt)}
-        </span>
+        <SessionChipLabel event={event} />
       </Link>
+    </div>
+  );
+}
+
+function SessionPreview({ event }: { readonly event: CalendarSession }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        TYPE_EVENT_SURFACE[event.type],
+        "pointer-events-none flex w-full min-w-0 flex-col rounded-sm opacity-80 md:flex-row md:items-stretch"
+      )}
+      data-drag-preview=""
+    >
+      <span className="flex h-6 w-full shrink-0 items-center justify-center text-text-tertiary md:h-auto md:w-auto md:px-0.5">
+        <DotsSixIcon className="size-4 md:hidden" />
+        <DotsSixVerticalIcon className="hidden size-4 md:block" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0">
+        <SessionChipLabel event={event} />
+      </span>
     </div>
   );
 }
@@ -235,9 +313,36 @@ export function SessionCalendar({
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
+  const [drag, setDrag] = useState<CalendarDrag | null>(null);
+
+  function handleDragStart(event: DragStartEvent): void {
+    const source = sessions.find(
+      (session) => session.id === String(event.active.id)
+    );
+    if (!source) {
+      return;
+    }
+    setDrag({
+      sessionId: source.id,
+      sourceYmd: formatYmd(new Date(source.startsAt)),
+      overYmd: null,
+    });
+  }
+
+  function handleDragOver(event: DragOverEvent): void {
+    const overYmd = event.over ? String(event.over.id) : null;
+    setDrag((current) => (current ? { ...current, overYmd } : current));
+  }
+
+  function handleDragCancel(): void {
+    setDrag(null);
+  }
 
   function handleDragEnd(event: DragEndEvent): void {
-    const source = sessions.find((session) => session.id === event.active.id);
+    setDrag(null);
+    const source = sessions.find(
+      (session) => session.id === String(event.active.id)
+    );
     const targetYmd = event.over ? String(event.over.id) : null;
     if (!source || !targetYmd) {
       return;
@@ -246,21 +351,27 @@ export function SessionCalendar({
     if (targetYmd === formatYmd(sourceStart)) {
       return;
     }
-    const [year, month, day] = targetYmd.split("-").map(Number);
+    const [yearText, monthText, dayText] = targetYmd.split("-");
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const dayOfMonth = Number(dayText);
+    if (!year || !month || !dayOfMonth) {
+      return;
+    }
     const startsAt = sameTimeOnDay(
       sourceStart,
-      new Date(year!, month! - 1, day!)
+      new Date(year, month - 1, dayOfMonth)
     );
     startTransition(async () => {
-      const result = await duplicateSession({
-        sourceSessionId: source.id,
+      const result = await moveSession({
+        sessionId: source.id,
         startsAt: startsAt.toISOString(),
       });
       if (result.success) {
-        toast.success("Sesión duplicada");
+        toast.success("Sesión movida");
         router.refresh();
       } else {
-        toast.error(result.error ?? "Error al duplicar la sesión.");
+        toast.error(result.error ?? "Error al mover la sesión.");
       }
     });
   }
@@ -305,7 +416,14 @@ export function SessionCalendar({
         })();
 
   return (
-    <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
+    <DndContext
+      collisionDetection={pointerWithin}
+      onDragCancel={handleDragCancel}
+      onDragEnd={handleDragEnd}
+      onDragOver={handleDragOver}
+      onDragStart={handleDragStart}
+      sensors={sensors}
+    >
     <div
       className={cn(
         "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
@@ -394,6 +512,8 @@ export function SessionCalendar({
           const isCurrentMonth =
             view === "week" || day.getMonth() === cursor.getMonth();
           const isToday = isSameDay(day, today);
+          const previewEvent = draggedPreview(drag, key, sessions);
+          const rows = visibleRows(dayEvents, previewEvent);
 
           return (
             <DayCell
@@ -406,15 +526,19 @@ export function SessionCalendar({
               key={`${key}-${index}`}
               ymd={key}
             >
-              <div className="flex items-center justify-between">
+              <div
+                className="flex h-6 items-center justify-between"
+                data-day-header=""
+              >
                 <span
                   className={cn(
-                    "text-xs font-medium",
+                    "inline-flex h-6 min-w-6 items-center justify-center text-xs font-medium",
                     !isCurrentMonth && "text-text-tertiary",
                     isCurrentMonth && !isToday && "text-text-secondary",
                     isToday &&
-                      "glass-surface rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand"
+                      "glass-surface rounded-full bg-brand/15 px-1.5 font-semibold text-brand"
                   )}
+                  data-day-number=""
                 >
                   {day.getDate()}
                 </span>
@@ -427,10 +551,18 @@ export function SessionCalendar({
                 </Link>
               </div>
 
-              <div className="mt-1 flex flex-col gap-1 flex-1">
-                {dayEvents.slice(0, 3).map((event) => (
-                  <EventChip event={event} key={event.id} />
-                ))}
+              <div className="mt-1 flex flex-1 flex-col gap-1" data-day-events="">
+                {rows.map((row) =>
+                  row.preview ? (
+                    <SessionPreview event={row.event} key={`preview-${row.event.id}`} />
+                  ) : (
+                    <EventChip
+                      dimmed={drag?.sessionId === row.event.id}
+                      event={row.event}
+                      key={row.event.id}
+                    />
+                  )
+                )}
                 {dayEvents.length > 3 ? (
                   <p className="px-0.5 text-[11px] text-text-tertiary md:px-1.5">
                     +{dayEvents.length - 3} más

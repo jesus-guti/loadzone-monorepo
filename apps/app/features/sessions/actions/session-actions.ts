@@ -6,10 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import {
-  buildDuplicateDraft,
-  buildQuickSessionDraft,
-} from "../quick-session";
+import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
 
 type ActionResult = {
   success: boolean;
@@ -22,8 +19,8 @@ const createSessionSchema = z.object({
   startsAt: z.string().min(1),
 });
 
-const duplicateSessionSchema = z.object({
-  sourceSessionId: z.string().min(1),
+const moveSessionSchema = z.object({
+  sessionId: z.string().min(1),
   startsAt: z.string().min(1),
 });
 
@@ -77,9 +74,9 @@ export async function createSession(
   }
 }
 
-/** Calendar drag: copy type, title and time of a session onto another day. */
-export async function duplicateSession(input: {
-  sourceSessionId: string;
+/** Calendar drag: move one session onto another day. Same row, same length. */
+export async function moveSession(input: {
+  sessionId: string;
   startsAt: string;
 }): Promise<ActionResult> {
   try {
@@ -88,7 +85,7 @@ export async function duplicateSession(input: {
       return { success: false, error: "Equipo no encontrado" };
     }
 
-    const parsed = duplicateSessionSchema.safeParse(input);
+    const parsed = moveSessionSchema.safeParse(input);
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!parsed.success || !startsAt) {
       return { success: false, error: "Datos no válidos" };
@@ -96,41 +93,29 @@ export async function duplicateSession(input: {
 
     const source = await database.teamSession.findFirst({
       where: {
-        id: parsed.data.sourceSessionId,
+        id: parsed.data.sessionId,
         teamId: staffContext.activeTeam.id,
       },
-      select: { type: true, title: true },
+      select: { id: true, startsAt: true, endsAt: true },
     });
     if (!source) {
-      return { success: false, error: "No se puede duplicar esta sesión." };
+      return { success: false, error: "No se puede mover esta sesión." };
     }
 
-    const team = staffContext.activeTeam;
-    const draft = buildDuplicateDraft(
-      { type: source.type, title: source.title },
-      startsAt
-    );
-    const created = await database.teamSession.create({
+    const window = movedSessionWindow(source, startsAt);
+    await database.teamSession.update({
+      where: { id: source.id },
       data: {
-        clubId: staffContext.club.id,
-        teamId: team.id,
-        title: draft.title,
-        type: draft.type,
-        visibility: "TEAM_PRIVATE",
-        startsAt: draft.startsAt,
-        endsAt: draft.endsAt,
-        timezone: team.timezone,
-        preReminderMinutes: team.preSessionReminderMinutes,
-        postReminderMinutes: team.postSessionReminderMinutes,
-        createdByMembershipId: staffContext.membershipId,
+        startsAt: window.startsAt,
+        endsAt: window.endsAt,
       },
-      select: { id: true },
     });
 
     revalidatePath("/sessions");
-    return { success: true, sessionId: created.id };
+    revalidatePath(`/sessions/${source.id}`);
+    return { success: true, sessionId: source.id };
   } catch {
-    return { success: false, error: "Error al duplicar la sesión." };
+    return { success: false, error: "Error al mover la sesión." };
   }
 }
 
