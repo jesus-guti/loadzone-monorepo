@@ -9,7 +9,7 @@ The LoadZone symbol plus the wordmark “LoadZone”. The symbol is an abstract 
 _Avoid_: A letter cut out of a shield; a ball, pitch, or shirt as the symbol; using the Product mark where Club or Team branding belongs.
 
 **Club**:
-Sports organisation that groups teams and shared resources (e.g. the club’s exercise library).
+Sports organisation that groups teams and shared resources (club-scoped records such as stored exercises stay in the database; the staff app does not show them).
 _Avoid_: “Tenant” in business-facing prose.
 
 **Team**:
@@ -173,8 +173,8 @@ A browser push subscription tied to a **Player** (session reminders, etc.).
 _Avoid_: Treating it as the same thing as the player’s public access token—they are different mechanisms.
 
 **Exercise**:
-A training drill definition in the library; may be club-owned or part of the **system catalog** (reusable `isSystem` exercises). **Exercise library** visibility for a club combines non-archived club exercises with system-catalog exercises per the rules encoded in the product code.
-_Avoid_: Treating staff Exercise authoring as required for day-to-day Session planning (current product wave prefers catalog consumption — see `docs/agents/product-direction.md`).
+A training drill definition stored on a **Club** or in the system catalog (`isSystem`). The staff app does not list, create, edit, assign, or show exercises. **SessionExercise** rows stay in the database and are not rendered on a Session.
+_Avoid_: Adding an exercise library, authoring form, or session exercise picker. Do not delete **Exercise** or **SessionExercise** tables to hide the feature.
 
 **Age Band**:
 Capability tier for player autonomy: **Assisted**, **Guided**, or **Independent**. Indicative ages and consent×band defaults are **staff-configurable policy defaults**, never fixed-only product constants.
@@ -244,18 +244,17 @@ The minimum state for a **Team** to use day-to-day wellness meaningfully: an act
 _Avoid_: Treating club logo, exercises, or sessions as blockers before Wellness can open; conflating hard onboarding (Club + Team) with post-shell setup.
 
 **Recommended Setup**:
-The unified first-run path staff should complete after hard onboarding — not a second hard gate. Product UI label: **Primeros pasos** (not English “Getting started” in the staff app). Five steps and completion predicates:
+The unified first-run path staff should complete after hard onboarding — not a second hard gate. Product UI label: **Primeros pasos** (not English “Getting started” in the staff app). Four steps and completion predicates:
 
 - **Club** logo — `Club` has branding logo set
 - **Season** — any **Season** exists on any **Team** in the Club
 - **Player** — any **Player** exists on any **Team** in the Club
-- **Exercise** — staff has *used* library content: any membership favorite on an **Exercise**, **or** any **Exercise** placed on a Session in the Club (system or club-owned). Creating a club-owned **Exercise** is not required
 - **Session** — any Session exists on any **Team** in the Club
 
-Hard onboarding (Club + first **Team**) is outside this count. Completion is derived from those **Club facts** (and the exercise-use signal), not from whether the current User personally created the rows. Invited staff joining a Club that already satisfies Recommended Setup should not get a false empty-club tour.
+Hard onboarding (Club + first **Team**) is outside this count. Completion is derived from those **Club facts**, not from whether the current User personally created the rows. Invited staff joining a Club that already satisfies Recommended Setup should not get a false empty-club tour.
 
-Separately, any User may **minimize** or **dismiss** the guidance panel for that Club — minimize collapses it to a compact progress affordance (e.g. `Primeros pasos n/5` with brand emphasis); dismiss/hide-until-reopen is also allowed when they already know the product. The expanded panel lives in the staff **sidebar footer** (above the notifications / user block). Reopen after full completion (or after dismiss) lives under **Settings → Club**. When all Club-fact steps are complete, the expanded panel auto-hides. Dismissing or minimizing does **not** suppress contextual empty states on surfaces like Wellness while **Operational Baseline** facts are still missing.
-_Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+Team gate; English “Getting started” as staff-facing copy; treating “system catalog is visible” alone as the Exercise step; blocking Wellness until every Recommended Setup step is done; refusing a minimize / reopen path; treating panel dismiss as “staff needs no empty-state guidance.”; counting Club+Team creation inside the five Primeros pasos steps.
+Separately, any User may **minimize** or **dismiss** the guidance panel for that Club — minimize collapses it to a compact progress affordance (e.g. `Primeros pasos n/4` with brand emphasis); dismiss/hide-until-reopen is also allowed when they already know the product. The expanded panel lives in the staff **sidebar footer** (above the notifications / user block). Reopen after full completion (or after dismiss) lives under **Settings → Club**. When all Club-fact steps are complete, the expanded panel auto-hides. Dismissing or minimizing does **not** suppress contextual empty states on surfaces like Wellness while **Operational Baseline** facts are still missing.
+_Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+Team gate; English “Getting started” as staff-facing copy; blocking Wellness until every Recommended Setup step is done; refusing a minimize / reopen path; treating panel dismiss as “staff needs no empty-state guidance.”; counting Club+Team creation inside the Primeros pasos steps; adding an Exercise step.
 
 
 ## Relationships
@@ -280,7 +279,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 - An **Injury** belongs to a **Player** and associates to one or more **BodyRegion**s; a **Team** lists Injuries via its Players (Injury is not Season-scoped).
 - A **Pain Alert** belongs to a **Player** and is triage input for staff; it is not an **Injury** until staff promotes it.
 - A **Team** reaches **Operational Baseline** when it has an active **Season** and at least one **Player**; Club + Team creation precedes that via hard onboarding.
-- **Recommended Setup** completion comes from **Club facts** (plus an exercise-*use* signal); User×Club stores expanded / minimized / dismissed panel chrome; panel chrome lives in the sidebar footer; reopen from **Settings → Club**.
+- **Recommended Setup** completion comes from **Club facts**; User×Club stores expanded / minimized / dismissed panel chrome; panel chrome lives in the sidebar footer; reopen from **Settings → Club**.
 
 
 ## Example dialogue

@@ -23,6 +23,7 @@ function injury(
     playerName: "Jugador",
     cause: "Esguince",
     regionLabels: ["Tobillo derecho"],
+    regionIds: [],
     regionDetail: null,
     ...overrides,
   };

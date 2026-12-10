@@ -101,7 +101,7 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
     expect(container.querySelector('[data-slot="card"]')).toBeNull();
   });
 
-  it("keeps Lista roster order while Tarjetas sort by severity", () => {
+  it("uses the same severity order on Tarjetas, the desktop table, and the mobile list", () => {
     const wellnessLimits = {
       recovery: 4,
       energy: 2,
@@ -109,11 +109,36 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
       sleepHours: 6,
       sleepQuality: 2,
     };
+    const completedEntry = {
+      date: "2026-08-26T00:00:00.000Z",
+      recovery: 8,
+      energy: 4,
+      soreness: 1,
+      sleepHours: 8,
+      sleepQuality: 4,
+      rpe: null,
+      duration: null,
+      physioAlert: false,
+      preFilledAt: "2026-08-26T07:00:00.000Z",
+      postFilledAt: "2026-08-26T21:00:00.000Z",
+    };
     const roster = [
       createPlayer({
-        id: "healthy",
+        id: "pending",
         name: "Zeta Sana",
         status: "AVAILABLE",
+        entries: [],
+      }),
+      createPlayer({
+        id: "completed",
+        name: "Alba Lista",
+        status: "AVAILABLE",
+        entries: [completedEntry],
+      }),
+      createPlayer({
+        id: "injured",
+        name: "Carlos Lesionado",
+        status: "INJURED",
         entries: [],
       }),
       createPlayer({
@@ -122,17 +147,8 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
         status: "AVAILABLE",
         entries: [
           {
-            date: "2026-08-26T00:00:00.000Z",
+            ...completedEntry,
             recovery: 3,
-            energy: 4,
-            soreness: 1,
-            sleepHours: 8,
-            sleepQuality: 4,
-            rpe: null,
-            duration: null,
-            physioAlert: false,
-            preFilledAt: "2026-08-26T07:00:00.000Z",
-            postFilledAt: "2026-08-26T21:00:00.000Z",
           },
         ],
       }),
@@ -149,20 +165,34 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
       (card) => card.textContent ?? ""
     );
     expect(cardNames[0]).toContain("Ana Alerta");
-    expect(cardNames[1]).toContain("Zeta Sana");
+    expect(cardNames[1]).toContain("Carlos Lesionado");
+    expect(cardNames[2]).toContain("Alba Lista");
+    expect(cardNames[3]).toContain("Zeta Sana");
 
     fireEvent.click(screen.getByRole("tab", { name: LISTA_TAB_PATTERN }));
 
     const table = screen.getByRole("table");
     const tableText = table.textContent ?? "";
-    expect(tableText.indexOf("Zeta Sana")).toBeLessThan(
-      tableText.indexOf("Ana Alerta")
+    expect(tableText.indexOf("Ana Alerta")).toBeLessThan(
+      tableText.indexOf("Carlos Lesionado")
+    );
+    expect(tableText.indexOf("Carlos Lesionado")).toBeLessThan(
+      tableText.indexOf("Alba Lista")
+    );
+    expect(tableText.indexOf("Alba Lista")).toBeLessThan(
+      tableText.indexOf("Zeta Sana")
     );
 
     const list = screen.getByRole("list", { name: "Comparativa de bienestar" });
     const listText = list.textContent ?? "";
-    expect(listText.indexOf("Zeta Sana")).toBeLessThan(
-      listText.indexOf("Ana Alerta")
+    expect(listText.indexOf("Ana Alerta")).toBeLessThan(
+      listText.indexOf("Carlos Lesionado")
+    );
+    expect(listText.indexOf("Carlos Lesionado")).toBeLessThan(
+      listText.indexOf("Alba Lista")
+    );
+    expect(listText.indexOf("Alba Lista")).toBeLessThan(
+      listText.indexOf("Zeta Sana")
     );
   });
 });

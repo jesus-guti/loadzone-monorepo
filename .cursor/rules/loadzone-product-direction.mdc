@@ -15,7 +15,7 @@ Near-term staff product north star. Full prose: [`docs/agents/product-direction.
 ## Opinionated defaults
 
 - Plan around **Match Day** (**MD**, **MD-1**, **MD-2**, …) and **Microcycle**.
-- Staff **consume** LoadZone-prepared **Exercise** / session content; do not add staff “create Exercise” UX in this wave.
+- Staff do not plan a Session from an exercise library. The staff app does not list, create, edit, assign, or show exercises. `Exercise` and `SessionExercise` rows stay in the database. Do not add that UI back, and do not drop those tables.
 - **Session** calendar: minimal create form; drag-and-drop reschedule; **mobile-first**.
 - Prefer defaults over new config/builders.
 
@@ -27,4 +27,4 @@ Near-term staff product north star. Full prose: [`docs/agents/product-direction.
 
 ## Decision test
 
-If two designs compete, pick the one that saves preparador time, speaks MD/microcycle, works on phone first, uses prepared content, and deepens **Carga**.
+If two designs compete, pick the one that saves preparador time, speaks MD/microcycle, works on phone first, keeps exercises out of the staff UI, and deepens **Carga**.

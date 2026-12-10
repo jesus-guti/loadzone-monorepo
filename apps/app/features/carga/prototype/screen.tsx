@@ -1,12 +1,12 @@
 "use client";
 
+import { FULL_MATCH_LENGTH_DEFAULT } from "@repo/database/session-minutes";
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
 import {
   ALL_DAYS,
   MICROCYCLES,
   PLAYERS,
-  SHARED_DAY_MINUTES,
   acBand,
   type AcBand,
   type DayColumn,
@@ -176,7 +176,7 @@ export function CargaPrototypeScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="px-6 pb-2 text-xs text-text-secondary">
-        Prototipo · solo lectura · carga personal = RPE × {SHARED_DAY_MINUTES}{" "}
+        Prototipo · solo lectura · carga personal = RPE × {FULL_MATCH_LENGTH_DEFAULT}{" "}
         min · la carga del día es la media de quien reportó
       </p>
       <div className="min-h-0 flex-1 overflow-auto">

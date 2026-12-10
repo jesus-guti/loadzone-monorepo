@@ -1,5 +1,8 @@
-export const SHARED_SESSION_MINUTES_DEFAULT = 80;
-export const FULL_MATCH_LENGTH_DEFAULT = 95;
+import {
+  FULL_MATCH_LENGTH_DEFAULT,
+  SHARED_SESSION_MINUTES_DEFAULT,
+} from "@repo/database/session-minutes";
+
 export const SESSION_DURATION_MIN = 1;
 export const SESSION_DURATION_MAX = 240;
 

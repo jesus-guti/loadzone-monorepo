@@ -1,9 +1,10 @@
 "use client";
 
+import { SHARED_SESSION_MINUTES_DEFAULT } from "@repo/database/session-minutes";
 import { Button } from "@repo/design-system/components/button";
 import { type ReactElement, useState } from "react";
 import { saveMinutesPromptHour, saveSharedMinutes } from "./actions";
-import { DEFAULT_PROMPT_HOUR, DEFAULT_SHARED_MINUTES } from "./derive";
+import { DEFAULT_PROMPT_HOUR } from "./derive";
 import {
   MatchLineupEditor,
   type MatchLineupEditorProps,
@@ -17,7 +18,7 @@ type EditorProps = MatchLineupEditorProps & {
 
 export function MinutesEditor(props: EditorProps): ReactElement {
   const [shared, setShared] = useState(
-    props.sharedMinutes ?? DEFAULT_SHARED_MINUTES
+    props.sharedMinutes ?? SHARED_SESSION_MINUTES_DEFAULT
   );
   const [hour, setHour] = useState(props.promptHour || DEFAULT_PROMPT_HOUR);
   const [message, setMessage] = useState<string | null>(null);

@@ -2,13 +2,31 @@
 
 import { Button } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
+import { toast } from "@repo/design-system/components/sonner";
+import {
+  DndContext,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import {
   CaretLeftIcon,
   CaretRightIcon,
+  DotsSixIcon,
+  DotsSixVerticalIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { moveSession } from "../actions/session-actions";
+import { sameTimeOnDay } from "../quick-session";
 
 export type CalendarSession = {
   id: string;
@@ -126,6 +144,144 @@ function buildHrefForNew(date: Date): string {
   return `/sessions/new?date=${formatYmd(date)}`;
 }
 
+function DayCell({
+  ymd,
+  className,
+  children,
+}: {
+  readonly ymd: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: ymd });
+  return (
+    <div className={cn(className, isOver && "bg-brand/10")} ref={setNodeRef}>
+      {children}
+    </div>
+  );
+}
+
+type CalendarDrag = {
+  readonly sessionId: string;
+  readonly sourceYmd: string;
+  readonly overYmd: string | null;
+};
+
+function minutesOfDay(iso: string): number {
+  const date = new Date(iso);
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+function draggedPreview(
+  drag: CalendarDrag | null,
+  ymd: string,
+  sessions: ReadonlyArray<CalendarSession>
+): CalendarSession | undefined {
+  if (!drag || drag.overYmd !== ymd || drag.overYmd === drag.sourceYmd) {
+    return undefined;
+  }
+  return sessions.find((session) => session.id === drag.sessionId);
+}
+
+function visibleRows(
+  events: readonly CalendarSession[],
+  preview: CalendarSession | undefined
+): ReadonlyArray<{ readonly event: CalendarSession; readonly preview: boolean }> {
+  const capped = events
+    .slice(0, 3)
+    .map((event) => ({ event, preview: false }));
+  if (!preview) {
+    return capped;
+  }
+  const previewMinutes = minutesOfDay(preview.startsAt);
+  const at = capped.findIndex(
+    (row) => minutesOfDay(row.event.startsAt) > previewMinutes
+  );
+  const next = [...capped];
+  next.splice(at < 0 ? next.length : at, 0, { event: preview, preview: true });
+  return next;
+}
+
+function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
+  return (
+    <>
+      <span className="break-words text-[10px] font-medium leading-tight md:hidden">
+        {TYPE_LABEL[event.type]}
+      </span>
+      <span className="hidden min-w-0 flex-1 truncate text-[11px] font-medium leading-tight hover:underline md:block">
+        {event.title}
+      </span>
+      <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
+        {formatSessionTime(event.startsAt)}
+      </span>
+    </>
+  );
+}
+
+function EventChip({
+  event,
+  dimmed,
+}: {
+  readonly event: CalendarSession;
+  readonly dimmed: boolean;
+}) {
+  const { attributes, listeners, setNodeRef } = useDraggable({
+    id: event.id,
+  });
+  return (
+    <div
+      className={cn(
+        TYPE_EVENT_SURFACE[event.type],
+        "flex w-full min-w-0 flex-col rounded-sm md:flex-row md:items-stretch",
+        event.status === "CANCELLED" && "line-through",
+        dimmed
+          ? "opacity-40"
+          : event.status === "CANCELLED" && "opacity-60"
+      )}
+      data-drag-source={dimmed ? "true" : "false"}
+      ref={setNodeRef}
+    >
+      <button
+        aria-label={`Arrastrar ${event.title} a otro día`}
+        className="flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-text-tertiary md:h-auto md:w-auto md:px-0.5"
+        type="button"
+        {...attributes}
+        {...listeners}
+      >
+        <DotsSixIcon className="size-4 md:hidden" />
+        <DotsSixVerticalIcon className="hidden size-4 md:block" />
+      </button>
+      <Link
+        className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0"
+        href={`/sessions/${event.id}`}
+      >
+        <SessionChipLabel event={event} />
+      </Link>
+    </div>
+  );
+}
+
+function SessionPreview({ event }: { readonly event: CalendarSession }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        TYPE_EVENT_SURFACE[event.type],
+        "pointer-events-none flex w-full min-w-0 flex-col rounded-sm opacity-80 md:flex-row md:items-stretch"
+      )}
+      data-drag-preview=""
+    >
+      <span className="flex h-6 w-full shrink-0 items-center justify-center text-text-tertiary md:h-auto md:w-auto md:px-0.5">
+        <DotsSixIcon className="size-4 md:hidden" />
+        <DotsSixVerticalIcon className="hidden size-4 md:block" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0">
+        <SessionChipLabel event={event} />
+      </span>
+    </div>
+  );
+}
+
 export function SessionCalendar({
   sessions,
   initialDate,
@@ -151,6 +307,74 @@ export function SessionCalendar({
     }
     return map;
   }, [sessions]);
+
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+  );
+  const [drag, setDrag] = useState<CalendarDrag | null>(null);
+
+  function handleDragStart(event: DragStartEvent): void {
+    const source = sessions.find(
+      (session) => session.id === String(event.active.id)
+    );
+    if (!source) {
+      return;
+    }
+    setDrag({
+      sessionId: source.id,
+      sourceYmd: formatYmd(new Date(source.startsAt)),
+      overYmd: null,
+    });
+  }
+
+  function handleDragOver(event: DragOverEvent): void {
+    const overYmd = event.over ? String(event.over.id) : null;
+    setDrag((current) => (current ? { ...current, overYmd } : current));
+  }
+
+  function handleDragCancel(): void {
+    setDrag(null);
+  }
+
+  function handleDragEnd(event: DragEndEvent): void {
+    setDrag(null);
+    const source = sessions.find(
+      (session) => session.id === String(event.active.id)
+    );
+    const targetYmd = event.over ? String(event.over.id) : null;
+    if (!source || !targetYmd) {
+      return;
+    }
+    const sourceStart = new Date(source.startsAt);
+    if (targetYmd === formatYmd(sourceStart)) {
+      return;
+    }
+    const [yearText, monthText, dayText] = targetYmd.split("-");
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const dayOfMonth = Number(dayText);
+    if (!year || !month || !dayOfMonth) {
+      return;
+    }
+    const startsAt = sameTimeOnDay(
+      sourceStart,
+      new Date(year, month - 1, dayOfMonth)
+    );
+    startTransition(async () => {
+      const result = await moveSession({
+        sessionId: source.id,
+        startsAt: startsAt.toISOString(),
+      });
+      if (result.success) {
+        toast.success("Sesión movida");
+        router.refresh();
+      } else {
+        toast.error(result.error ?? "Error al mover la sesión.");
+      }
+    });
+  }
 
   const days = view === "month" ? buildMonthGrid(cursor) : buildWeekGrid(cursor);
   const today = startOfDay(new Date());
@@ -192,6 +416,14 @@ export function SessionCalendar({
         })();
 
   return (
+    <DndContext
+      collisionDetection={pointerWithin}
+      onDragCancel={handleDragCancel}
+      onDragEnd={handleDragEnd}
+      onDragOver={handleDragOver}
+      onDragStart={handleDragStart}
+      sensors={sensors}
+    >
     <div
       className={cn(
         "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
@@ -280,9 +512,11 @@ export function SessionCalendar({
           const isCurrentMonth =
             view === "week" || day.getMonth() === cursor.getMonth();
           const isToday = isSameDay(day, today);
+          const previewEvent = draggedPreview(drag, key, sessions);
+          const rows = visibleRows(dayEvents, previewEvent);
 
           return (
-            <div
+            <DayCell
               className={cn(
                 "group relative flex flex-col min-h-[110px] px-1 py-1 md:min-h-[130px] md:border-l md:border-t md:border-border-tertiary/60 md:px-2 md:py-1.5",
                 index % 7 === 6 && "md:border-r",
@@ -290,16 +524,21 @@ export function SessionCalendar({
                 !isCurrentMonth && "bg-bg-secondary/40"
               )}
               key={`${key}-${index}`}
+              ymd={key}
             >
-              <div className="flex items-center justify-between">
+              <div
+                className="flex h-6 items-center justify-between"
+                data-day-header=""
+              >
                 <span
                   className={cn(
-                    "text-xs font-medium",
+                    "inline-flex h-6 min-w-6 items-center justify-center text-xs font-medium",
                     !isCurrentMonth && "text-text-tertiary",
                     isCurrentMonth && !isToday && "text-text-secondary",
                     isToday &&
-                      "glass-surface rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand"
+                      "glass-surface rounded-full bg-brand/15 px-1.5 font-semibold text-brand"
                   )}
+                  data-day-number=""
                 >
                   {day.getDate()}
                 </span>
@@ -312,32 +551,25 @@ export function SessionCalendar({
                 </Link>
               </div>
 
-              <div className="mt-1 flex flex-col gap-1 flex-1">
-                {dayEvents.slice(0, 3).map((event) => (
-                  <Link
-                    className={cn(
-                      TYPE_EVENT_SURFACE[event.type],
-                      "flex w-full min-w-0 flex-col gap-0.5 rounded-sm px-2 py-1 text-left md:flex-row md:items-center md:gap-2 md:py-1",
-                      event.status === "CANCELLED" && "line-through opacity-60"
-                    )}
-                    href={`/sessions/${event.id}`}
-                    key={event.id}
-                  >
-                    <span className="min-w-0 line-clamp-2 text-[11px] font-medium leading-snug hover:underline md:line-clamp-none md:flex-1 md:truncate md:leading-tight">
-                      {event.title}
-                    </span>
-                    <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
-                      {formatSessionTime(event.startsAt)}
-                    </span>
-                  </Link>
-                ))}
+              <div className="mt-1 flex flex-1 flex-col gap-1" data-day-events="">
+                {rows.map((row) =>
+                  row.preview ? (
+                    <SessionPreview event={row.event} key={`preview-${row.event.id}`} />
+                  ) : (
+                    <EventChip
+                      dimmed={drag?.sessionId === row.event.id}
+                      event={row.event}
+                      key={row.event.id}
+                    />
+                  )
+                )}
                 {dayEvents.length > 3 ? (
                   <p className="px-0.5 text-[11px] text-text-tertiary md:px-1.5">
                     +{dayEvents.length - 3} más
                   </p>
                 ) : null}
               </div>
-            </div>
+            </DayCell>
           );
         })}
       </div>
@@ -362,5 +594,6 @@ export function SessionCalendar({
         ))}
       </div>
     </div>
+    </DndContext>
   );
 }

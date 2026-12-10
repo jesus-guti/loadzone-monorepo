@@ -1,11 +1,13 @@
+import {
+  FULL_MATCH_LENGTH_DEFAULT,
+  SHARED_SESSION_MINUTES_DEFAULT,
+} from "@repo/database/session-minutes";
 import { describe, expect, it } from "vitest";
 import {
   abbreviatePlayerName,
   acBand,
   anchorDayKey,
   buildMicrocycleSheet,
-  MATCH_MINUTES,
-  SESSION_MINUTES,
 } from "./microcycles";
 
 describe("buildMicrocycleSheet", () => {
@@ -93,12 +95,14 @@ describe("buildMicrocycleSheet", () => {
 
     const monday = sheet.days[0];
     const tuesday = sheet.days[1];
-    expect(monday?.minutes).toBe(SESSION_MINUTES);
-    expect(monday?.teamLoad).toBe(Math.round(((6 + 8) / 2) * SESSION_MINUTES));
+    expect(monday?.minutes).toBe(SHARED_SESSION_MINUTES_DEFAULT);
+    expect(monday?.teamLoad).toBe(
+      Math.round(((6 + 8) / 2) * SHARED_SESSION_MINUTES_DEFAULT)
+    );
     expect(sheet.players.map((player) => player.rpe[0])).toEqual([6, 8, null]);
     expect(sheet.players.map((player) => player.loads[0])).toEqual([
-      6 * SESSION_MINUTES,
-      8 * SESSION_MINUTES,
+      6 * SHARED_SESSION_MINUTES_DEFAULT,
+      8 * SHARED_SESSION_MINUTES_DEFAULT,
       0,
     ]);
     expect(tuesday?.minutes).toBe(0);
@@ -115,8 +119,8 @@ describe("buildMicrocycleSheet", () => {
       sessionDates: ["2026-08-03"],
       players: [{ id: "a", name: "Aitor", rpeByDate: { "2026-08-03": 7 } }],
     });
-    expect(matchDay.days[0]?.minutes).toBe(MATCH_MINUTES);
-    expect(matchDay.players[0]?.loads[0]).toBe(7 * MATCH_MINUTES);
+    expect(matchDay.days[0]?.minutes).toBe(FULL_MATCH_LENGTH_DEFAULT);
+    expect(matchDay.players[0]?.loads[0]).toBe(7 * FULL_MATCH_LENGTH_DEFAULT);
   });
 
   it("leaves a reported RPE of 0 out of the team mean", () => {
@@ -135,7 +139,7 @@ describe("buildMicrocycleSheet", () => {
       ],
     });
 
-    expect(sheet.days[0]?.teamLoad).toBe(6 * SESSION_MINUTES);
+    expect(sheet.days[0]?.teamLoad).toBe(6 * SHARED_SESSION_MINUTES_DEFAULT);
     expect(sheet.days[1]?.teamLoad).toBe(0);
     expect(sheet.players[1]?.rpe[0]).toBe(0);
     expect(sheet.players[1]?.loads[0]).toBe(0);

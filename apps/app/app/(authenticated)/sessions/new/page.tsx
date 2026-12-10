@@ -1,8 +1,6 @@
-import { database } from "@repo/database";
-import { getExercisePickerRows } from "@/features/exercises/queries/get-exercise-library";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { Header } from "@/components/layouts/header";
-import { SessionForm, type ExerciseLibraryItem } from "@/features/sessions";
+import { SessionForm } from "@/features/sessions";
 import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -15,11 +13,14 @@ type PageProps = {
   searchParams: Promise<{ date?: string }>;
 };
 
-function buildLocalDateTimeValue(date: Date): string {
-  const pad = (value: number): string => `${value}`.padStart(2, "0");
+function pad(value: number): string {
+  return `${value}`.padStart(2, "0");
+}
+
+function toYmd(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
     date.getDate()
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  )}`;
 }
 
 const NewSessionPage = async ({
@@ -42,40 +43,14 @@ const NewSessionPage = async ({
         }
         return future;
       })();
-  const end = new Date(start);
-  end.setMinutes(end.getMinutes() + 90);
-
-  const exerciseItems: ExerciseLibraryItem[] = await getExercisePickerRows(
-    staffContext.club.id
-  );
-
-  const locationRecords = await database.teamSession.findMany({
-    where: {
-      teamId: staffContext.activeTeam.id,
-      location: { not: null },
-    },
-    select: { location: true },
-    distinct: ["location"],
-  });
-  const locations = locationRecords
-    .map((r) => r.location)
-    .filter((loc): loc is string => Boolean(loc));
 
   return (
     <>
       <Header page="Nueva sesión" pages={["LoadZone", "Sesiones"]} />
       <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <SessionForm
-          defaultEndsAt={buildLocalDateTimeValue(end)}
-          defaultStartsAt={buildLocalDateTimeValue(start)}
-          exercises={exerciseItems}
-          locations={locations}
-          postReminderMinutes={
-            staffContext.activeTeam.postSessionReminderMinutes ?? 30
-          }
-          preReminderMinutes={
-            staffContext.activeTeam.preSessionReminderMinutes ?? 120
-          }
+          date={toYmd(start)}
+          defaultTime={`${pad(start.getHours())}:${pad(start.getMinutes())}`}
         />
       </div>
     </>
