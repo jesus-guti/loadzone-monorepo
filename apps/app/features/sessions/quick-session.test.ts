@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDuplicateDraft,
   buildQuickSessionDraft,
+  movedSessionWindow,
   sameTimeOnDay,
 } from "./quick-session";
 
@@ -24,8 +24,8 @@ describe("quick session draft", () => {
   });
 });
 
-describe("duplicate by drag", () => {
-  it("keeps the clock time when moving to another day", () => {
+describe("move by drag", () => {
+  it("keeps the clock time when the day changes", () => {
     const target = sameTimeOnDay(
       new Date(2026, 11, 10, 18, 30),
       new Date(2026, 11, 15)
@@ -33,16 +33,13 @@ describe("duplicate by drag", () => {
     expect(target).toEqual(new Date(2026, 11, 15, 18, 30));
   });
 
-  it("copies only type, title and time from the source", () => {
-    const draft = buildDuplicateDraft(
-      { type: "MATCH", title: "Final de copa" },
-      new Date(2026, 11, 15, 20, 0)
-    );
-    expect(draft).toEqual({
-      type: "MATCH",
-      title: "Final de copa",
-      startsAt: new Date(2026, 11, 15, 20, 0),
-      endsAt: new Date(2026, 11, 15, 21, 35),
+  it("keeps a custom duration instead of the type default", () => {
+    const startsAt = new Date(2026, 11, 10, 18, 30);
+    const endsAt = new Date(startsAt.getTime() + 50 * MINUTE_MS);
+    const targetStart = new Date(2026, 11, 15, 18, 30);
+    expect(movedSessionWindow({ startsAt, endsAt }, targetStart)).toEqual({
+      startsAt: targetStart,
+      endsAt: new Date(targetStart.getTime() + 50 * MINUTE_MS),
     });
   });
 });
