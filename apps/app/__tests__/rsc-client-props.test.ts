@@ -118,6 +118,7 @@ describe("RSC client props must be plain data", () => {
           endDate: null,
           cause: "Esguince",
           regionLabels: ["Rodilla derecha"],
+          regionIds: [],
           regionDetail: null,
         },
       ],

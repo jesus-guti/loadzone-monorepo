@@ -1,10 +1,15 @@
 "use server";
 
-import type { AttendanceStatus } from "@repo/database";
 import { database } from "@repo/database";
+import type { AttendanceStatus } from "@repo/database";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import {
+  buildDuplicateDraft,
+  buildQuickSessionDraft,
+} from "../quick-session";
 
 type ActionResult = {
   success: boolean;
@@ -12,223 +17,123 @@ type ActionResult = {
   sessionId?: string;
 };
 
-const WEEKDAY_VALUES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
-type Weekday = (typeof WEEKDAY_VALUES)[number];
+const createSessionSchema = z.object({
+  type: z.enum(["TRAINING", "MATCH"]),
+  startsAt: z.string().min(1),
+});
 
-const WEEKDAY_TO_INDEX: Record<Weekday, number> = {
-  MO: 1,
-  TU: 2,
-  WE: 3,
-  TH: 4,
-  FR: 5,
-  SA: 6,
-  SU: 0,
-};
+const duplicateSessionSchema = z.object({
+  sourceSessionId: z.string().min(1),
+  startsAt: z.string().min(1),
+});
 
-const MAX_RECURRENCE_INSTANCES = 60;
-
-const recurrenceSchema = z
-  .object({
-    byday: z.array(z.enum(WEEKDAY_VALUES)).min(1).max(7),
-    until: z.string().min(1),
-  })
-  .optional();
-
-const createSessionSchema = z
-  .object({
-    title: z.string().min(2).max(100),
-    type: z.enum(["TRAINING", "MATCH", "RECOVERY", "OTHER"]),
-    visibility: z.enum(["TEAM_PRIVATE", "CLUB_SHARED"]),
-    location: z.string().max(150).optional(),
-    notes: z.string().max(1000).optional(),
-    startsAt: z.string().min(1),
-    endsAt: z.string().min(1),
-    preReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
-    postReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
-    recurrence: recurrenceSchema,
-  })
-  .refine(
-    (data) =>
-      new Date(data.startsAt).getTime() < new Date(data.endsAt).getTime(),
-    {
-      message: "La sesión debe terminar después de empezar.",
-      path: ["endsAt"],
-    }
-  );
-
-function buildRecurrenceRule(byday: Weekday[], until: Date): string {
-  const untilStamp = until.toISOString().replace(/[-:]/g, "").split(".")[0];
-  return `FREQ=WEEKLY;BYDAY=${byday.join(",")};UNTIL=${untilStamp}Z`;
-}
-
-function buildRecurringStartDates(
-  firstStartsAt: Date,
-  byday: Weekday[],
-  until: Date
-): Date[] {
-  if (byday.length === 0) {
-    return [firstStartsAt];
-  }
-
-  const targetWeekdays = new Set(byday.map((day) => WEEKDAY_TO_INDEX[day]));
-  const dates: Date[] = [];
-  const cursor = new Date(firstStartsAt);
-  cursor.setSeconds(0, 0);
-
-  let safetyGuard = 0;
-  while (cursor.getTime() <= until.getTime() && safetyGuard < 365) {
-    safetyGuard += 1;
-    if (targetWeekdays.has(cursor.getDay())) {
-      dates.push(new Date(cursor));
-      if (dates.length >= MAX_RECURRENCE_INSTANCES) {
-        break;
-      }
-    }
-    cursor.setDate(cursor.getDate() + 1);
-  }
-
-  if (dates.length === 0) {
-    dates.push(new Date(firstStartsAt));
-  }
-
-  return dates;
+function toDraftStart(value: string): Date | null {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export async function createSession(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  let createdId: string | undefined;
-
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!(staffContext?.activeTeam && staffContext.club)) {
+    if (!staffContext?.activeTeam || !staffContext.club) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
-    const recurrenceRaw = formData.get("recurrence");
-    let recurrenceParsed: z.infer<typeof recurrenceSchema>;
-    if (typeof recurrenceRaw === "string" && recurrenceRaw.trim().length > 0) {
-      try {
-        const parsed = recurrenceSchema.safeParse(JSON.parse(recurrenceRaw));
-        if (parsed.success) {
-          recurrenceParsed = parsed.data;
-        }
-      } catch {
-        return { success: false, error: "Recurrencia no válida." };
-      }
+    const parsed = createSessionSchema.safeParse({
+      type: formData.get("type"),
+      startsAt: formData.get("startsAt"),
+    });
+    const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
+    if (!parsed.success || !startsAt) {
+      return { success: false, error: "Elige el tipo y la hora." };
     }
 
-    const parsed = createSessionSchema.safeParse({
-      title: formData.get("title"),
-      type: formData.get("type"),
-      visibility: formData.get("visibility"),
-      location: formData.get("location") || undefined,
-      notes: formData.get("notes") || undefined,
-      startsAt: formData.get("startsAt"),
-      endsAt: formData.get("endsAt"),
-      preReminderMinutes: formData.get("preReminderMinutes") || undefined,
-      postReminderMinutes: formData.get("postReminderMinutes") || undefined,
-      recurrence: recurrenceParsed,
+    const draft = buildQuickSessionDraft(parsed.data.type, startsAt);
+    const team = staffContext.activeTeam;
+    const created = await database.teamSession.create({
+      data: {
+        clubId: staffContext.club.id,
+        teamId: team.id,
+        title: draft.title,
+        type: draft.type,
+        visibility: "TEAM_PRIVATE",
+        startsAt: draft.startsAt,
+        endsAt: draft.endsAt,
+        timezone: team.timezone,
+        preReminderMinutes: team.preSessionReminderMinutes,
+        postReminderMinutes: team.postSessionReminderMinutes,
+        createdByMembershipId: staffContext.membershipId,
+      },
+      select: { id: true },
     });
 
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? "Datos no válidos",
-      };
-    }
-
-    const team = staffContext.activeTeam;
-    const club = staffContext.club;
-    const startsAt = new Date(parsed.data.startsAt);
-    const endsAt = new Date(parsed.data.endsAt);
-    const durationMs = endsAt.getTime() - startsAt.getTime();
-
-    const recurrence = parsed.data.recurrence;
-    if (recurrence) {
-      const until = new Date(recurrence.until);
-      if (
-        Number.isNaN(until.getTime()) ||
-        until.getTime() < startsAt.getTime()
-      ) {
-        return {
-          success: false,
-          error: "La fecha de fin de la repetición no es válida.",
-        };
-      }
-
-      const dates = buildRecurringStartDates(startsAt, recurrence.byday, until);
-      const seriesId = crypto.randomUUID();
-      const recurrenceRule = buildRecurrenceRule(recurrence.byday, until);
-
-      const created = await database.$transaction(
-        dates.map((dateStart) => {
-          const dateEnd = new Date(dateStart.getTime() + durationMs);
-          return database.teamSession.create({
-            data: {
-              clubId: club.id,
-              teamId: team.id,
-              title: parsed.data.title,
-              type: parsed.data.type,
-              visibility: parsed.data.visibility,
-              location: parsed.data.location,
-              notes: parsed.data.notes,
-              startsAt: dateStart,
-              endsAt: dateEnd,
-              timezone: team.timezone,
-              preReminderMinutes:
-                parsed.data.preReminderMinutes ??
-                team.preSessionReminderMinutes,
-              postReminderMinutes:
-                parsed.data.postReminderMinutes ??
-                team.postSessionReminderMinutes,
-              seriesId,
-              recurrenceRule,
-              recurrenceUntil: until,
-              createdByMembershipId: staffContext.membershipId,
-            },
-            select: { id: true },
-          });
-        })
-      );
-
-      createdId = created[0]?.id;
-    } else {
-      const created = await database.teamSession.create({
-        data: {
-          clubId: club.id,
-          teamId: team.id,
-          title: parsed.data.title,
-          type: parsed.data.type,
-          visibility: parsed.data.visibility,
-          location: parsed.data.location,
-          notes: parsed.data.notes,
-          startsAt,
-          endsAt,
-          timezone: team.timezone,
-          preReminderMinutes:
-            parsed.data.preReminderMinutes ?? team.preSessionReminderMinutes,
-          postReminderMinutes:
-            parsed.data.postReminderMinutes ?? team.postSessionReminderMinutes,
-          createdByMembershipId: staffContext.membershipId,
-        },
-        select: { id: true },
-      });
-      createdId = created.id;
-    }
-
     revalidatePath("/sessions");
+    return { success: true, sessionId: created.id };
   } catch {
     return { success: false, error: "Error al crear la sesión." };
   }
-
-  if (createdId) {
-    return { success: true, sessionId: createdId };
-  }
-
-  return { success: true };
 }
+
+/** Calendar drag: copy type, title and time of a session onto another day. */
+export async function duplicateSession(input: {
+  sourceSessionId: string;
+  startsAt: string;
+}): Promise<ActionResult> {
+  try {
+    const staffContext = await getCurrentStaffContext();
+    if (!staffContext?.activeTeam || !staffContext.club) {
+      return { success: false, error: "Equipo no encontrado" };
+    }
+
+    const parsed = duplicateSessionSchema.safeParse(input);
+    const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
+    if (!parsed.success || !startsAt) {
+      return { success: false, error: "Datos no válidos" };
+    }
+
+    const source = await database.teamSession.findFirst({
+      where: {
+        id: parsed.data.sourceSessionId,
+        teamId: staffContext.activeTeam.id,
+      },
+      select: { type: true, title: true },
+    });
+    if (!source) {
+      return { success: false, error: "No se puede duplicar esta sesión." };
+    }
+
+    const team = staffContext.activeTeam;
+    const draft = buildDuplicateDraft(
+      { type: source.type, title: source.title },
+      startsAt
+    );
+    const created = await database.teamSession.create({
+      data: {
+        clubId: staffContext.club.id,
+        teamId: team.id,
+        title: draft.title,
+        type: draft.type,
+        visibility: "TEAM_PRIVATE",
+        startsAt: draft.startsAt,
+        endsAt: draft.endsAt,
+        timezone: team.timezone,
+        preReminderMinutes: team.preSessionReminderMinutes,
+        postReminderMinutes: team.postSessionReminderMinutes,
+        createdByMembershipId: staffContext.membershipId,
+      },
+      select: { id: true },
+    });
+
+    revalidatePath("/sessions");
+    return { success: true, sessionId: created.id };
+  } catch {
+    return { success: false, error: "Error al duplicar la sesión." };
+  }
+}
+
 
 const updateSessionSchema = z
   .object({
@@ -259,7 +164,7 @@ export async function updateSession(
 ): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!(staffContext?.activeTeam && staffContext.club)) {
+    if (!staffContext?.activeTeam || !staffContext.club) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
@@ -314,7 +219,10 @@ export async function updateSession(
       postReminderMinutes: parsed.data.postReminderMinutes,
     };
 
-    if (parsed.data.scope === "futureAndCurrent" && session.seriesId) {
+    if (
+      parsed.data.scope === "futureAndCurrent" &&
+      session.seriesId
+    ) {
       const offsetMs = startsAt.getTime() - session.startsAt.getTime();
       const durationMs = endsAt.getTime() - startsAt.getTime();
       const futureSessions = await database.teamSession.findMany({
@@ -363,7 +271,7 @@ export async function deleteSession(
   scope: "instance" | "futureAndCurrent" = "instance"
 ): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!(staffContext?.activeTeam && staffContext.club)) {
+  if (!staffContext?.activeTeam || !staffContext.club) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -395,7 +303,7 @@ export async function deleteSession(
 
 export async function cancelSession(sessionId: string): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!(staffContext?.activeTeam && staffContext.club)) {
+  if (!staffContext?.activeTeam || !staffContext.club) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -445,7 +353,7 @@ export async function setAttendance(input: {
 }): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!(staffContext?.activeTeam && staffContext.club)) {
+    if (!staffContext?.activeTeam || !staffContext.club) {
       return { success: false, error: "Equipo no encontrado" };
     }
 

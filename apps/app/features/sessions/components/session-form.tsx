@@ -2,235 +2,87 @@
 
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/design-system/components/select";
 import { toast } from "@repo/design-system/components/sonner";
-import { Textarea } from "@repo/design-system/components/textarea";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useId, useState } from "react";
 import { createSession } from "../actions/session-actions";
-import { FieldLabel, FormSection } from "./form-section";
-import { RecurrencePicker } from "./recurrence-picker";
+import type { QuickSessionType } from "../quick-session";
+import { FieldLabel } from "./form-section";
 
 type SessionFormProps = {
-  readonly defaultStartsAt: string;
-  readonly defaultEndsAt: string;
-  readonly preReminderMinutes: number | null;
-  readonly postReminderMinutes: number | null;
-  readonly locations: readonly string[];
+  /** Local date as YYYY-MM-DD. */
+  readonly date: string;
+  /** Local time as HH:mm. */
+  readonly defaultTime: string;
 };
 
-const SESSION_TYPES = [
+const SESSION_TYPES: ReadonlyArray<{
+  value: QuickSessionType;
+  label: string;
+}> = [
   { value: "TRAINING", label: "Entrenamiento" },
   { value: "MATCH", label: "Partido" },
-  { value: "RECOVERY", label: "Recuperación" },
-  { value: "OTHER", label: "Otro" },
-] as const;
+];
 
-const VISIBILITY_OPTIONS = [
-  { value: "TEAM_PRIVATE", label: "Privada del equipo" },
-  { value: "CLUB_SHARED", label: "Compartida del club" },
-] as const;
-
-export function SessionForm({
-  defaultStartsAt,
-  defaultEndsAt,
-  preReminderMinutes,
-  postReminderMinutes,
-  locations,
-}: SessionFormProps) {
+export function SessionForm({ date, defaultTime }: SessionFormProps) {
   const router = useRouter();
-  const formId = useId();
   const [state, action, isPending] = useActionState(createSession, {
     success: false,
   });
-  const [type, setType] =
-    useState<(typeof SESSION_TYPES)[number]["value"]>("TRAINING");
-  const [visibility, setVisibility] =
-    useState<(typeof VISIBILITY_OPTIONS)[number]["value"]>("TEAM_PRIVATE");
-  const [startsAt, setStartsAt] = useState(defaultStartsAt);
+  const [type, setType] = useState<QuickSessionType>("TRAINING");
+  const [time, setTime] = useState(defaultTime);
 
   useEffect(() => {
     if (state.error) {
       toast.error(state.error);
     }
-  }, [state]);
-
-  useEffect(() => {
-    if (state.success && state.sessionId) {
-      router.push(`/sessions/${state.sessionId}`);
+    if (state.success) {
+      router.push("/sessions");
     }
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-6" id={formId}>
-      <FormSection
-        description="Información principal de la sesión."
-        title="Detalles"
-      >
-        <div className="space-y-2">
-          <FieldLabel htmlFor="title">Título</FieldLabel>
-          <Input
-            autoFocus
-            id="title"
-            name="title"
-            placeholder="Entrenamiento MD-1"
-            required
-          />
-        </div>
+    <form action={action} className="max-w-md space-y-6">
+      <input name="type" type="hidden" value={type} />
+      <input name="startsAt" type="hidden" value={`${date}T${time}`} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <FieldLabel htmlFor="type">Tipo</FieldLabel>
-            <Select
-              items={SESSION_TYPES}
-              name="type"
-              onValueChange={(value) =>
-                setType(value as (typeof SESSION_TYPES)[number]["value"])
-              }
-              value={type}
+      <p className="text-sm text-text-secondary">
+        {new Intl.DateTimeFormat("es-ES", { dateStyle: "full" }).format(
+          new Date(`${date}T00:00:00`)
+        )}
+      </p>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="session-type">Tipo</FieldLabel>
+        <div className="grid grid-cols-2 gap-2" id="session-type">
+          {SESSION_TYPES.map((option) => (
+            <Button
+              aria-pressed={type === option.value}
+              key={option.value}
+              onClick={() => setType(option.value)}
+              type="button"
+              variant={type === option.value ? "default" : "outline"}
             >
-              <SelectTrigger className="w-full" id="type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SESSION_TYPES.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <FieldLabel htmlFor="visibility">Visibilidad</FieldLabel>
-            <Select
-              items={VISIBILITY_OPTIONS}
-              name="visibility"
-              onValueChange={(value) =>
-                setVisibility(
-                  value as (typeof VISIBILITY_OPTIONS)[number]["value"]
-                )
-              }
-              value={visibility}
-            >
-              <SelectTrigger className="w-full" id="visibility">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VISIBILITY_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              {option.label}
+            </Button>
+          ))}
         </div>
-
-        <div className="space-y-2">
-          <FieldLabel htmlFor="location">Ubicación</FieldLabel>
-          <Input
-            id="location"
-            list="locations-list"
-            name="location"
-            placeholder="Campo principal, Polideportivo..."
-          />
-          {locations.length > 0 ? (
-            <datalist id="locations-list">
-              {locations.map((loc) => (
-                <option key={loc} value={loc} />
-              ))}
-            </datalist>
-          ) : null}
-        </div>
-
-        <div className="space-y-2">
-          <FieldLabel htmlFor="notes">Notas</FieldLabel>
-          <Textarea
-            id="notes"
-            name="notes"
-            placeholder="Indicaciones generales..."
-            rows={3}
-          />
-        </div>
-      </FormSection>
-
-      <FormSection
-        description="Cuándo empieza y termina la sesión."
-        title="Programación"
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <FieldLabel htmlFor="startsAt">Empieza</FieldLabel>
-            <Input
-              id="startsAt"
-              name="startsAt"
-              onChange={(event) => setStartsAt(event.target.value)}
-              required
-              type="datetime-local"
-              value={startsAt}
-            />
-          </div>
-          <div className="space-y-2">
-            <FieldLabel htmlFor="endsAt">Termina</FieldLabel>
-            <Input
-              defaultValue={defaultEndsAt}
-              id="endsAt"
-              name="endsAt"
-              required
-              type="datetime-local"
-            />
-          </div>
-        </div>
-        <RecurrencePicker startsAt={startsAt} />
-      </FormSection>
-
-      <FormSection
-        description="Avisos automáticos a los jugadores."
-        title="Recordatorios"
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <FieldLabel htmlFor="preReminderMinutes">Pre (min)</FieldLabel>
-            <Input
-              defaultValue={
-                preReminderMinutes !== null ? String(preReminderMinutes) : ""
-              }
-              id="preReminderMinutes"
-              max={1440}
-              min={0}
-              name="preReminderMinutes"
-              type="number"
-            />
-          </div>
-          <div className="space-y-2">
-            <FieldLabel htmlFor="postReminderMinutes">Post (min)</FieldLabel>
-            <Input
-              defaultValue={
-                postReminderMinutes !== null ? String(postReminderMinutes) : ""
-              }
-              id="postReminderMinutes"
-              max={1440}
-              min={0}
-              name="postReminderMinutes"
-              type="number"
-            />
-          </div>
-        </div>
-      </FormSection>
-
-      <div className="flex justify-end">
-        <Button disabled={isPending} type="submit">
-          {isPending ? "Guardando..." : "Guardar sesión"}
-        </Button>
       </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="session-time">Hora</FieldLabel>
+        <Input
+          id="session-time"
+          onChange={(event) => setTime(event.target.value)}
+          required
+          type="time"
+          value={time}
+        />
+      </div>
+
+      <Button disabled={isPending || time === ""} type="submit">
+        {isPending ? "Creando..." : "Crear sesión"}
+      </Button>
     </form>
   );
 }

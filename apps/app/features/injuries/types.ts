@@ -10,6 +10,7 @@ export type TeamInjuryListItem = {
   readonly endDate: string | null;
   readonly cause: string;
   readonly regionLabels: readonly string[];
+  readonly regionIds: readonly BodyRegionCatalogId[];
   readonly regionDetail: string | null;
 };
 

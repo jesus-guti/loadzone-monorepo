@@ -16,17 +16,9 @@ afterEach(() => {
 
 describe("SessionForm exercise removal (JES-144)", () => {
   it("creates a session without an exercise library or assignment controls", () => {
-    render(
-      <SessionForm
-        defaultEndsAt="2026-12-10T19:30"
-        defaultStartsAt="2026-12-10T18:00"
-        locations={["Campo principal"]}
-        postReminderMinutes={30}
-        preReminderMinutes={120}
-      />
-    );
+    render(<SessionForm date="2026-12-10" defaultTime="18:00" />);
 
-    expect(screen.getByRole("button", { name: "Guardar sesión" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Crear sesión" })).toBeTruthy();
     expect(screen.queryByText("Ejercicios")).toBeNull();
     expect(screen.queryByText("Biblioteca de ejercicios")).toBeNull();
     expect(
