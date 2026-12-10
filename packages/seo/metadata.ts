@@ -70,3 +70,8 @@ export const createMetadata = ({
 
   return metadata;
 };
+
+export function ciTypeErrorProof(): number {
+  const value: number = "type-error";
+  return value;
+}
