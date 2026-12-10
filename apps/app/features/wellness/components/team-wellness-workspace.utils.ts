@@ -296,11 +296,19 @@ function compareEntrySeverity(
   return 0;
 }
 
+/** Staff Wellness roster bands. Lower sorts first. */
+const ROSTER_BAND = {
+  alert: 0,
+  injuredOrIll: 1,
+  completed: 2,
+  notFilled: 3,
+} as const;
+
 /**
- * Cards and list: wellness alerts first, then the rest, then injured/ill,
- * then pending. Inside a group, worse TQR, soreness, sleep, and energy
- * come before the name. An alert outranks injury and pending.
- * Does not use riskLevel.
+ * Cards and list share this order. Alerts, then injured or ill, then other
+ * completed check-ins, then players who have not filled in. Worse TQR,
+ * soreness, sleep, and energy come before the name inside a band. An alert
+ * outranks injury. riskLevel is ignored.
  */
 function wellnessSortBucket(
   player: TeamWellnessPlayer,
@@ -311,15 +319,15 @@ function wellnessSortBucket(
     wellnessLimits
   ).length;
   if (alertCount > 0) {
-    return 0;
+    return ROSTER_BAND.alert;
   }
   if (isInjuredOrIll(player.status)) {
-    return 2;
+    return ROSTER_BAND.injuredOrIll;
   }
   if (listPendingPlayers([player]).length > 0) {
-    return 3;
+    return ROSTER_BAND.notFilled;
   }
-  return 1;
+  return ROSTER_BAND.completed;
 }
 
 export function sortPlayersByWellnessPriority(
@@ -333,7 +341,7 @@ export function sortPlayersByWellnessPriority(
       return leftBucket - rightBucket;
     }
 
-    if (leftBucket === 0) {
+    if (leftBucket === ROSTER_BAND.alert) {
       const leftAlerts = getWellnessAlerts(
         getLatestEntry(left),
         wellnessLimits
