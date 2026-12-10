@@ -1,5 +1,8 @@
-export const DEFAULT_SHARED_MINUTES = 80;
-export const UNLOGGED_MATCH_MINUTES = 95;
+import {
+  FULL_MATCH_LENGTH_DEFAULT,
+  SHARED_SESSION_MINUTES_DEFAULT,
+} from "@repo/database/session-minutes";
+
 export const DEFAULT_PROMPT_HOUR = 20;
 
 export const FORMATIONS = [
@@ -143,15 +146,13 @@ function onePlayerMinutes(
   );
 }
 
-/**
- * With nothing marked in either regulation half, the second half takes the
- * stoppage that brings a match to its default length.
- */
 function creditedStoppage(input: LineupMinutesInput): readonly number[] {
   const unmarked = input.stoppageFirst === 0 && input.stoppageSecond === 0;
   return [
     input.stoppageFirst,
-    unmarked ? UNLOGGED_MATCH_MINUTES - 90 : input.stoppageSecond,
+    unmarked
+      ? FULL_MATCH_LENGTH_DEFAULT - regulationEnd(false)
+      : input.stoppageSecond,
     input.extraTime ? input.stoppageExtraFirst : 0,
     input.extraTime ? input.stoppageExtraSecond : 0,
   ];
@@ -187,12 +188,13 @@ export function teamDayMinutes(sessions: readonly DaySessionMinutes[]): number {
   if (matches.length > 0) {
     return matches.reduce(
       (sum, session) =>
-        sum + (session.fullMatchLength ?? UNLOGGED_MATCH_MINUTES),
+        sum + (session.fullMatchLength ?? FULL_MATCH_LENGTH_DEFAULT),
       0
     );
   }
   return sessions.reduce(
-    (sum, session) => sum + (session.sharedMinutes ?? DEFAULT_SHARED_MINUTES),
+    (sum, session) =>
+      sum + (session.sharedMinutes ?? SHARED_SESSION_MINUTES_DEFAULT),
     0
   );
 }

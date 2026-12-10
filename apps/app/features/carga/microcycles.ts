@@ -1,10 +1,8 @@
 import { addCivilDays } from "@repo/database/recoverable-streak";
-
-/** Training and other non-match sessions until staff can edit duration. */
-export const SESSION_MINUTES = 80;
-
-/** Match sessions until staff can edit duration. */
-export const MATCH_MINUTES = 95;
+import {
+  FULL_MATCH_LENGTH_DEFAULT,
+  SHARED_SESSION_MINUTES_DEFAULT,
+} from "@repo/database/session-minutes";
 
 export type AcBand = "bajo" | "optimo" | "transicion" | "peligro";
 
@@ -77,10 +75,6 @@ export type MicrocycleSheetInput = {
   /** Civil dates with at least one non-cancelled session, including matches. */
   readonly sessionDates: readonly string[];
   readonly players: readonly MicrocyclePlayerInput[];
-  /**
-   * Team day minutes keyed by civil date. When a date is omitted, training
-   * days use 80 and match days use 95.
-   */
   readonly minutesByDate?: Readonly<Record<string, number>>;
 };
 
@@ -229,10 +223,10 @@ function dayMinutes(
     return logged;
   }
   if (matches.has(date)) {
-    return MATCH_MINUTES;
+    return FULL_MATCH_LENGTH_DEFAULT;
   }
   if (sessions.has(date)) {
-    return SESSION_MINUTES;
+    return SHARED_SESSION_MINUTES_DEFAULT;
   }
   return 0;
 }
