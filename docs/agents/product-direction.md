@@ -15,7 +15,7 @@ Design for that person under time pressure — not for a generic “club admin p
 ## Opinionated product
 
 - Football planning is **Match Day–centric**: sessions and microcycles orbit **MD**, **MD-1**, **MD-2**, … (see `CONTEXT.md`).
-- **LoadZone-prepared content** for exercises and session building blocks. In this product wave, staff **consume** the catalog; do **not** ship new staff “create Exercise” UX (schema/API may still allow club-owned exercises — product UI does not promote authoring).
+- **Session** planning does not use an exercise library. The staff app does not list, create, edit, assign, or show exercises. `Exercise` and `SessionExercise` rows stay in the database. Do not add that UI back, and do not drop those tables.
 - **Session calendar**: create a Session with the fewest possible clicks and fields; **drag-and-drop** to reschedule; **mobile-first** for daily staff use.
 - Prefer sensible defaults over configuration screens. Refuse new builders, wizards, and optional fields that only serve edge clubs.
 
@@ -39,7 +39,7 @@ When a staff feature could go two ways, pick the option that:
 1. Saves the preparador físico wall-clock time
 2. Fits Match Day / microcycle language
 3. Works with a thumb on a phone first
-4. Uses prepared content instead of authoring
+4. Does not send the preparador into an exercise library or authoring flow
 5. Puts insight in **Carga** instead of “download and calculate elsewhere”
 
 ## Out of scope for this direction doc
