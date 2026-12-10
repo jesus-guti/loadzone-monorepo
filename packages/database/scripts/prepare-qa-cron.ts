@@ -2,11 +2,12 @@
  * Prepare reminder cron QA: fake PushSubscription + move today's session
  * into the pre-reminder lookback window. Does not send real web-push crypto.
  */
+
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { config as loadEnv } from "dotenv";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import ws from "ws";
 import { PrismaClient } from "../generated/client";
 import { keys } from "../keys";
@@ -29,7 +30,7 @@ async function main(): Promise<void> {
     where: { name: "QA Guided GuardianBlocked 12" },
     select: { id: true, reminderConsentState: true },
   });
-  if (!optedIn || !blocked) {
+  if (!(optedIn && blocked)) {
     throw new Error("QA players missing — run seed-age-band-qa first");
   }
 

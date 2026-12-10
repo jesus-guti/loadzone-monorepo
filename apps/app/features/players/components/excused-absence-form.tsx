@@ -63,8 +63,11 @@ export function ExcusedAbsenceForm({
 
   return (
     <div className="space-y-3">
-      <form action={isExcused ? unmarkAction : markAction} className="space-y-3">
-        <input type="hidden" name="playerId" value={playerId} />
+      <form
+        action={isExcused ? unmarkAction : markAction}
+        className="space-y-3"
+      >
+        <input name="playerId" type="hidden" value={playerId} />
         <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_1fr_auto] sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="excuse-date">Fecha</Label>
@@ -76,28 +79,28 @@ export function ExcusedAbsenceForm({
               value={date}
             />
           </div>
-          {!isExcused ? (
+          {isExcused ? (
+            <p className="text-sm text-text-secondary sm:pb-2">
+              Esta fecha ya está justificada.
+            </p>
+          ) : (
             <div className="space-y-1.5">
               <Label htmlFor="excuse-reason">Motivo (opcional)</Label>
               <Input
                 id="excuse-reason"
+                maxLength={200}
                 name="reason"
-                value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 placeholder="Viaje, enfermedad…"
-                maxLength={200}
+                value={reason}
               />
             </div>
-          ) : (
-            <p className="text-sm text-text-secondary sm:pb-2">
-              Esta fecha ya está justificada.
-            </p>
           )}
           <Button
+            className="min-h-10"
+            disabled={markPending || unmarkPending}
             type="submit"
             variant={isExcused ? "secondary" : "default"}
-            disabled={markPending || unmarkPending}
-            className="min-h-10"
           >
             {isExcused
               ? unmarkPending
@@ -112,7 +115,9 @@ export function ExcusedAbsenceForm({
       {excusedDates.length > 0 ? (
         <p className="text-sm text-text-secondary">
           Fechas ya justificadas:{" "}
-          {excusedDates.map((excusedDate) => formatDate(excusedDate)).join(" · ")}
+          {excusedDates
+            .map((excusedDate) => formatDate(excusedDate))
+            .join(" · ")}
         </p>
       ) : null}
     </div>

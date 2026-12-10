@@ -6,7 +6,8 @@ export const RECOMMENDED_SETUP_STEP_IDS = [
   "session",
 ] as const;
 
-export type RecommendedSetupStepId = (typeof RECOMMENDED_SETUP_STEP_IDS)[number];
+export type RecommendedSetupStepId =
+  (typeof RECOMMENDED_SETUP_STEP_IDS)[number];
 
 export const RECOMMENDED_SETUP_STEP_COUNT = RECOMMENDED_SETUP_STEP_IDS.length;
 
@@ -62,7 +63,7 @@ export type RecommendedSetupResult = {
 };
 
 function resolvePanelVisibility(
-  panelChrome: RecommendedSetupPanelChrome,
+  panelChrome: RecommendedSetupPanelChrome
 ): RecommendedSetupPanelVisibility {
   if (panelChrome === "dismissed") {
     return "hidden";
@@ -79,7 +80,7 @@ function resolvePanelVisibility(
  * Pure — no DB, no UI, no Spanish product strings.
  */
 export function resolveRecommendedSetup(
-  input: RecommendedSetupInput,
+  input: RecommendedSetupInput
 ): RecommendedSetupResult {
   const { clubFacts, panelChrome, activeTeam } = input;
 

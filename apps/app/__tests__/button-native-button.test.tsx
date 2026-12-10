@@ -1,10 +1,9 @@
+import { Button } from "@repo/design-system/components/button";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button } from "@repo/design-system/components/button";
 
-const NATIVE_BUTTON_RE =
-  /nativeButton|native <button>|acts as a button/i;
+const NATIVE_BUTTON_RE = /nativeButton|native <button>|acts as a button/i;
 
 async function renderAndCollectErrors(
   element: React.ReactElement

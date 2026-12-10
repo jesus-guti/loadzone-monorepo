@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createStaffInjury,
-  parseBodyRegionIds,
-} from "../create-injury";
+import { createStaffInjury, parseBodyRegionIds } from "../create-injury";
 import {
   buildInjuryPrefillFromPainAlert,
   isOpenPainAlert,
@@ -11,10 +8,9 @@ import {
 
 describe("parseBodyRegionIds", () => {
   it("keeps unique catalog ids and drops unknowns", () => {
-    expect(parseBodyRegionIds(["KNEE_L", "KNEE_L", "NOT_A_REGION", "ANKLE_R"])).toEqual([
-      "KNEE_L",
-      "ANKLE_R",
-    ]);
+    expect(
+      parseBodyRegionIds(["KNEE_L", "KNEE_L", "NOT_A_REGION", "ANKLE_R"])
+    ).toEqual(["KNEE_L", "ANKLE_R"]);
   });
 });
 
@@ -95,9 +91,9 @@ describe("buildInjuryPrefillFromPainAlert / isOpenPainAlert", () => {
   });
 
   it("treats null promotedInjuryId as open triage", () => {
-    expect(
-      isOpenPainAlert({ promotedInjuryId: null, dismissedAt: null })
-    ).toBe(true);
+    expect(isOpenPainAlert({ promotedInjuryId: null, dismissedAt: null })).toBe(
+      true
+    );
     expect(
       isOpenPainAlert({ promotedInjuryId: "inj_1", dismissedAt: null })
     ).toBe(false);

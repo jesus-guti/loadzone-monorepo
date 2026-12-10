@@ -5,7 +5,8 @@ export const POST = async (request: Request): Promise<Response> => {
   return NextResponse.json(
     {
       ok: false,
-      message: "Authentication webhooks are disabled after the Auth.js migration.",
+      message:
+        "Authentication webhooks are disabled after the Auth.js migration.",
     },
     { status: 410 }
   );

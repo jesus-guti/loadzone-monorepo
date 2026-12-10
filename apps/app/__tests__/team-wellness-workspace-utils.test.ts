@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { TeamWellnessPlayer } from "@/lib/team-wellness";
-import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
   averageProgressPercent,
   buildWellnessSummary,
@@ -10,6 +8,8 @@ import {
   listPendingPlayers,
   sortPlayersByWellnessPriority,
 } from "@/features/wellness/components/team-wellness-workspace.utils";
+import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessLimits } from "@/lib/wellness-limits";
 
 function createPlayer(
   overrides: Partial<TeamWellnessPlayer> = {}
@@ -71,7 +71,11 @@ describe("team wellness workspace utils", () => {
       { metric: "energy", careRelevant: false, label: "Energía" },
       { metric: "soreness", careRelevant: true, label: "Agujetas" },
       { metric: "sleepHours", careRelevant: false, label: "Sueño" },
-      { metric: "sleepQuality", careRelevant: false, label: "Calidad del sueño" },
+      {
+        metric: "sleepQuality",
+        careRelevant: false,
+        label: "Calidad del sueño",
+      },
     ]);
     expect(getDailyPlayerState(player, wellnessLimits)).toBe("ALERT");
   });
@@ -375,7 +379,9 @@ describe("team wellness workspace utils", () => {
         }),
       ];
 
-      expect(buildWellnessSummary(players, wellnessLimits).pendingCount).toBe(1);
+      expect(buildWellnessSummary(players, wellnessLimits).pendingCount).toBe(
+        1
+      );
     });
   });
 

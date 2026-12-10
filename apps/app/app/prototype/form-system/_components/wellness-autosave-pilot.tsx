@@ -62,7 +62,7 @@ const emptyOrIntInRange = (min: number, max: number, label: string) =>
       return;
     }
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
+    if (!(Number.isFinite(parsed) && Number.isInteger(parsed))) {
       ctx.addIssue({
         code: "custom",
         message: `${label}: introduce un número entero.`,
@@ -92,7 +92,7 @@ const wellnessPilotSchema = z.object({
       return;
     }
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
+    if (!(Number.isFinite(parsed) && Number.isInteger(parsed))) {
       ctx.addIssue({
         code: "custom",
         message: "Minutos: introduce un número entero.",
@@ -174,16 +174,15 @@ export function WellnessAutosavePilot() {
     [form]
   );
 
-  const { saveImmediate, saveDebounced, flushDebounced } =
-    usePrototypeAutosave({
+  const { saveImmediate, saveDebounced, flushDebounced } = usePrototypeAutosave(
+    {
       scopeKey: "prototype-wellness",
       onResult,
-    });
+    }
+  );
 
   const isValidField = useCallback(
-    async (name: FieldName): Promise<boolean> => {
-      return form.trigger(name);
-    },
+    async (name: FieldName): Promise<boolean> => form.trigger(name),
     [form]
   );
 
@@ -250,12 +249,12 @@ export function WellnessAutosavePilot() {
                         label: template.name,
                       })),
                     ]}
-                    value={toSelectValue(field.value)}
                     onValueChange={(next) => {
                       const value = fromSelectValue(next);
                       field.onChange(value);
                       void commitIfChanged("preForm", value, "immediate");
                     }}
+                    value={toSelectValue(field.value)}
                   >
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -290,12 +289,12 @@ export function WellnessAutosavePilot() {
                         label: template.name,
                       })),
                     ]}
-                    value={toSelectValue(field.value)}
                     onValueChange={(next) => {
                       const value = fromSelectValue(next);
                       field.onChange(value);
                       void commitIfChanged("postForm", value, "immediate");
                     }}
+                    value={toSelectValue(field.value)}
                   >
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -331,24 +330,20 @@ export function WellnessAutosavePilot() {
                   <FormControl>
                     <Input
                       {...field}
-                      type="number"
-                      min={1}
                       max={5}
-                      step={1}
-                      placeholder="Ej: 3"
+                      min={1}
+                      onBlur={() => {
+                        field.onBlur();
+                        void commitIfChanged("soreness", field.value, "flush");
+                      }}
                       onChange={(event) => {
                         const next = event.target.value;
                         field.onChange(next);
                         void commitIfChanged("soreness", next, "debounced");
                       }}
-                      onBlur={() => {
-                        field.onBlur();
-                        void commitIfChanged(
-                          "soreness",
-                          field.value,
-                          "flush"
-                        );
-                      }}
+                      placeholder="Ej: 3"
+                      step={1}
+                      type="number"
                     />
                   </FormControl>
                   <FormMessage />
@@ -365,24 +360,20 @@ export function WellnessAutosavePilot() {
                   <FormControl>
                     <Input
                       {...field}
-                      type="number"
-                      min={0}
                       max={10}
-                      step={1}
-                      placeholder="Ej: 4"
+                      min={0}
+                      onBlur={() => {
+                        field.onBlur();
+                        void commitIfChanged("recovery", field.value, "flush");
+                      }}
                       onChange={(event) => {
                         const next = event.target.value;
                         field.onChange(next);
                         void commitIfChanged("recovery", next, "debounced");
                       }}
-                      onBlur={() => {
-                        field.onBlur();
-                        void commitIfChanged(
-                          "recovery",
-                          field.value,
-                          "flush"
-                        );
-                      }}
+                      placeholder="Ej: 4"
+                      step={1}
+                      type="number"
                     />
                   </FormControl>
                   <FormMessage />
@@ -399,14 +390,8 @@ export function WellnessAutosavePilot() {
                   <FormControl>
                     <Input
                       {...field}
-                      type="number"
-                      min={0}
                       max={1440}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        field.onChange(next);
-                        void commitIfChanged("preMinutes", next, "debounced");
-                      }}
+                      min={0}
                       onBlur={() => {
                         field.onBlur();
                         void commitIfChanged(
@@ -415,6 +400,12 @@ export function WellnessAutosavePilot() {
                           "flush"
                         );
                       }}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        field.onChange(next);
+                        void commitIfChanged("preMinutes", next, "debounced");
+                      }}
+                      type="number"
                     />
                   </FormControl>
                   <FormMessage />

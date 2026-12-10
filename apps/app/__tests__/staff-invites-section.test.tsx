@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const stubs = vi.hoisted(() => ({
@@ -32,18 +38,17 @@ describe("StaffInvitesSection accept URL", () => {
       acceptUrl: "https://app.test/invite/secret-token",
     });
     render(
-      <StaffInvitesSection
-        canInvite
-        clubId="club_a"
-        pendingInvites={[]}
-      />
+      <StaffInvitesSection canInvite clubId="club_a" pendingInvites={[]} />
     );
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "coach@club.es" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Enviar invitación" }));
     const field = await screen.findByLabelText("Enlace de aceptación");
-    expect(field).toHaveProperty("value", "https://app.test/invite/secret-token");
+    expect(field).toHaveProperty(
+      "value",
+      "https://app.test/invite/secret-token"
+    );
     expect(screen.getByRole("button", { name: /Copiar enlace/ })).toBeTruthy();
   });
 

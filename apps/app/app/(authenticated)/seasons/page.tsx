@@ -1,5 +1,5 @@
-import { database } from "@repo/database";
 import { CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { database } from "@repo/database";
 import { Badge } from "@repo/design-system/components/badge";
 import { Button } from "@repo/design-system/components/button";
 import {
@@ -9,10 +9,10 @@ import {
   CardTitle,
 } from "@repo/design-system/components/card";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getCurrentStaffContext } from "@/lib/auth-context";
+import { notFound } from "next/navigation";
 import { Header } from "@/components/layouts/header";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Temporadas | LoadZone",
@@ -47,7 +47,15 @@ const SeasonsPage = async () => {
     <>
       <Header page="Temporadas" pages={["LoadZone"]}>
         <div className="px-4">
-          <Button size="sm" render={<Link href="/seasons/new"><PlusIcon className="mr-1 h-4 w-4" />Nueva temporada</Link>} />
+          <Button
+            render={
+              <Link href="/seasons/new">
+                <PlusIcon className="mr-1 h-4 w-4" />
+                Nueva temporada
+              </Link>
+            }
+            size="sm"
+          />
         </div>
       </Header>
 
@@ -59,7 +67,16 @@ const SeasonsPage = async () => {
             <p className="mt-1 text-sm text-muted-foreground">
               Crea tu primera temporada para empezar a registrar datos.
             </p>
-            <Button className="mt-4" size="sm" render={<Link href="/seasons/new"><PlusIcon className="mr-1 h-4 w-4" />Nueva temporada</Link>} />
+            <Button
+              className="mt-4"
+              render={
+                <Link href="/seasons/new">
+                  <PlusIcon className="mr-1 h-4 w-4" />
+                  Nueva temporada
+                </Link>
+              }
+              size="sm"
+            />
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -76,8 +93,7 @@ const SeasonsPage = async () => {
                   </p>
                   {season.preSeasonEnd && (
                     <p>
-                      Pre-temporada hasta:{" "}
-                      {formatDate(season.preSeasonEnd)}
+                      Pre-temporada hasta: {formatDate(season.preSeasonEnd)}
                     </p>
                   )}
                   <p>{season._count.entries} registros</p>

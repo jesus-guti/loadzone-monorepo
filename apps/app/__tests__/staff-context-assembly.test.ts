@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
 import type { CurrentUser } from "@repo/auth/server";
 import type { MembershipRole, PlatformRole } from "@repo/database";
+import { describe, expect, it } from "vitest";
 import { assembleStaffContext } from "@/lib/staff-context-assembly";
 import type {
   StaffClubRow,
@@ -22,7 +22,7 @@ function makeUser(overrides?: Partial<CurrentUser>): CurrentUser {
 }
 
 function makeMembership(
-  overrides?: Partial<StaffMembershipInfo>,
+  overrides?: Partial<StaffMembershipInfo>
 ): StaffMembershipInfo {
   return {
     id: "mem-1",
@@ -67,7 +67,7 @@ function makeSeason(
   id: string,
   startDate: Date,
   endDate: Date,
-  name = `Season ${id}`,
+  name = `Season ${id}`
 ): StaffSeasonRow {
   return { id, name, startDate, endDate };
 }
@@ -156,13 +156,13 @@ describe("assembleStaffContext", () => {
       "s2026",
       new Date("2026-01-01T00:00:00Z"),
       new Date("2026-06-30T23:59:59Z"),
-      "Temporada 2025 - 2026",
+      "Temporada 2025 - 2026"
     );
     const sPrev = makeSeason(
       "sprev",
       new Date("2025-01-01T00:00:00Z"),
       new Date("2025-12-31T23:59:59Z"),
-      "Temporada 2024 - 2025",
+      "Temporada 2024 - 2025"
     );
 
     const result = assembleStaffContext({
@@ -185,7 +185,7 @@ describe("assembleStaffContext", () => {
     const sPast = makeSeason(
       "spast",
       new Date("2020-01-01T00:00:00Z"),
-      new Date("2020-12-31T23:59:59Z"),
+      new Date("2020-12-31T23:59:59Z")
     );
 
     const result = assembleStaffContext({
@@ -206,12 +206,12 @@ describe("assembleStaffContext", () => {
     const sA = makeSeason(
       "sa",
       new Date("2026-01-01T00:00:00Z"),
-      new Date("2026-12-31T23:59:59Z"),
+      new Date("2026-12-31T23:59:59Z")
     );
     const sB = makeSeason(
       "sb",
       new Date("2026-01-01T00:00:00Z"),
-      new Date("2026-12-31T23:59:59Z"),
+      new Date("2026-12-31T23:59:59Z")
     );
 
     const result = assembleStaffContext({
@@ -386,7 +386,8 @@ describe("assembleStaffContext", () => {
       "defaults"
     );
     expect(
-      withDefaults.activeTeam?.reminderConsentPolicy.assisted.playerRemindersMode
+      withDefaults.activeTeam?.reminderConsentPolicy.assisted
+        .playerRemindersMode
     ).toBe("GUARDIAN_CONSENTS");
   });
 
@@ -468,7 +469,7 @@ describe("assembleStaffContext", () => {
       "s1",
       new Date("2026-01-01T00:00:00Z"),
       new Date("2026-12-31T23:59:59Z"),
-      "Temporada 2025 - 2026",
+      "Temporada 2025 - 2026"
     );
 
     const result = assembleStaffContext({

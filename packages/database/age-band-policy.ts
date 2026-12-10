@@ -130,9 +130,11 @@ function parseYmdParts(value: string): Ymd | null {
   const month = Number(match[2]);
   const day = Number(match[3]);
   if (
-    !Number.isInteger(year) ||
-    !Number.isInteger(month) ||
-    !Number.isInteger(day)
+    !(
+      Number.isInteger(year) &&
+      Number.isInteger(month) &&
+      Number.isInteger(day)
+    )
   ) {
     return null;
   }

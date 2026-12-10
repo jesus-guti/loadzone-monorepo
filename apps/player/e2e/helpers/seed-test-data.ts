@@ -12,7 +12,7 @@
  * Requires DATABASE_URL environment variable.
  */
 
-import { getDatabase, PrismaClient } from "@repo/database/e2e-client";
+import { getDatabase } from "@repo/database/e2e-client";
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -48,9 +48,7 @@ export interface SeedContext {
 
 // ── Seed ────────────────────────────────────────────────────────────
 
-export async function seedTestData(
-  playerCount: number = 3
-): Promise<SeedContext> {
+export async function seedTestData(playerCount = 3): Promise<SeedContext> {
   const db = getDatabase();
   const timestamp = Date.now();
   const label = `e2e-${timestamp}`;
@@ -70,20 +68,33 @@ export async function seedTestData(
     data: {
       email: staffEmail,
       name: "E2E Test Staff",
-      passwordHash: "$2a$12$LJ3m4ys3Lk0TSwHnbfOMiOXPm1Qlq5Gz0q5Gz0q5Gz0q5Gz0q5G",
+      passwordHash:
+        "$2a$12$LJ3m4ys3Lk0TSwHnbfOMiOXPm1Qlq5Gz0q5Gz0q5Gz0q5Gz0q5G",
       platformRole: "SUPER_ADMIN",
     },
   });
 
   const membership = await db.membership.create({
-    data: { userId: user.id, clubId: club.id, role: "COORDINATOR", hasAllTeams: true },
+    data: {
+      userId: user.id,
+      clubId: club.id,
+      role: "COORDINATOR",
+      hasAllTeams: true,
+    },
   });
 
   // 3. Team
   const team = await db.team.create({
-    data: { clubId: club.id, name: teamName, category: "E2E Test", timezone: "Europe/Madrid" },
+    data: {
+      clubId: club.id,
+      name: teamName,
+      category: "E2E Test",
+      timezone: "Europe/Madrid",
+    },
   });
-  await db.membershipTeam.create({ data: { membershipId: membership.id, teamId: team.id } });
+  await db.membershipTeam.create({
+    data: { membershipId: membership.id, teamId: team.id },
+  });
 
   // 4. Season
   const now = new Date();
@@ -94,7 +105,8 @@ export async function seedTestData(
 
   const season = await db.season.create({
     data: {
-      teamId: team.id, name: `${startYear}/${endYear}`,
+      teamId: team.id,
+      name: `${startYear}/${endYear}`,
       startDate: new Date(Date.UTC(startYear, 6, 1)),
       endDate: new Date(Date.UTC(endYear, 5, 30)),
       preSeasonEnd: new Date(Date.UTC(startYear, 7, 31)),
@@ -102,18 +114,30 @@ export async function seedTestData(
   });
 
   // 5. Form templates
-  const preTemplate = await db.formTemplate.findUnique({ where: { code: "system-wellness-pre" } });
-  const postTemplate = await db.formTemplate.findUnique({ where: { code: "system-rpe-post" } });
+  const preTemplate = await db.formTemplate.findUnique({
+    where: { code: "system-wellness-pre" },
+  });
+  const postTemplate = await db.formTemplate.findUnique({
+    where: { code: "system-rpe-post" },
+  });
 
-  if (!preTemplate || !postTemplate) {
+  if (!(preTemplate && postTemplate)) {
     throw new Error("System form templates not found. Run: pnpm db:bootstrap");
   }
 
   // 6. Form assignments
   await db.formAssignment.createMany({
     data: [
-      { templateId: preTemplate.id, teamId: team.id, fillMoment: "PRE_SESSION" },
-      { templateId: postTemplate.id, teamId: team.id, fillMoment: "POST_SESSION" },
+      {
+        templateId: preTemplate.id,
+        teamId: team.id,
+        fillMoment: "PRE_SESSION",
+      },
+      {
+        templateId: postTemplate.id,
+        teamId: team.id,
+        fillMoment: "POST_SESSION",
+      },
     ],
     skipDuplicates: true,
   });
@@ -122,7 +146,11 @@ export async function seedTestData(
   const players: SeedContext["players"] = [];
   for (let i = 1; i <= playerCount; i++) {
     const player = await db.player.create({
-      data: { teamId: team.id, name: `E2E Player ${pad(i)}`, status: "AVAILABLE" },
+      data: {
+        teamId: team.id,
+        name: `E2E Player ${pad(i)}`,
+        status: "AVAILABLE",
+      },
     });
     players.push({ id: player.id, name: player.name, token: player.token });
   }
@@ -135,21 +163,33 @@ export async function seedTestData(
     day.setHours(0, 0, 0, 0);
     const dow = day.getDay();
     let type: "TRAINING" | "MATCH" | null = null;
-    let hStart = 18, hEnd = 20;
+    let hStart = 18,
+      hEnd = 20;
 
     if (dow === 1 || dow === 3) type = "TRAINING";
-    else if (dow === 6) { type = "MATCH"; hStart = 11; hEnd = 13; }
+    else if (dow === 6) {
+      type = "MATCH";
+      hStart = 11;
+      hEnd = 13;
+    }
 
     if (type) {
-      const startsAt = new Date(day); startsAt.setHours(hStart, 0, 0, 0);
-      const endsAt = new Date(day); endsAt.setHours(hEnd, 0, 0, 0);
+      const startsAt = new Date(day);
+      startsAt.setHours(hStart, 0, 0, 0);
+      const endsAt = new Date(day);
+      endsAt.setHours(hEnd, 0, 0, 0);
       const session = await db.teamSession.create({
         data: {
-          clubId: club.id, teamId: team.id,
+          clubId: club.id,
+          teamId: team.id,
           title: `E2E ${type === "MATCH" ? "Partido" : "Entreno"} · ${day.toISOString().slice(0, 10)}`,
-          type, status: endsAt.getTime() < Date.now() ? "COMPLETED" : "SCHEDULED",
-          startsAt, endsAt, timezone: "Europe/Madrid",
-          appliesToAllPlayers: true, createdByMembershipId: membership.id,
+          type,
+          status: endsAt.getTime() < Date.now() ? "COMPLETED" : "SCHEDULED",
+          startsAt,
+          endsAt,
+          timezone: "Europe/Madrid",
+          appliesToAllPlayers: true,
+          createdByMembershipId: membership.id,
         },
       });
       sessions.push({ id: session.id, day: day.toISOString(), type });
@@ -161,9 +201,16 @@ export async function seedTestData(
   );
 
   return {
-    label, clubId: club.id, teamId: team.id, seasonId: season.id,
-    preTemplateId: preTemplate.id, postTemplateId: postTemplate.id,
-    players, staffUserId: user.id, staffEmail, sessions,
+    label,
+    clubId: club.id,
+    teamId: team.id,
+    seasonId: season.id,
+    preTemplateId: preTemplate.id,
+    postTemplateId: postTemplate.id,
+    players,
+    staffUserId: user.id,
+    staffEmail,
+    sessions,
   };
 }
 
@@ -178,17 +225,31 @@ export async function cleanupTestData(ctx: SeedContext): Promise<void> {
   await db.careAlertDispatch.deleteMany({
     where: { playerId: { in: playerIds } },
   });
-  await db.pushSubscription.deleteMany({ where: { playerId: { in: playerIds } } });
-  await db.sessionAttendance.deleteMany({ where: { playerId: { in: playerIds } } });
+  await db.pushSubscription.deleteMany({
+    where: { playerId: { in: playerIds } },
+  });
+  await db.sessionAttendance.deleteMany({
+    where: { playerId: { in: playerIds } },
+  });
   await db.aiSuggestion.deleteMany({ where: { playerId: { in: playerIds } } });
-  await db.playerDailyStats.deleteMany({ where: { playerId: { in: playerIds } } });
-  await db.formAnswer.deleteMany({ where: { submission: { playerId: { in: playerIds } } } });
-  await db.formSubmission.deleteMany({ where: { playerId: { in: playerIds } } });
+  await db.playerDailyStats.deleteMany({
+    where: { playerId: { in: playerIds } },
+  });
+  await db.formAnswer.deleteMany({
+    where: { submission: { playerId: { in: playerIds } } },
+  });
+  await db.formSubmission.deleteMany({
+    where: { playerId: { in: playerIds } },
+  });
   await db.dailyEntry.deleteMany({ where: { playerId: { in: playerIds } } });
   await db.painAlert.deleteMany({ where: { playerId: { in: playerIds } } });
   await db.injury.deleteMany({ where: { playerId: { in: playerIds } } });
-  await db.teamSessionPlayer.deleteMany({ where: { playerId: { in: playerIds } } });
-  await db.sessionExercise.deleteMany({ where: { teamSession: { teamId: ctx.teamId } } });
+  await db.teamSessionPlayer.deleteMany({
+    where: { playerId: { in: playerIds } },
+  });
+  await db.sessionExercise.deleteMany({
+    where: { teamSession: { teamId: ctx.teamId } },
+  });
   await db.teamSession.deleteMany({ where: { teamId: ctx.teamId } });
   await db.player.deleteMany({ where: { teamId: ctx.teamId } });
   await db.formAssignment.deleteMany({ where: { teamId: ctx.teamId } });
@@ -218,15 +279,15 @@ if (args.includes("--cleanup")) {
 } else if (args.includes("--output")) {
   const idx = args.indexOf("--output") + 1;
   const outputFile = args[idx] || "seed-context.json";
-  const playerCount = parseInt(process.env.E2E_PLAYER_COUNT || "3", 10);
+  const playerCount = Number.parseInt(process.env.E2E_PLAYER_COUNT || "3", 10);
   const ctx = await seedTestData(playerCount);
   const { writeFileSync } = await import("node:fs");
   writeFileSync(outputFile, JSON.stringify(ctx, null, 2));
   console.log(`📝 Saved to ${outputFile}`);
-  console.log(`\nNow run: cd e2e && npx playwright test`);
+  console.log("\nNow run: cd e2e && npx playwright test");
 } else {
   // Run and print JSON to stdout
-  const playerCount = parseInt(process.env.E2E_PLAYER_COUNT || "3", 10);
+  const playerCount = Number.parseInt(process.env.E2E_PLAYER_COUNT || "3", 10);
   const ctx = await seedTestData(playerCount);
   console.log(JSON.stringify(ctx, null, 2));
 }

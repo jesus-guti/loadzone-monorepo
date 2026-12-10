@@ -10,7 +10,10 @@ type UserButtonProperties = {
   };
 };
 
-function getInitials(name: string | null | undefined, email: string | null): string {
+function getInitials(
+  name: string | null | undefined,
+  email: string | null
+): string {
   if (name && name.trim().length > 0) {
     return name
       .trim()
@@ -23,9 +26,7 @@ function getInitials(name: string | null | undefined, email: string | null): str
   return email?.slice(0, 2).toUpperCase() ?? "U";
 }
 
-export function UserButton({
-  showName = false,
-}: UserButtonProperties) {
+export function UserButton({ showName = false }: UserButtonProperties) {
   const { data: session, status } = useSession();
 
   if (status === "loading") {
@@ -39,8 +40,8 @@ export function UserButton({
   if (!session?.user) {
     return (
       <Link
-        href="/sign-in"
         className="w-full rounded-lg px-2 py-1.5 text-sm font-medium text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
+        href="/sign-in"
       >
         Iniciar sesión
       </Link>
@@ -68,9 +69,9 @@ export function UserButton({
       </div>
 
       <button
-        type="button"
-        onClick={() => signOut({ callbackUrl: "/sign-in" })}
         className="rounded-lg px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-bg-secondary hover:text-text-primary"
+        onClick={() => signOut({ callbackUrl: "/sign-in" })}
+        type="button"
       >
         Salir
       </button>

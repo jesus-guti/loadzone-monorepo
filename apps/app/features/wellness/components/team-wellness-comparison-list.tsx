@@ -13,9 +13,9 @@ import {
   EmptyScale,
   EnergyScale,
   RecoveryScale,
+  rpeTrafficTone,
   SleepQualityScale,
   SorenessScale,
-  rpeTrafficTone,
 } from "./wellness-scales";
 
 function formatSleepHours(value: number): string {
@@ -91,15 +91,15 @@ export function TeamWellnessComparisonList({
   wellnessLimits,
 }: TeamWellnessComparisonListProperties) {
   return (
-    <ul aria-label="Comparativa de bienestar" className="border-t border-border-tertiary">
+    <ul
+      aria-label="Comparativa de bienestar"
+      className="border-t border-border-tertiary"
+    >
       {players.map((player) => {
         const entry = getLatestEntry(player);
 
         return (
-          <li
-            className="border-b border-border-tertiary py-3"
-            key={player.id}
-          >
+          <li className="border-b border-border-tertiary py-3" key={player.id}>
             <Link
               className="font-medium text-text-primary hover:text-brand"
               href={`/players/${player.id}`}

@@ -1,9 +1,8 @@
 "use client";
 
-import type { JSX } from "react";
-
 import { cn } from "@repo/design-system/lib/utils";
-import { BAND_META, type AgeBand } from "./constants";
+import type { JSX } from "react";
+import { type AgeBand, BAND_META } from "./constants";
 import { COPY } from "./copy";
 
 export function PrototypeMark(): JSX.Element {
@@ -100,20 +99,20 @@ export function AnswerGrid({
     >
       {options.map((option) => (
         <button
-          key={option.value}
-          type="button"
-          onClick={() => {
-            onSelect(option.value);
-            if (navigator.vibrate) navigator.vibrate(8);
-          }}
           className={cn(
             "flex min-h-12 w-full items-center gap-3 rounded-2xl bg-bg-primary px-4 text-left text-base font-semibold text-text-primary transition active:scale-[0.98]",
             "hover:bg-bg-tertiary",
             large && "min-h-14 text-lg"
           )}
+          key={option.value}
+          onClick={() => {
+            onSelect(option.value);
+            if (navigator.vibrate) navigator.vibrate(8);
+          }}
+          type="button"
         >
           {option.emoji ? (
-            <span className="text-xl" aria-hidden>
+            <span aria-hidden className="text-xl">
               {option.emoji}
             </span>
           ) : null}
@@ -132,10 +131,9 @@ export function ProgressDots({
   readonly current: number;
 }): JSX.Element {
   return (
-    <div className="flex items-center justify-center gap-2" aria-hidden>
+    <div aria-hidden className="flex items-center justify-center gap-2">
       {Array.from({ length: total }, (_, index) => (
         <span
-          key={index}
           className={cn(
             "size-2 rounded-full transition",
             index < current
@@ -144,6 +142,7 @@ export function ProgressDots({
                 ? "scale-125 bg-text-primary"
                 : "bg-bg-quaternary"
           )}
+          key={index}
         />
       ))}
     </div>

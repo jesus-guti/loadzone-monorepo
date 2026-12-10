@@ -1,6 +1,6 @@
+import { ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
 import type { Dictionary } from "@repo/internationalization";
-import { ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { env } from "@/env";
 
@@ -23,13 +23,13 @@ export const CTA = ({ dictionary }: CTAProps) => (
         <div className="flex flex-row gap-4">
           <Button
             className="gap-4"
-            variant="outline"
             render={
               <Link href="/contact">
                 {dictionary.web.global.primaryCta}{" "}
                 <PhoneCallIcon className="h-4 w-4" />
               </Link>
             }
+            variant="outline"
           />
           <Button
             className="gap-4"

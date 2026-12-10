@@ -1,9 +1,9 @@
 "use client";
 
+import type { StaffInviteRole } from "@repo/database/staff-identity";
 import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { useTransition } from "react";
-import type { StaffInviteRole } from "@repo/database/staff-identity";
 import {
   changeClubMembershipRole,
   revokeClubMembership,

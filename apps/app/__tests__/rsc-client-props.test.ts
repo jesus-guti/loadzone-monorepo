@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { TeamInjuriesListPayload } from "@/features/injuries/types";
+import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 
 function collectNonPlainRscValues(value: unknown, path = "$"): string[] {
   if (value === null || value === undefined) {
@@ -63,7 +63,10 @@ describe("RSC client props must be plain data", () => {
     };
 
     expect(collectNonPlainRscValues(player)).toEqual(
-      expect.arrayContaining(["$.entries[0].date:Date", "$.entries[0].preFilledAt:Date"])
+      expect.arrayContaining([
+        "$.entries[0].date:Date",
+        "$.entries[0].preFilledAt:Date",
+      ])
     );
   });
 

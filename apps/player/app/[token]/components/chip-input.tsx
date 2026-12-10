@@ -40,22 +40,22 @@ export function ChipInput({
 
   return (
     <div className="space-y-3">
-      <input type="hidden" name={name} value={value ?? ""} />
+      <input name={name} type="hidden" value={value ?? ""} />
 
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
           const isSelected = value === option.value;
           return (
             <button
-              key={option.value}
-              type="button"
-              onClick={() => handleSelect(option.value)}
               className={cn(
                 "flex min-h-12 items-center gap-1.5 rounded-full px-5 text-base font-semibold transition-all active:scale-[0.96]",
                 isSelected
                   ? "bg-brand text-brand-foreground ring-2 ring-brand/40"
                   : "bg-bg-primary text-text-primary hover:bg-bg-tertiary"
               )}
+              key={option.value}
+              onClick={() => handleSelect(option.value)}
+              type="button"
             >
               {option.icon}
               {option.label}
@@ -76,12 +76,10 @@ export function ChipInput({
           {customPlaceholder}
         </span>
         <input
-          type="number"
+          className="h-12 w-full bg-transparent text-right text-base font-semibold text-text-primary placeholder:text-text-tertiary focus:outline-none"
           inputMode="decimal"
-          min={min}
           max={max}
-          step={step}
-          value={isCustom && value !== null ? String(value) : ""}
+          min={min}
           onChange={(event) => {
             const raw = event.target.value;
             if (raw === "") return;
@@ -89,7 +87,9 @@ export function ChipInput({
             if (!Number.isNaN(parsed)) onChange(parsed);
           }}
           placeholder="—"
-          className="h-12 w-full bg-transparent text-right text-base font-semibold text-text-primary placeholder:text-text-tertiary focus:outline-none"
+          step={step}
+          type="number"
+          value={isCustom && value !== null ? String(value) : ""}
         />
       </div>
     </div>

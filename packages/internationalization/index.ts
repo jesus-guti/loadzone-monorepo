@@ -22,10 +22,12 @@ const dictionaries: Record<string, () => Promise<Dictionary>> =
     ])
   );
 
+const localeIds: readonly string[] = locales;
+
 export const getDictionary = async (locale: string): Promise<Dictionary> => {
   const normalizedLocale = locale.split("-")[0];
 
-  if (!locales.includes(normalizedLocale as any)) {
+  if (!localeIds.includes(normalizedLocale)) {
     return dictionaries.en();
   }
 

@@ -6,8 +6,8 @@ import { toast } from "@repo/design-system/components/sonner";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
-  changeStaffUserEmail,
   catchUpOperatingDemoTeam,
+  changeStaffUserEmail,
   createOperatingClub,
   setActiveOperatingClub,
 } from "../actions/platform-actions";
@@ -104,7 +104,11 @@ export function PlatformSettingsForm({
         </SettingsRow>
         <div className="flex justify-end border-border-secondary border-t py-3">
           <Button
-            disabled={isPending || clubName.trim().length < 2 || clubSlug.trim().length < 2}
+            disabled={
+              isPending ||
+              clubName.trim().length < 2 ||
+              clubSlug.trim().length < 2
+            }
             onClick={() => {
               startTransition(async () => {
                 const result = await createOperatingClub(clubName, clubSlug);
@@ -148,7 +152,9 @@ export function PlatformSettingsForm({
               <option value="">Buscar por email…</option>
               {members.map((member) => (
                 <option key={member.userId} value={member.email}>
-                  {member.name ? `${member.name} (${member.email})` : member.email}
+                  {member.name
+                    ? `${member.name} (${member.email})`
+                    : member.email}
                 </option>
               ))}
             </select>

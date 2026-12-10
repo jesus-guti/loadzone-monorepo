@@ -5,8 +5,8 @@ import {
   mondayBasedIndexFromCivilIso,
   mondayOfCivilWeek,
   projectRachaWeek,
-  rachaWeekQueryWindow,
   RACHA_WEEKDAY_LETTERS,
+  rachaWeekQueryWindow,
 } from "./racha-week";
 
 const MADRID = "Europe/Madrid";

@@ -24,7 +24,7 @@ export function PrimerosPasosBadge({
       aria-label={`Primeros pasos ${completedCount} de ${totalCount}. Expandir.`}
       className={cn(
         "flex w-full items-center justify-between gap-2 rounded-sm border border-brand bg-bg-primary px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-secondary",
-        className,
+        className
       )}
       onClick={onExpand}
       type="button"

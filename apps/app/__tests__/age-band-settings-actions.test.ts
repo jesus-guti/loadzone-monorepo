@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AGE_BAND_POLICY } from "@repo/database/age-band-policy";
 import { DEFAULT_REMINDER_CONSENT_POLICY } from "@repo/database/reminder-consent";
-import type { StaffContext } from "@/lib/auth-context";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAgeBandPolicyFromFormData } from "@/features/settings/lib/age-band-policy-form";
 import { parseReminderConsentPolicyFromFormData } from "@/features/settings/lib/reminder-consent-policy-form";
+import type { StaffContext } from "@/lib/auth-context";
 
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),

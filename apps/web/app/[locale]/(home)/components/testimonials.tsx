@@ -1,5 +1,6 @@
 "use client";
 
+import { UserIcon } from "@phosphor-icons/react/ssr";
 import {
   Avatar,
   AvatarFallback,
@@ -12,7 +13,6 @@ import {
   CarouselItem,
 } from "@repo/design-system/components/carousel";
 import type { Dictionary } from "@repo/internationalization";
-import { UserIcon } from "@phosphor-icons/react/ssr";
 import { useEffect, useState } from "react";
 
 type TestimonialsProps = {

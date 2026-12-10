@@ -17,7 +17,7 @@ export type StaffSeasonPick = {
  * membership supplied by auth (ordering is owned upstream).
  */
 export function pickPreferredStaffMembership<T extends StaffMembershipPick>(
-  memberships: readonly T[],
+  memberships: readonly T[]
 ): T | null {
   if (memberships.length === 0) {
     return null;
@@ -26,19 +26,20 @@ export function pickPreferredStaffMembership<T extends StaffMembershipPick>(
   const fallback = memberships[0];
 
   return (
-    memberships.find(
-      (m) => m.role === "COORDINATOR" || m.role === "STAFF",
-    ) ?? fallback
+    memberships.find((m) => m.role === "COORDINATOR" || m.role === "STAFF") ??
+    fallback
   );
 }
 
 /** Active team from cookie id when it exists in `orderedTeams`, otherwise first team by caller order. */
 export function resolveActiveTeamSnapshot<T extends { id: string }>(
   orderedTeams: readonly T[],
-  requestedTeamId: string | null,
+  requestedTeamId: string | null
 ): T | null {
   const defaultTeam = orderedTeams[0] ?? null;
-  return orderedTeams.find((team) => team.id === requestedTeamId) ?? defaultTeam;
+  return (
+    orderedTeams.find((team) => team.id === requestedTeamId) ?? defaultTeam
+  );
 }
 
 /**
@@ -46,10 +47,10 @@ export function resolveActiveTeamSnapshot<T extends { id: string }>(
  */
 export function pickDefaultSeasonForDate<T extends StaffSeasonPick>(
   seasonsOrdered: readonly T[],
-  now: Date,
+  now: Date
 ): T | null {
   const inSeason = seasonsOrdered.find(
-    (season) => season.startDate <= now && season.endDate >= now,
+    (season) => season.startDate <= now && season.endDate >= now
   );
   return inSeason ?? seasonsOrdered[0] ?? null;
 }
@@ -58,7 +59,7 @@ export function pickDefaultSeasonForDate<T extends StaffSeasonPick>(
 export function resolveSeasonFromCookie<T extends { id: string }>(
   seasonsOrdered: readonly T[],
   requestedSeasonId: string | null,
-  fallbackSeason: T | null,
+  fallbackSeason: T | null
 ): T | null {
   if (!requestedSeasonId) {
     return fallbackSeason;
@@ -79,7 +80,7 @@ export function formatSeasonLabel(seasonName: string): string {
 /** Same rule as legacy `StaffContext.canCreateTeam`. */
 export function staffCanCreateTeam(
   membershipRole: MembershipRole,
-  platformRole: PlatformRole,
+  platformRole: PlatformRole
 ): boolean {
   return membershipRole === "COORDINATOR" || platformRole === "SUPER_ADMIN";
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { Badge } from "@repo/design-system/components/badge";
 import { Button } from "@repo/design-system/components/button";
 import {
@@ -7,7 +8,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@repo/design-system/components/collapsible";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -175,11 +175,7 @@ function PainAlertRow({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <Button
-            onClick={() => onRegister(alert)}
-            size="sm"
-            type="button"
-          >
+          <Button onClick={() => onRegister(alert)} size="sm" type="button">
             Registrar lesión
           </Button>
           <DismissPainAlertButton painAlertId={alert.id} />

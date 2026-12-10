@@ -148,7 +148,9 @@ export function PoliticasSettingsForm({
     return formData;
   };
 
-  const saveAgeImmediate = (overrides?: Parameters<typeof buildAgeFormData>[0]): void => {
+  const saveAgeImmediate = (
+    overrides?: Parameters<typeof buildAgeFormData>[0]
+  ): void => {
     saveImmediate(() =>
       updateTeamAgeBandPolicyFromForm(buildAgeFormData(overrides))
     );
@@ -193,65 +195,68 @@ export function PoliticasSettingsForm({
         title="Tramos de edad"
       >
         <form className="contents" onSubmit={(e) => e.preventDefault()}>
-          <SettingsRow htmlFor="team-age-use-club" label="Usar valores del club">
+          <SettingsRow
+            htmlFor="team-age-use-club"
+            label="Usar valores del club"
+          >
             <input
-              id="team-age-use-club"
-              type="checkbox"
-              className="size-4 rounded border-border-secondary accent-brand"
               checked={inherit}
+              className="size-4 rounded border-border-secondary accent-brand"
+              id="team-age-use-club"
               onChange={(event) => {
                 const next = event.target.checked;
                 setInherit(next);
                 saveAgeImmediate({ inherit: next });
               }}
+              type="checkbox"
             />
           </SettingsRow>
           <SettingsRow htmlFor="team-age-assisted" label="Asistida hasta">
             <Input
-              id="team-age-assisted"
-              type="number"
-              min={0}
-              max={100}
               disabled={inherit}
-              value={assisted}
+              id="team-age-assisted"
+              max={100}
+              min={0}
+              onBlur={() => flushAge("assisted")}
               onChange={(event) => {
                 const next = event.target.value;
                 setAssisted(next);
                 saveAgeDebounced("assisted", { assisted: next });
               }}
-              onBlur={() => flushAge("assisted")}
+              type="number"
+              value={assisted}
             />
           </SettingsRow>
           <SettingsRow htmlFor="team-age-guided" label="Guiada hasta">
             <Input
-              id="team-age-guided"
-              type="number"
-              min={0}
-              max={100}
               disabled={inherit}
-              value={guided}
+              id="team-age-guided"
+              max={100}
+              min={0}
+              onBlur={() => flushAge("guided")}
               onChange={(event) => {
                 const next = event.target.value;
                 setGuided(next);
                 saveAgeDebounced("guided", { guided: next });
               }}
-              onBlur={() => flushAge("guided")}
+              type="number"
+              value={guided}
             />
           </SettingsRow>
           <SettingsRow htmlFor="team-age-majority" label="Mayoría desde">
             <Input
-              id="team-age-majority"
-              type="number"
-              min={0}
-              max={100}
               disabled={inherit}
-              value={majority}
+              id="team-age-majority"
+              max={100}
+              min={0}
+              onBlur={() => flushAge("majority")}
               onChange={(event) => {
                 const next = event.target.value;
                 setMajority(next);
                 saveAgeDebounced("majority", { majority: next });
               }}
-              onBlur={() => flushAge("majority")}
+              type="number"
+              value={majority}
             />
           </SettingsRow>
           <SettingsRow
@@ -259,16 +264,16 @@ export function PoliticasSettingsForm({
             label="Supervisión en independiente juvenil"
           >
             <input
-              id="team-age-youth"
-              type="checkbox"
-              disabled={inherit}
-              className="size-4 rounded border-border-secondary accent-brand"
               checked={youthSupervision}
+              className="size-4 rounded border-border-secondary accent-brand"
+              disabled={inherit}
+              id="team-age-youth"
               onChange={(event) => {
                 const next = event.target.checked;
                 setYouthSupervision(next);
                 saveAgeImmediate({ youthSupervision: next });
               }}
+              type="checkbox"
             />
           </SettingsRow>
           <SettingsRow
@@ -276,16 +281,16 @@ export function PoliticasSettingsForm({
             label="Tutor recibe avisos de falta"
           >
             <input
-              id="team-age-miss"
-              type="checkbox"
-              disabled={inherit}
-              className="size-4 rounded border-border-secondary accent-brand"
               checked={missReceive}
+              className="size-4 rounded border-border-secondary accent-brand"
+              disabled={inherit}
+              id="team-age-miss"
               onChange={(event) => {
                 const next = event.target.checked;
                 setMissReceive(next);
                 saveAgeImmediate({ missReceive: next });
               }}
+              type="checkbox"
             />
           </SettingsRow>
           <SettingsRow
@@ -293,16 +298,16 @@ export function PoliticasSettingsForm({
             label="Tutor recibe alertas de cuidado"
           >
             <input
-              id="team-age-care"
-              type="checkbox"
-              disabled={inherit}
-              className="size-4 rounded border-border-secondary accent-brand"
               checked={careReceive}
+              className="size-4 rounded border-border-secondary accent-brand"
+              disabled={inherit}
+              id="team-age-care"
               onChange={(event) => {
                 const next = event.target.checked;
                 setCareReceive(next);
                 saveAgeImmediate({ careReceive: next });
               }}
+              type="checkbox"
             />
           </SettingsRow>
         </form>
@@ -317,10 +322,12 @@ export function PoliticasSettingsForm({
             const band = consent[row.key];
             return (
               <div key={row.key}>
-                <SettingsRow htmlFor={row.modeField} label={`${row.title} — modo`}>
+                <SettingsRow
+                  htmlFor={row.modeField}
+                  label={`${row.title} — modo`}
+                >
                   <Select
                     items={MODE_OPTIONS}
-                    value={band.playerRemindersMode}
                     onValueChange={(nextMode) => {
                       if (!nextMode) {
                         return;
@@ -339,6 +346,7 @@ export function PoliticasSettingsForm({
                         )
                       );
                     }}
+                    value={band.playerRemindersMode}
                   >
                     <SelectTrigger className="w-full" id={row.modeField}>
                       <SelectValue />
@@ -357,10 +365,9 @@ export function PoliticasSettingsForm({
                   label={`${row.title} — tutor recibe`}
                 >
                   <input
-                    id={row.receiveField}
-                    type="checkbox"
-                    className="size-4 rounded border-border-secondary accent-brand"
                     checked={band.guardianReceiveEnabled}
+                    className="size-4 rounded border-border-secondary accent-brand"
+                    id={row.receiveField}
                     onChange={(event) => {
                       const next = {
                         ...consent,
@@ -376,6 +383,7 @@ export function PoliticasSettingsForm({
                         )
                       );
                     }}
+                    type="checkbox"
                   />
                 </SettingsRow>
               </div>

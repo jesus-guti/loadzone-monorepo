@@ -5,7 +5,7 @@ export const DEMO_SEASON_START = "2026-07-06";
 export const DEMO_PRESEASON_END = "2026-08-22";
 export const DEMO_LEAGUE_START = "2026-08-23";
 export const DEMO_TIMEZONE = "Europe/Madrid";
-export const DEMO_RNG_SEED = 20260706;
+export const DEMO_RNG_SEED = 20_260_706;
 
 const TRAINING_MINUTES = [70, 75, 80, 85, 90] as const;
 
@@ -86,23 +86,29 @@ function clamp(value: number, min: number, max: number): number {
 function mulberry32(seed: number): () => number {
   let state = seed;
   return () => {
-    state += 0x6d2b79f5;
+    state += 0x6d_2b_79_f5;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
 export function planDemoSessions(through: string): PlannedDemoSession[] {
   const sessions: PlannedDemoSession[] = [];
   let durationIndex = 0;
-  for (let date = DEMO_SEASON_START; date <= through; date = addCivilDays(date, 1)) {
+  for (
+    let date = DEMO_SEASON_START;
+    date <= through;
+    date = addCivilDays(date, 1)
+  ) {
     const day = weekday(date);
     if (date <= DEMO_PRESEASON_END) {
       if (
         day === 0 &&
-        (date === "2026-07-19" || date === "2026-08-02" || date === "2026-08-16")
+        (date === "2026-07-19" ||
+          date === "2026-08-02" ||
+          date === "2026-08-16")
       ) {
         sessions.push({
           date,
@@ -112,7 +118,8 @@ export function planDemoSessions(through: string): PlannedDemoSession[] {
           minutes: 95,
         });
       } else if (day === 1 || day === 2 || day === 4 || day === 5) {
-        const minutes = TRAINING_MINUTES[durationIndex % TRAINING_MINUTES.length] ?? 80;
+        const minutes =
+          TRAINING_MINUTES[durationIndex % TRAINING_MINUTES.length] ?? 80;
         durationIndex += 1;
         sessions.push({
           date,
@@ -136,7 +143,8 @@ export function planDemoSessions(through: string): PlannedDemoSession[] {
         minutes: 95,
       });
     } else if (day === 2 || day === 4 || day === 5) {
-      const minutes = TRAINING_MINUTES[durationIndex % TRAINING_MINUTES.length] ?? 80;
+      const minutes =
+        TRAINING_MINUTES[durationIndex % TRAINING_MINUTES.length] ?? 80;
       durationIndex += 1;
       sessions.push({
         date,
@@ -157,12 +165,20 @@ function microcycleIndex(date: string): number {
   return Math.floor(ms / (7 * 86_400_000));
 }
 
-function targetRpe(date: string, type: DemoSessionType, playerIndex: number): number {
+function targetRpe(
+  date: string,
+  type: DemoSessionType,
+  playerIndex: number
+): number {
   const week = microcycleIndex(date);
-  const wave = 6 + Math.round(Math.sin(week / 2) * 1.6 + (week % 3 === 0 ? -1 : 0.4));
+  const wave =
+    6 + Math.round(Math.sin(week / 2) * 1.6 + (week % 3 === 0 ? -1 : 0.4));
   const matchBump = type === "MATCH" ? 1 : weekday(date) === 5 ? -1 : 0;
   return clamp(
-    wave + matchBump + (playerIndex % 3 === 0 ? 1 : 0) - (playerIndex % 4 === 0 ? 1 : 0),
+    wave +
+      matchBump +
+      (playerIndex % 3 === 0 ? 1 : 0) -
+      (playerIndex % 4 === 0 ? 1 : 0),
     3,
     9
   );
@@ -171,7 +187,9 @@ function targetRpe(date: string, type: DemoSessionType, playerIndex: number): nu
 export function demoPlayerInjured(playerIndex: number, date: string): boolean {
   return INJURIES.some(
     (injury) =>
-      injury.playerIndex === playerIndex && date >= injury.start && date <= injury.end
+      injury.playerIndex === playerIndex &&
+      date >= injury.start &&
+      date <= injury.end
   );
 }
 
@@ -234,7 +252,11 @@ export function scriptDemoSeason(
         recovery,
         energy: clamp(recovery + (index % 3 === 0 ? -1 : 1), 3, 9),
         soreness: clamp(Math.max(rpe, 3) - 2, 1, 8),
-        sleepHours: clamp(9 - Math.round(Math.max(rpe, 3) / 4) + (index % 2), 5, 9),
+        sleepHours: clamp(
+          9 - Math.round(Math.max(rpe, 3) / 4) + (index % 2),
+          5,
+          9
+        ),
         sleepQuality: clamp(recovery, 3, 9),
         attendance,
         minutesPlayed,

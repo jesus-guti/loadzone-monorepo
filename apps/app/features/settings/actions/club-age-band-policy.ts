@@ -1,17 +1,19 @@
 "use server";
 
-import { database, Prisma } from "@repo/database";
+import { database, type Prisma } from "@repo/database";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { parseAgeBandPolicyFromFormData } from "../lib/age-band-policy-form";
 
-export async function updateClubAgeBandPolicy(formData: FormData): Promise<void> {
+export async function updateClubAgeBandPolicy(
+  formData: FormData
+): Promise<void> {
   const staffContext = await getCurrentStaffContext();
   if (!staffContext) {
     throw new Error("No tienes permisos para editar el club.");
   }
-  if (!staffContext.canCreateTeam || !staffContext.club) {
+  if (!(staffContext.canCreateTeam && staffContext.club)) {
     throw new Error("No tienes permisos para editar la política del club.");
   }
 

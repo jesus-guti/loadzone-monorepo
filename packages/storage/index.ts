@@ -114,7 +114,9 @@ export async function uploadImage({
   };
 }
 
-export async function deleteObject(url: string | null | undefined): Promise<void> {
+export async function deleteObject(
+  url: string | null | undefined
+): Promise<void> {
   ensureBlobToken();
 
   if (!url) {
@@ -143,5 +145,8 @@ export {
   resolvePwaIconUrls,
 } from "./pwa-icon-paths";
 
-// biome-ignore lint/performance/noBarrelFile: re-exporting
-export { isPrivateImagePathname, resolveStorageUrl, toBlobDeleteTarget } from "./shared";
+export {
+  isPrivateImagePathname,
+  resolveStorageUrl,
+  toBlobDeleteTarget,
+} from "./shared";

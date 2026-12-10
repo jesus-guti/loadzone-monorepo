@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  BODY_REGION_IDS,
-  bodyRegionCatalog,
-} from "../body-region-catalog";
+import { BODY_REGION_IDS, bodyRegionCatalog } from "../body-region-catalog";
+import catalogArtifact from "../body-region-catalog.json" with { type: "json" };
 import {
   derivePlayerStatusFromActiveInjuries,
   isInjuryActiveOnCivilDay,
@@ -15,21 +13,24 @@ import {
   mapLegacyBodyPartToRegions,
 } from "../legacy-body-part-map";
 import { createPlayerPainAlert } from "../pain-alert";
-import catalogArtifact from "../body-region-catalog.json" with { type: "json" };
 
 describe("isInjuryActiveOnCivilDay", () => {
   it("treats endDate as inclusive", () => {
-    expect(isInjuryActiveOnCivilDay("2026-02-01", "2026-02-03", "2026-02-03")).toBe(
-      true
-    );
-    expect(isInjuryActiveOnCivilDay("2026-02-01", "2026-02-03", "2026-02-04")).toBe(
-      false
-    );
+    expect(
+      isInjuryActiveOnCivilDay("2026-02-01", "2026-02-03", "2026-02-03")
+    ).toBe(true);
+    expect(
+      isInjuryActiveOnCivilDay("2026-02-01", "2026-02-03", "2026-02-04")
+    ).toBe(false);
   });
 
   it("treats null endDate as open", () => {
-    expect(isInjuryActiveOnCivilDay("2026-02-01", null, "2026-08-01")).toBe(true);
-    expect(isInjuryActiveOnCivilDay("2026-02-01", null, "2026-01-31")).toBe(false);
+    expect(isInjuryActiveOnCivilDay("2026-02-01", null, "2026-08-01")).toBe(
+      true
+    );
+    expect(isInjuryActiveOnCivilDay("2026-02-01", null, "2026-01-31")).toBe(
+      false
+    );
   });
 
   it("future-only open injury is not active today (edit must not lock/force INJURED)", () => {
@@ -50,9 +51,9 @@ describe("isOpenInjuryOnCivilDay (Player.status / alta)", () => {
     expect(
       isOpenInjuryOnCivilDay("2026-08-01", "2026-08-22", "2026-08-22")
     ).toBe(false);
-    expect(isInjuryActiveOnCivilDay("2026-08-01", "2026-08-22", "2026-08-22")).toBe(
-      true
-    );
+    expect(
+      isInjuryActiveOnCivilDay("2026-08-01", "2026-08-22", "2026-08-22")
+    ).toBe(true);
   });
 
   it("keeps open episodes Lesionado", () => {

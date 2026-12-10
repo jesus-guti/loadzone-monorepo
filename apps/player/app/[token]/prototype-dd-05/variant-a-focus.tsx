@@ -1,8 +1,7 @@
 "use client";
 
-import type { JSX } from "react";
-
 import { Button } from "@repo/design-system/components/button";
+import type { JSX } from "react";
 import type { AgeBand } from "./constants";
 import { DEMO_STREAK, STUB_QUESTIONS } from "./constants";
 import { COPY, optionLabel, questionPrompt } from "./copy";
@@ -59,10 +58,10 @@ export function VariantAFocus({
           <FootballTeaser />
         </div>
         <Button
-          type="button"
-          size="lg"
           className="min-h-12 w-full rounded-2xl"
           onClick={onRestart}
+          size="lg"
+          type="button"
         >
           {COPY.restart}
         </Button>
@@ -83,11 +82,15 @@ export function VariantAFocus({
       <PrototypeMark />
 
       {band === "assisted" && COPY.assistedPresence ? (
-        <p className="mt-4 text-sm text-text-secondary">{COPY.assistedPresence}</p>
+        <p className="mt-4 text-sm text-text-secondary">
+          {COPY.assistedPresence}
+        </p>
       ) : null}
 
       {band === "independent" && COPY.independentFootnote ? (
-        <p className="mt-4 text-xs text-text-tertiary">{COPY.independentFootnote}</p>
+        <p className="mt-4 text-xs text-text-tertiary">
+          {COPY.independentFootnote}
+        </p>
       ) : null}
 
       <div className="mt-6">
@@ -95,7 +98,7 @@ export function VariantAFocus({
       </div>
 
       <div className="mt-8 flex flex-1 flex-col">
-        <ProgressDots total={total} current={step} />
+        <ProgressDots current={step} total={total} />
         <p className="mt-3 text-center text-xs font-medium uppercase tracking-wide text-text-tertiary">
           {COPY.stepOf(step + 1, total)}
         </p>
@@ -107,8 +110,8 @@ export function VariantAFocus({
         <div className="mt-8 flex-1">
           <AnswerGrid
             large
-            options={options}
             onSelect={(value) => onAnswer(question.id, value)}
+            options={options}
           />
         </div>
       </div>

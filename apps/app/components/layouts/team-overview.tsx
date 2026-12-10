@@ -1,17 +1,22 @@
-import { Badge } from "@repo/design-system/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@repo/design-system/components/card";
 import {
   CheckCircleIcon,
-  WarningIcon,
+  ClockIcon,
   ShieldWarningIcon,
   UsersIcon,
-  ClockIcon,
+  WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import type { PlayerStatus, RiskLevel } from "@repo/database";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { Badge } from "@repo/design-system/components/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@repo/design-system/components/card";
 import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 type PlayerSummary = {
   id: string;
@@ -110,17 +115,11 @@ function getStatusVariant(
   }
 }
 
-function getDailyPlayerState(
-  player: PlayerSummary
-): DailyPlayerState {
+function getDailyPlayerState(player: PlayerSummary): DailyPlayerState {
   const entry = player.entries[0];
   const riskLevel = player.stats[0]?.riskLevel;
 
-  if (
-    entry?.physioAlert ||
-    riskLevel === "HIGH" ||
-    riskLevel === "CRITICAL"
-  ) {
+  if (entry?.physioAlert || riskLevel === "HIGH" || riskLevel === "CRITICAL") {
     return "ALERT";
   }
 
@@ -190,9 +189,7 @@ export function TeamOverview({
   todayLabel,
   summary,
 }: TeamOverviewProperties) {
-  const availableCount = players.filter(
-    (p) => p.status === "AVAILABLE"
-  ).length;
+  const availableCount = players.filter((p) => p.status === "AVAILABLE").length;
   const priorityPlayers = players
     .filter((player) => {
       const state = getDailyPlayerState(player);
@@ -260,9 +257,9 @@ export function TeamOverview({
 
     return (
       <Link
-        key={player.id}
-        href={`/players/${player.id}`}
         className="grid gap-4 px-4 py-4 transition-colors hover:bg-bg-secondary md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_auto] md:items-center"
+        href={`/players/${player.id}`}
+        key={player.id}
       >
         <div className="flex min-w-0 items-start gap-3">
           <div className="mt-1.5 flex items-center gap-2">
@@ -276,22 +273,19 @@ export function TeamOverview({
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge
-                variant={getDailyStateVariant(dailyState)}
                 className="rounded-sm"
+                variant={getDailyStateVariant(dailyState)}
               >
                 {getDailyStateLabel(dailyState)}
               </Badge>
               <Badge
-                variant={getStatusVariant(player.status)}
                 className="rounded-sm"
+                variant={getStatusVariant(player.status)}
               >
                 {getStatusLabel(player.status)}
               </Badge>
               {latestEntry?.physioAlert && (
-                <Badge
-                  variant="destructive"
-                  className="gap-1 rounded-sm"
-                >
+                <Badge className="gap-1 rounded-sm" variant="destructive">
                   <ShieldWarningIcon className="size-3" />
                   Fisio
                 </Badge>
@@ -309,22 +303,22 @@ export function TeamOverview({
 
         <div className="flex flex-wrap items-center justify-start gap-2 text-sm text-text-secondary md:justify-end">
           <Badge
-            variant={latestEntry?.preFilledAt ? "default" : "outline"}
             className="rounded-sm"
+            variant={latestEntry?.preFilledAt ? "default" : "outline"}
           >
             Pre {latestEntry?.preFilledAt ? "ok" : "pendiente"}
           </Badge>
           <Badge
-            variant={latestEntry?.postFilledAt ? "default" : "outline"}
             className="rounded-sm"
+            variant={latestEntry?.postFilledAt ? "default" : "outline"}
           >
             Post {latestEntry?.postFilledAt ? "ok" : "pendiente"}
           </Badge>
           {player.currentStreak > 0 && (
             <span className="flex items-center gap-1 font-medium text-text-primary">
               <StreakFireIcon
-                className="size-3"
                 backColor={STREAK_FIRE_TONE.back}
+                className="size-3"
                 frontColor={STREAK_FIRE_TONE.front}
               />
               {player.currentStreak}
@@ -347,7 +341,8 @@ export function TeamOverview({
           </h2>
           {seasonName ? (
             <p className="text-sm text-text-secondary">
-              Temporada activa: <span className="text-text-primary">{seasonName}</span>
+              Temporada activa:{" "}
+              <span className="text-text-primary">{seasonName}</span>
             </p>
           ) : (
             <p className="text-sm text-text-secondary">
@@ -372,8 +367,8 @@ export function TeamOverview({
       <div className="grid gap-4 md:grid-cols-4">
         {summaryCards.map((card) => (
           <Card
-            key={card.title}
             className="gap-3 rounded-md border-border-secondary bg-bg-primary py-4"
+            key={card.title}
           >
             <CardHeader className="flex flex-row items-start justify-between px-4 pb-0">
               <CardTitle className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
@@ -446,13 +441,13 @@ export function TeamOverview({
           {players.length === 0 ? (
             <div className="px-4 py-6 text-sm text-text-secondary">
               <p>
-              No hay jugadores registrados.{" "}
+                No hay jugadores registrados.{" "}
                 <Link
-                  href="/players/new"
                   className="font-medium text-text-brand underline underline-offset-4"
+                  href="/players/new"
                 >
-                Añadir jugador
-              </Link>
+                  Añadir jugador
+                </Link>
               </p>
             </div>
           ) : (

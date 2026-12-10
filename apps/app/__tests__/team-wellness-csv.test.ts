@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  TEAM_WELLNESS_CSV_HEADERS,
   buildWellnessCsvFilename,
   formatTeamWellnessCsv,
   isExportDateRangeValid,
   selectTeamWellnessCsvRows,
+  TEAM_WELLNESS_CSV_HEADERS,
   type TeamWellnessCsvSourceRow,
 } from "@/features/wellness/lib/team-wellness-csv";
 
@@ -145,9 +145,9 @@ describe("formatTeamWellnessCsv", () => {
 
 describe("buildWellnessCsvFilename", () => {
   it("uses sanitized team name and civil dates", () => {
-    expect(buildWellnessCsvFilename("Juvenil A / Norte", "2026-08-01", "2026-08-31")).toBe(
-      "wellness-juvenil-a-norte-2026-08-01-2026-08-31.csv"
-    );
+    expect(
+      buildWellnessCsvFilename("Juvenil A / Norte", "2026-08-01", "2026-08-31")
+    ).toBe("wellness-juvenil-a-norte-2026-08-01-2026-08-31.csv");
   });
 });
 

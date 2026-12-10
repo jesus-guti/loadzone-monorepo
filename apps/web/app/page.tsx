@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import { locales } from "@repo/internationalization";
+import { redirect } from "next/navigation";
 
 /**
  * Root page: redirects to the default locale so the home page is served.

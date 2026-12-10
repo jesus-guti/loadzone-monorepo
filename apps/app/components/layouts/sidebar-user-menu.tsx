@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  SignOutIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react/ssr";
+import { SignOutIcon, UserCircleIcon } from "@phosphor-icons/react/ssr";
+import { signOut, useSession } from "@repo/auth/client";
 import {
   Avatar,
   AvatarFallback,
@@ -23,7 +21,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@repo/design-system/components/sidebar";
-import { signOut, useSession } from "@repo/auth/client";
 import { useState } from "react";
 import { useAppShell } from "./app-shell-context";
 import { EditProfileDialog } from "./edit-profile-dialog";
@@ -65,7 +62,8 @@ export function SidebarUserMenu() {
   const { data: session } = useSession();
   const user = session?.user;
   const { role, platformRole } = useAppShell();
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState<boolean>(false);
+  const [isProfileDialogOpen, setIsProfileDialogOpen] =
+    useState<boolean>(false);
 
   return (
     <>
@@ -80,7 +78,10 @@ export function SidebarUserMenu() {
                 >
                   <Avatar className="size-9 border border-border-secondary">
                     {user?.image ? (
-                      <AvatarImage alt={user.name ?? "Usuario"} src={user.image} />
+                      <AvatarImage
+                        alt={user.name ?? "Usuario"}
+                        src={user.image}
+                      />
                     ) : null}
                     <AvatarFallback className="bg-bg-secondary text-xs font-semibold text-text-primary">
                       {getInitials(user?.name, user?.email ?? null)}

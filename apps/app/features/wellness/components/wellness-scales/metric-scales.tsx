@@ -1,19 +1,19 @@
-import { cn } from "@repo/design-system/lib/utils";
 import type { RiskLevel } from "@repo/database";
-import {
-  ScaleBattery,
-  ScaleIntensity,
-  ScaleSlider,
-  ScaleStars,
-  ScaleThermometer,
-  type ScaleSize,
-} from "./scale-primitives";
+import { cn } from "@repo/design-system/lib/utils";
 import type { WellnessTrafficTone } from "../team-wellness-workspace.utils";
 import {
   toneForHigherIsWorse,
   toneForLowerIsBetter,
   wellnessValueClass,
 } from "../team-wellness-workspace.utils";
+import {
+  ScaleBattery,
+  ScaleIntensity,
+  type ScaleSize,
+  ScaleSlider,
+  ScaleStars,
+  ScaleThermometer,
+} from "./scale-primitives";
 
 type MetricScaleProps = {
   readonly size?: ScaleSize;

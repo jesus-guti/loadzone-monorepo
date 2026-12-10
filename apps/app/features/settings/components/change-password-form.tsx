@@ -36,7 +36,10 @@ export function ChangePasswordForm() {
           });
         }}
       >
-        <SettingsRow htmlFor="settings-current-password" label="Contraseña actual">
+        <SettingsRow
+          htmlFor="settings-current-password"
+          label="Contraseña actual"
+        >
           <Input
             autoComplete="current-password"
             id="settings-current-password"

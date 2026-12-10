@@ -1,22 +1,21 @@
 "use client";
 
-import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FieldError } from "@repo/design-system/components/field";
+import { cn } from "@repo/design-system/lib/utils";
+import * as React from "react";
 import {
   Controller,
+  type ControllerProps,
+  type FieldPath,
+  type FieldValues,
   FormProvider,
+  type UseFormReturn,
   useForm,
   useFormContext,
   useFormState,
   useWatch,
-  type ControllerProps,
-  type FieldPath,
-  type FieldValues,
-  type UseFormReturn,
 } from "react-hook-form";
-
-import { FieldError } from "@repo/design-system/components/field";
-import { cn } from "@repo/design-system/lib/utils";
 
 /** RHF FormProvider alias — compose Field* layout inside FormField render. */
 const Form = FormProvider;
@@ -101,11 +100,7 @@ function FormMessage({
   }
 
   return (
-    <FieldError
-      id={formMessageId}
-      className={cn(className)}
-      {...props}
-    >
+    <FieldError className={cn(className)} id={formMessageId} {...props}>
       {body}
     </FieldError>
   );

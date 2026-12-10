@@ -13,7 +13,9 @@ async function main() {
 
       for (const [modelId, model] of Object.entries(provider.models)) {
         const cost = model.cost;
-        const costStr = cost ? `$${cost.input}/${cost.output} per 1M tokens` : "";
+        const costStr = cost
+          ? `$${cost.input}/${cost.output} per 1M tokens`
+          : "";
         const status = model.status === "active" ? "" : ` [${model.status}]`;
         console.log(`  - ${provider.id}/${modelId}${status}  ${costStr}`);
       }

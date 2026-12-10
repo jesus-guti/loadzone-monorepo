@@ -31,7 +31,7 @@ export const PRIMEROS_PASOS_STEPS: readonly PrimerosPasosStepConfig[] = [
 ] as const;
 
 export function getPrimerosPasosStepConfig(
-  id: RecommendedSetupStepId,
+  id: RecommendedSetupStepId
 ): PrimerosPasosStepConfig {
   const step = PRIMEROS_PASOS_STEPS.find((entry) => entry.id === id);
   if (!step) {

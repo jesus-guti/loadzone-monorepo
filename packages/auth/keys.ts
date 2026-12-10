@@ -5,9 +5,7 @@ export const keys = () =>
   createEnv({
     server: {
       AUTH_SECRET: z.string().min(1),
-      AUTH_TRUST_HOST: z
-        .enum(["true", "false"])
-        .optional(),
+      AUTH_TRUST_HOST: z.enum(["true", "false"]).optional(),
     },
     client: {},
     runtimeEnv: {

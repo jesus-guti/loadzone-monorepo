@@ -1,11 +1,8 @@
 import {
-  bodyRegionById,
   type BodyRegionCatalogId,
+  bodyRegionById,
 } from "@repo/database/body-region-catalog";
-import type {
-  TeamInjuryListItem,
-  TeamPainAlertListItem,
-} from "../types";
+import type { TeamInjuryListItem, TeamPainAlertListItem } from "../types";
 
 export const TEAM_INJURIES_LIST_SECTION_CAP = 50;
 
@@ -88,16 +85,13 @@ export function countInclusiveCivilDays(
 
 function parseCivilUtc(ymd: string): number | null {
   const [year, month, day] = ymd.split("-").map(Number);
-  if (!year || !month || !day) {
+  if (!(year && month && day)) {
     return null;
   }
   return Date.UTC(year, month - 1, day);
 }
 
-export function truncateText(
-  value: string,
-  maxLength: number
-): string {
+export function truncateText(value: string, maxLength: number): string {
   const trimmed = value.trim();
   if (trimmed.length <= maxLength) {
     return trimmed;
@@ -131,9 +125,7 @@ export function formatInjuryRegionLabels(
 export function sortOpenInjuriesNewestFirst(
   injuries: readonly TeamInjuryListItem[]
 ): TeamInjuryListItem[] {
-  return [...injuries].sort((a, b) =>
-    b.startDate.localeCompare(a.startDate)
-  );
+  return [...injuries].sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
 export function sortClosedInjuriesNewestFirst(
@@ -153,9 +145,7 @@ export function sortClosedInjuriesNewestFirst(
 export function sortPainAlertsNewestFirst(
   alerts: readonly TeamPainAlertListItem[]
 ): TeamPainAlertListItem[] {
-  return [...alerts].sort((a, b) =>
-    b.reportedAt.localeCompare(a.reportedAt)
-  );
+  return [...alerts].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt));
 }
 
 export function takeSectionCap<T>(

@@ -14,7 +14,11 @@ function sizeClass(size: ScaleSize, sm: string, md: string): string {
   return size === "sm" ? sm : md;
 }
 
-function sliderFillTone(value: number, max: number, polarity: ScalePolarity): string {
+function sliderFillTone(
+  value: number,
+  max: number,
+  polarity: ScalePolarity
+): string {
   const ratio = max === 0 ? 0 : value / max;
   if (polarity === "higherIsWorse") {
     if (ratio <= 0.4) {
@@ -67,7 +71,10 @@ export function ScaleSlider({
         role="presentation"
       >
         <div
-          className={cn("h-full rounded-full transition-[width] duration-200", fill)}
+          className={cn(
+            "h-full rounded-full transition-[width] duration-200",
+            fill
+          )}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
@@ -104,12 +111,12 @@ export function ScaleSegmented({
         const on = n === value;
         return (
           <div
-            key={n}
             className={cn(
               "flex flex-col items-center justify-center rounded-[3px]",
               sizeClass(size, "min-w-7 px-2 py-1", "min-w-10 px-3 py-2"),
               on && "bg-brand text-brand-foreground shadow-sm"
             )}
+            key={n}
           >
             <span
               className={cn(
@@ -161,7 +168,6 @@ export function ScaleIntensity({
         const peak = n === level;
         return (
           <div
-            key={n}
             className={cn(
               "rounded-[2px]",
               heights[n - 1],
@@ -169,6 +175,7 @@ export function ScaleIntensity({
               on ? tone : "bg-border-tertiary",
               on && !peak && "opacity-50"
             )}
+            key={n}
           />
         );
       })}
@@ -267,12 +274,12 @@ export function ScaleStars({
     <div className={cn("inline-flex items-center gap-0.5", className)}>
       {[1, 2, 3, 4, 5].map((n) => (
         <StarIcon
-          key={n}
           aria-hidden
           className={cn(
             sizeClass(size, "size-3", "size-3.5"),
             n <= level ? "text-brand" : "text-border-tertiary"
           )}
+          key={n}
           weight="fill"
         />
       ))}

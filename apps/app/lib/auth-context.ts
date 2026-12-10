@@ -1,9 +1,10 @@
 import { type CurrentUser, currentUser } from "@repo/auth/server";
 import { cookies } from "next/headers";
-import { assembleStaffContext, type StaffContext } from "./staff-context-assembly";
 import {
-  getStaffDataAdapter,
-} from "./staff-data-adapter";
+  assembleStaffContext,
+  type StaffContext,
+} from "./staff-context-assembly";
+import { getStaffDataAdapter } from "./staff-data-adapter";
 import {
   pickPreferredStaffMembership,
   resolveActiveTeamSnapshot,
@@ -58,7 +59,7 @@ export async function getCurrentStaffContext(): Promise<StaffContext | null> {
   if (user.platformRole === "SUPER_ADMIN") {
     const clubs = await adapter.listClubs();
     const cookieClub = requestedClubId
-      ? clubs.find((club) => club.id === requestedClubId) ?? null
+      ? (clubs.find((club) => club.id === requestedClubId) ?? null)
       : null;
     const fallbackClub =
       cookieClub ??

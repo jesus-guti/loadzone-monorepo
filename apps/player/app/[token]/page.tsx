@@ -3,12 +3,12 @@ import {
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
 } from "@repo/database/age-band-policy";
+import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   effectiveCurrentStreak,
   graceNoteCopy,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
-import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   type PlayerReminderConsentState,
   resolveEffectiveReminderConsentPolicy,
@@ -70,18 +70,15 @@ function resolveSelectedDate(
   rawDate: string | undefined,
   fallbackIso: string
 ): { iso: string; value: Date } {
-  const iso = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : fallbackIso;
+  const iso =
+    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : fallbackIso;
   return { iso, value: new Date(`${iso}T00:00:00.000Z`) };
 }
 
 const PlayerPage = async ({ params, searchParams }: PageProperties) => {
   const { token } = await params;
   const resolvedSearch = await searchParams;
-  const {
-    date,
-    variant: variantRaw,
-    band: bandRaw,
-  } = resolvedSearch;
+  const { date, variant: variantRaw, band: bandRaw } = resolvedSearch;
   const variant = parseVariant(variantRaw);
 
   // PROTOTYPE lab: ?variant= swaps the subtree; production SessionPage untouched otherwise.
@@ -410,12 +407,11 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       apiUrl={env.NEXT_PUBLIC_API_URL ?? ""}
       clubCrestUrl={clubCrestUrl}
       currentStreak={displayStreak}
+      graceNote={openGraceDate ? graceNoteCopy(openGraceDate) : null}
       imageUrl={imageUrl}
       parentalSupervisionActive={resolvedAge.parentalSupervisionActive}
       playerName={player.name}
       playingPosition={player.playingPosition}
-      shirtNumber={player.shirtNumber}
-      teammateStreaks={teammateStreaks}
       postTemplate={
         postTemplate
           ? {
@@ -460,9 +456,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       rachaWeekDays={rachaWeek.days}
       rachaWeekSessionCount={rachaWeek.sessionCount}
       selectedDate={selectedDate.iso}
-      todayCivil={todayCivil}
-      graceNote={openGraceDate ? graceNoteCopy(openGraceDate) : null}
-      showStreakApology={player.streakApologyAcknowledgedAt === null}
       selectedEntry={selectedEntry}
       selectedSession={
         selectedSession
@@ -475,7 +468,11 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
             }
           : null
       }
+      shirtNumber={player.shirtNumber}
+      showStreakApology={player.streakApologyAcknowledgedAt === null}
+      teammateStreaks={teammateStreaks}
       teamName={player.team.name}
+      todayCivil={todayCivil}
       token={token}
     />
   );

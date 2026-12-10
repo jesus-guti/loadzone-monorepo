@@ -174,7 +174,9 @@ export async function GET(request: Request): Promise<NextResponse> {
             : null;
 
         // A reported 0 means the player did not train.
-        const trainedRpe = rpeOnlyEntries.flatMap((e) => (e.rpe ? [e.rpe] : []));
+        const trainedRpe = rpeOnlyEntries.flatMap((e) =>
+          e.rpe ? [e.rpe] : []
+        );
         const rpeAvg7d =
           trainedRpe.length > 0
             ? trainedRpe.reduce((sum, rpe) => sum + rpe, 0) / trainedRpe.length

@@ -1,6 +1,6 @@
-import { tool } from "ai";
 import { database } from "@repo/database";
 import { RISK_THRESHOLDS } from "@repo/database/risk-thresholds";
+import { tool } from "ai";
 import { z } from "zod";
 
 type Anomaly = {
@@ -57,10 +57,7 @@ export const detectAnomalies = tool({
         .filter((e) => e.rpe != null)
         .map((e) => e.rpe as number);
 
-      if (
-        recentRpe.length >= 3 &&
-        recentRpe.slice(0, 3).every((v) => v >= 8)
-      ) {
+      if (recentRpe.length >= 3 && recentRpe.slice(0, 3).every((v) => v >= 8)) {
         anomalies.push({
           playerId: player.id,
           playerName: player.name,
@@ -100,7 +97,10 @@ export const detectAnomalies = tool({
           playerName: player.name,
           type: "POOR_SLEEP",
           severity: "warning",
-          description: `Menos de 6 horas de sueño durante 3+ días (${recentSleep.slice(0, 3).map((v) => v.toFixed(1)).join(", ")}h)`,
+          description: `Menos de 6 horas de sueño durante 3+ días (${recentSleep
+            .slice(0, 3)
+            .map((v) => v.toFixed(1))
+            .join(", ")}h)`,
         });
       }
 
@@ -113,7 +113,10 @@ export const detectAnomalies = tool({
           playerId: player.id,
           playerName: player.name,
           type: "ACWR_DANGER",
-          severity: acwrValues[0] >= RISK_THRESHOLDS.acwr.critical ? "critical" : "warning",
+          severity:
+            acwrValues[0] >= RISK_THRESHOLDS.acwr.critical
+              ? "critical"
+              : "warning",
           description: `ACWR en zona de riesgo: ${acwrValues[0].toFixed(2)}`,
         });
       }

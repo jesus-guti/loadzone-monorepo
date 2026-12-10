@@ -1,5 +1,5 @@
-import type { ReactElement } from "react";
 import { Spinner } from "@repo/design-system/components/spinner";
+import type { ReactElement } from "react";
 
 /**
  * First-paint staff shell while auth + GlobalSidebar resolve.

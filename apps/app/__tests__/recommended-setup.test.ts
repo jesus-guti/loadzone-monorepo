@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   RECOMMENDED_SETUP_STEP_COUNT,
   RECOMMENDED_SETUP_STEP_IDS,
-  resolveRecommendedSetup,
   type RecommendedSetupClubFacts,
   type RecommendedSetupInput,
+  resolveRecommendedSetup,
 } from "@/lib/recommended-setup";
 
 const allIncompleteFacts: RecommendedSetupClubFacts = {
@@ -26,7 +26,7 @@ function baseInput(
     clubFacts?: Partial<RecommendedSetupClubFacts>;
     panelChrome?: RecommendedSetupInput["panelChrome"];
     activeTeam?: RecommendedSetupInput["activeTeam"];
-  } = {},
+  } = {}
 ): RecommendedSetupInput {
   return {
     clubFacts: { ...allIncompleteFacts, ...overrides.clubFacts },
@@ -41,7 +41,9 @@ function baseInput(
 describe("resolveRecommendedSetup", () => {
   it("returns four steps in fixed order with totalCount 4", () => {
     const result = resolveRecommendedSetup(baseInput());
-    expect(result.steps.map((s) => s.id)).toEqual([...RECOMMENDED_SETUP_STEP_IDS]);
+    expect(result.steps.map((s) => s.id)).toEqual([
+      ...RECOMMENDED_SETUP_STEP_IDS,
+    ]);
     expect(result.totalCount).toBe(4);
     expect(result.totalCount).toBe(RECOMMENDED_SETUP_STEP_COUNT);
   });
@@ -63,7 +65,7 @@ describe("resolveRecommendedSetup", () => {
           hasAnySeason: true,
           hasAnyPlayer: false,
         },
-      }),
+      })
     );
     expect(result.completedCount).toBe(2);
     expect(result.steps.find((s) => s.id === "clubLogo")?.done).toBe(true);
@@ -77,7 +79,7 @@ describe("resolveRecommendedSetup", () => {
         clubFacts: allCompleteFacts,
         panelChrome: "dismissed",
         activeTeam: { hasActiveSeason: true, hasPlayers: true },
-      }),
+      })
     );
     expect(result.completedCount).toBe(4);
     expect(result.panelVisibility).toBe("hidden");
@@ -89,7 +91,7 @@ describe("resolveRecommendedSetup", () => {
         clubFacts: allCompleteFacts,
         panelChrome: "expanded",
         activeTeam: { hasActiveSeason: true, hasPlayers: true },
-      }),
+      })
     );
     expect(result.completedCount).toBe(4);
     expect(result.panelVisibility).toBe("expanded");
@@ -100,7 +102,7 @@ describe("resolveRecommendedSetup", () => {
       baseInput({
         panelChrome: "dismissed",
         activeTeam: { hasActiveSeason: false, hasPlayers: false },
-      }),
+      })
     );
     expect(result.panelVisibility).toBe("hidden");
     expect(result.completedCount).toBe(0);
@@ -113,7 +115,7 @@ describe("resolveRecommendedSetup", () => {
       baseInput({
         clubFacts: { hasClubLogo: true },
         panelChrome: "minimized",
-      }),
+      })
     );
     expect(result.panelVisibility).toBe("minimized");
     expect(result.completedCount).toBe(1);
@@ -127,7 +129,7 @@ describe("resolveRecommendedSetup", () => {
           hasAnyPlayer: true,
         },
         activeTeam: { hasActiveSeason: false, hasPlayers: false },
-      }),
+      })
     );
     expect(result.steps.find((s) => s.id === "season")?.done).toBe(true);
     expect(result.steps.find((s) => s.id === "player")?.done).toBe(true);
@@ -140,7 +142,7 @@ describe("resolveRecommendedSetup", () => {
       baseInput({
         panelChrome: "dismissed",
         activeTeam: { hasActiveSeason: true, hasPlayers: false },
-      }),
+      })
     );
     expect(result.panelVisibility).toBe("hidden");
     expect(result.needsSeason).toBe(false);
@@ -149,7 +151,7 @@ describe("resolveRecommendedSetup", () => {
 
   it("always returns all four steps even when panelVisibility is hidden", () => {
     const result = resolveRecommendedSetup(
-      baseInput({ panelChrome: "dismissed" }),
+      baseInput({ panelChrome: "dismissed" })
     );
     expect(result.panelVisibility).toBe("hidden");
     expect(result.steps).toHaveLength(4);
@@ -159,7 +161,7 @@ describe("resolveRecommendedSetup", () => {
     const result = resolveRecommendedSetup(
       baseInput({
         activeTeam: { hasActiveSeason: true, hasPlayers: true },
-      }),
+      })
     );
     expect(result.needsSeason).toBe(false);
     expect(result.needsPlayers).toBe(false);

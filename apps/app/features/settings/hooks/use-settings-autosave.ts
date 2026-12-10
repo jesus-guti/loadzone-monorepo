@@ -36,14 +36,15 @@ export function useSettingsAutosave({
     debounceTimers.current.clear();
   }, [teamId, routeKey]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       for (const timer of debounceTimers.current.values()) {
         clearTimeout(timer);
       }
       debounceTimers.current.clear();
-    };
-  }, []);
+    },
+    []
+  );
 
   const runSave = useCallback(
     async (

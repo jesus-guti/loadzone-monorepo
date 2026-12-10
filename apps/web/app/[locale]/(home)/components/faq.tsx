@@ -1,3 +1,4 @@
+import { PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import {
   Accordion,
   AccordionContent,
@@ -6,7 +7,6 @@ import {
 } from "@repo/design-system/components/accordion";
 import { Button } from "@repo/design-system/components/button";
 import type { Dictionary } from "@repo/internationalization";
-import { PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 
 type FAQProps = {
@@ -30,13 +30,13 @@ export const FAQ = ({ dictionary }: FAQProps) => (
             <div className="">
               <Button
                 className="gap-4"
-                variant="outline"
                 render={
                   <Link href="/contact">
                     {dictionary.web.home.faq.cta}{" "}
                     <PhoneCallIcon className="h-4 w-4" />
                   </Link>
                 }
+                variant="outline"
               />
             </div>
           </div>

@@ -2,8 +2,8 @@ import { streamText } from "@repo/ai";
 import { models } from "@repo/ai/lib/models";
 import {
   analyzeTeamWellness,
-  getPlayerRiskProfile,
   detectAnomalies,
+  getPlayerRiskProfile,
 } from "@repo/ai/tools";
 import { database } from "@repo/database";
 import { convertToModelMessages, stepCountIs, type UIMessage } from "ai";

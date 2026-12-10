@@ -38,7 +38,7 @@ describe("MicrocycleChart", () => {
     render(
       <MicrocycleChart
         microcycles={sheet.microcycles}
-        onSelect={() => undefined}
+        onSelect={() => {}}
         today="2026-08-12"
       />
     );

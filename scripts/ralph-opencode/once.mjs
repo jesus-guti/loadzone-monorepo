@@ -1,8 +1,8 @@
 import {
   buildPrompt,
-  getOrStartServer,
-  getModelConfig,
   getAgentName,
+  getModelConfig,
+  getOrStartServer,
   parseRalphArgs,
   printUsage,
 } from "./shared.mjs";
@@ -29,7 +29,9 @@ async function main() {
     });
     session = sessionCreateResult.data;
 
-    process.stderr.write(`[opencode] session=${session.id} agent=${agentName}\n`);
+    process.stderr.write(
+      `[opencode] session=${session.id} agent=${agentName}\n`
+    );
 
     const result = await client.session.prompt({
       throwOnError: true,
@@ -56,7 +58,7 @@ async function main() {
     }
 
     process.stderr.write(
-      `[opencode] done cost=${info.cost} tokens=${info.tokens.input}+${info.tokens.output}\n`,
+      `[opencode] done cost=${info.cost} tokens=${info.tokens.input}+${info.tokens.output}\n`
     );
   } finally {
     if (session) {

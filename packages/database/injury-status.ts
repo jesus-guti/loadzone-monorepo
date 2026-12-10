@@ -126,8 +126,7 @@ export async function syncPlayerStatusFromInjuries(
   playerId: string,
   options: SyncPlayerStatusOptions
 ): Promise<PlayerStatus | null> {
-  const asOf =
-    options.asOf ?? toCivilDateString(new Date(), options.timeZone);
+  const asOf = options.asOf ?? toCivilDateString(new Date(), options.timeZone);
   const player = await db.player.findUnique({
     where: { id: playerId },
     select: { status: true },

@@ -1,19 +1,16 @@
 "use client";
 
+import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { Button } from "@repo/design-system/components/button";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@repo/design-system/components/sonner";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { savePostSession } from "../actions/save-entry";
-import { SliderInput } from "./slider-input";
-import { QuestionCard, type QuestionState } from "./question-card";
-import { FocusStepList } from "./focus-step-list";
-import { FocusProgress } from "./focus-progress";
 import {
+  type AgeBand,
   DEFAULT_AGE_BAND,
   FOCUS_COPY,
   resolveQuestionLabel,
   shouldShowAssistedPresence,
-  type AgeBand,
 } from "../lib/focus-copy";
 import { nextFocusStepIndex } from "../lib/focus-step";
 import {
@@ -21,7 +18,10 @@ import {
   FIXED_SAVE_CTA_INNER_STYLE,
   FOCUS_FORM_SCROLL_PADDING_STYLE,
 } from "../lib/session-chrome";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { FocusProgress } from "./focus-progress";
+import { FocusStepList } from "./focus-step-list";
+import { QuestionCard, type QuestionState } from "./question-card";
+import { SliderInput } from "./slider-input";
 
 const BORG_LABELS: Record<number, string> = {
   0: "Nada",
@@ -158,16 +158,16 @@ export function PostSessionForm({
   return (
     <>
       <form
-        ref={formRef}
         action={action}
+        ref={formRef}
         style={FOCUS_FORM_SCROLL_PADDING_STYLE}
       >
-        <input type="hidden" name="token" value={token} />
-        <input type="hidden" name="date" value={date} />
-        <input type="hidden" name="templateId" value={template.id} />
-        <input type="hidden" name="teamSessionId" value={teamSessionId ?? ""} />
+        <input name="token" type="hidden" value={token} />
+        <input name="date" type="hidden" value={date} />
+        <input name="templateId" type="hidden" value={template.id} />
+        <input name="teamSessionId" type="hidden" value={teamSessionId ?? ""} />
         {rpeQuestion ? (
-          <input type="hidden" name={rpeQuestion.key} value={rpe ?? ""} />
+          <input name={rpeQuestion.key} type="hidden" value={rpe ?? ""} />
         ) : null}
 
         <div className="space-y-4">
@@ -179,9 +179,9 @@ export function PostSessionForm({
 
           {totalSteps > 0 ? (
             <FocusProgress
-              total={totalSteps}
               current={progressCurrent}
               label={progressLabel}
+              total={totalSteps}
             />
           ) : null}
 
@@ -195,33 +195,33 @@ export function PostSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={resolveQuestionLabel(
                         "rpe",
                         ageBand,
                         rpeQuestion.label
                       )}
+                      onEdit={() => handleEdit(index)}
+                      state={questionState}
+                      style={{ order }}
                       summary={
                         rpe !== null
                           ? `${BORG_LABELS[rpe]} · ${rpe}`
                           : undefined
                       }
-                      onEdit={() => handleEdit(index)}
-                      style={{ order }}
                     >
                       <SliderInput
-                        name={rpeQuestion.key}
-                        min={rpeQuestion.minValue ?? 0}
-                        max={rpeQuestion.maxValue ?? 10}
-                        value={rpe}
-                        onChange={setRpe}
-                        onCommit={() => advanceFrom(index, index)}
                         anchorLabels={["Muy suave", "Máximo"]}
-                        labelForValue={(value) => BORG_LABELS[value]}
                         colorForValue={borgColor}
                         gradientClassName="from-brand via-premium to-danger"
+                        labelForValue={(value) => BORG_LABELS[value]}
+                        max={rpeQuestion.maxValue ?? 10}
+                        min={rpeQuestion.minValue ?? 0}
+                        name={rpeQuestion.key}
+                        onChange={setRpe}
+                        onCommit={() => advanceFrom(index, index)}
+                        value={rpe}
                       />
                     </QuestionCard>
                   ),
@@ -252,11 +252,11 @@ export function PostSessionForm({
             </span>
           </div>
           <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!isValid || isPending}
             className="h-14 min-h-12 w-full rounded-full text-base font-semibold"
+            disabled={!isValid || isPending}
+            onClick={handleSubmit}
             size="lg"
+            type="button"
           >
             {isPending ? (
               FOCUS_COPY.saving

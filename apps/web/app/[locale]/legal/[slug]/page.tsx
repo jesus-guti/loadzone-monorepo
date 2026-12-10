@@ -74,7 +74,7 @@ export const generateMetadata = async ({
   params,
 }: LegalPageProperties): Promise<Metadata> => {
   const { locale, slug } = await params;
-  if (!isLegalLocale(locale) || !isLegalSlug(slug)) {
+  if (!(isLegalLocale(locale) && isLegalSlug(slug))) {
     return {};
   }
   const title = LEGAL_PAGES[slug][locale].title;
@@ -90,7 +90,7 @@ export const generateStaticParams = async (): Promise<
 
 const LegalPage = async ({ params }: LegalPageProperties) => {
   const { locale, slug } = await params;
-  if (!isLegalLocale(locale) || !isLegalSlug(slug)) {
+  if (!(isLegalLocale(locale) && isLegalSlug(slug))) {
     notFound();
   }
 

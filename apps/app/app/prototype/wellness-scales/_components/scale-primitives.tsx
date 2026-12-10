@@ -3,8 +3,8 @@ export {
   ScaleIntensity,
   ScaleMatrixRadio,
   ScaleSegmented,
+  type ScaleSize,
   ScaleSlider,
   ScaleStars,
   ScaleThermometer,
-  type ScaleSize,
 } from "@/features/wellness/components/wellness-scales";

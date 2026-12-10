@@ -2,7 +2,6 @@
 
 import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
-import { cn } from "@repo/design-system/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +12,7 @@ import {
   DialogTrigger,
 } from "@repo/design-system/components/dialog";
 import { toast } from "@repo/design-system/components/sonner";
+import { cn } from "@repo/design-system/lib/utils";
 import { useState, useTransition } from "react";
 import { remindPendingWellnessPlayers } from "../actions/remind-pending-players";
 
@@ -69,7 +69,7 @@ export function PendingReminderDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog onOpenChange={setIsOpen} open={isOpen}>
       <DialogTrigger
         render={
           <Button

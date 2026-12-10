@@ -56,7 +56,9 @@ export function EditProfileDialog({
   const { update } = useSession();
   const [isPending, startTransition] = useTransition();
   const [nameValue, setNameValue] = useState<string>(name ?? "");
-  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(imageUrl);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
+    imageUrl
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -68,18 +70,19 @@ export function EditProfileDialog({
     setCurrentImageUrl(imageUrl);
   }, [imageUrl]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
-    };
-  }, [previewUrl]);
+    },
+    [previewUrl]
+  );
 
   const displayImage = previewUrl ?? currentImageUrl;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Editar perfil</DialogTitle>
@@ -154,7 +157,9 @@ export function EditProfileDialog({
 
                 const result = await updateCurrentUserProfile(formData);
                 if (!result.success) {
-                  toast.error(result.error ?? "No se pudo actualizar el perfil.");
+                  toast.error(
+                    result.error ?? "No se pudo actualizar el perfil."
+                  );
                   return;
                 }
 

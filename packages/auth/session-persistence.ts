@@ -10,5 +10,7 @@ export function parseRememberMeValue(value: string | undefined): boolean {
 }
 
 export function getSessionMaxAgeSeconds(rememberMe: boolean): number {
-  return rememberMe ? LONG_SESSION_MAX_AGE_SECONDS : SHORT_SESSION_MAX_AGE_SECONDS;
+  return rememberMe
+    ? LONG_SESSION_MAX_AGE_SECONDS
+    : SHORT_SESSION_MAX_AGE_SECONDS;
 }

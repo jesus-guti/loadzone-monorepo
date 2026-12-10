@@ -19,10 +19,9 @@ export function FocusProgress({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-center gap-2" aria-hidden>
+      <div aria-hidden className="flex items-center justify-center gap-2">
         {Array.from({ length: total }, (_, index) => (
           <span
-            key={index}
             className={cn(
               "size-2 rounded-full transition",
               index < clamped
@@ -31,6 +30,7 @@ export function FocusProgress({
                   ? "scale-125 bg-text-primary"
                   : "bg-bg-tertiary"
             )}
+            key={index}
           />
         ))}
       </div>

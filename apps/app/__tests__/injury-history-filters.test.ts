@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { BodyRegionCatalogId } from "@repo/database/body-region-catalog";
+import { describe, expect, it } from "vitest";
 import {
   countRegionsByYear,
   episodeYear,
@@ -7,8 +7,8 @@ import {
   filterInjuriesByYear,
   formatDateEs,
   formatInjuryDateRangeEs,
-  listInjuryYears,
   type HistoryInjuryEpisode,
+  listInjuryYears,
 } from "@/features/injuries/lib/injury-history-filters";
 
 function episode(

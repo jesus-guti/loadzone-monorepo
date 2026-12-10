@@ -1,16 +1,13 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/button";
-import { cn } from "@repo/design-system/lib/utils";
-import { toast } from "@repo/design-system/components/sonner";
 import {
   DndContext,
+  type DragEndEvent,
   PointerSensor,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
-  type DragEndEvent,
 } from "@dnd-kit/core";
 import {
   CaretLeftIcon,
@@ -19,9 +16,12 @@ import {
   DotsSixVerticalIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
+import { Button } from "@repo/design-system/components/button";
+import { toast } from "@repo/design-system/components/sonner";
+import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { duplicateSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
 
@@ -239,7 +239,7 @@ export function SessionCalendar({
   function handleDragEnd(event: DragEndEvent): void {
     const source = sessions.find((session) => session.id === event.active.id);
     const targetYmd = event.over ? String(event.over.id) : null;
-    if (!source || !targetYmd) {
+    if (!(source && targetYmd)) {
       return;
     }
     const sourceStart = new Date(source.startsAt);
@@ -265,7 +265,8 @@ export function SessionCalendar({
     });
   }
 
-  const days = view === "month" ? buildMonthGrid(cursor) : buildWeekGrid(cursor);
+  const days =
+    view === "month" ? buildMonthGrid(cursor) : buildWeekGrid(cursor);
   const today = startOfDay(new Date());
 
   function goPrev(): void {
@@ -306,162 +307,162 @@ export function SessionCalendar({
 
   return (
     <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
-    <div
-      className={cn(
-        "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
-        "md:rounded-lg md:border-0 md:border-border-tertiary"
-      )}
-    >
-      <div className="flex flex-col gap-3 px-3 py-3 md:flex-row md:items-center md:justify-between md:px-4">
-        <div className="flex items-center justify-between md:justify-start md:gap-1">
-          <div className="flex items-center gap-1">
-            <Button
-              aria-label="Anterior"
-              onClick={goPrev}
-              size="icon"
-              variant="ghost"
-            >
-              <CaretLeftIcon className="size-4" />
-            </Button>
-            <Button
-              aria-label="Siguiente"
-              onClick={goNext}
-              size="icon"
-              variant="ghost"
-            >
-              <CaretRightIcon className="size-4" />
-            </Button>
-            <Button
-              className="border-border-tertiary text-text-primary"
-              onClick={goToday}
-              size="sm"
-              variant="outline"
-            >
-              Hoy
-            </Button>
-          </div>
-          <p className="ml-3 text-base font-semibold tracking-tight text-text-primary md:ml-3">
-            {headerLabel}
-          </p>
-        </div>
-        <div className="flex justify-end">
-          <div className="inline-flex items-center gap-1 rounded-md border border-border-tertiary bg-bg-primary p-0.5">
-            <button
-              className={cn(
-                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-                view === "month"
-                  ? "bg-bg-secondary text-text-primary"
-                  : "text-text-secondary hover:text-text-primary"
-              )}
-              onClick={() => setView("month")}
-              type="button"
-            >
-              Mes
-            </button>
-            <button
-              className={cn(
-                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-                view === "week"
-                  ? "bg-bg-secondary text-text-primary"
-                  : "text-text-secondary hover:text-text-primary"
-              )}
-              onClick={() => setView("week")}
-              type="button"
-            >
-              Semana
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-7 text-center text-xs font-medium text-text-tertiary">
-        {WEEKDAY_LABELS.map((label) => (
-          <div className="py-2" key={label}>
-            {label}
-          </div>
-        ))}
-      </div>
-
       <div
         className={cn(
-          "grid grid-cols-7",
-          view === "month" ? "grid-rows-6" : "grid-rows-1"
+          "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
+          "md:rounded-lg md:border-0 md:border-border-tertiary"
         )}
       >
-        {days.map((day, index) => {
-          const key = formatYmd(day);
-          const dayEvents = sessionsByDay.get(key) ?? [];
-          const isCurrentMonth =
-            view === "week" || day.getMonth() === cursor.getMonth();
-          const isToday = isSameDay(day, today);
+        <div className="flex flex-col gap-3 px-3 py-3 md:flex-row md:items-center md:justify-between md:px-4">
+          <div className="flex items-center justify-between md:justify-start md:gap-1">
+            <div className="flex items-center gap-1">
+              <Button
+                aria-label="Anterior"
+                onClick={goPrev}
+                size="icon"
+                variant="ghost"
+              >
+                <CaretLeftIcon className="size-4" />
+              </Button>
+              <Button
+                aria-label="Siguiente"
+                onClick={goNext}
+                size="icon"
+                variant="ghost"
+              >
+                <CaretRightIcon className="size-4" />
+              </Button>
+              <Button
+                className="border-border-tertiary text-text-primary"
+                onClick={goToday}
+                size="sm"
+                variant="outline"
+              >
+                Hoy
+              </Button>
+            </div>
+            <p className="ml-3 text-base font-semibold tracking-tight text-text-primary md:ml-3">
+              {headerLabel}
+            </p>
+          </div>
+          <div className="flex justify-end">
+            <div className="inline-flex items-center gap-1 rounded-md border border-border-tertiary bg-bg-primary p-0.5">
+              <button
+                className={cn(
+                  "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                  view === "month"
+                    ? "bg-bg-secondary text-text-primary"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+                onClick={() => setView("month")}
+                type="button"
+              >
+                Mes
+              </button>
+              <button
+                className={cn(
+                  "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                  view === "week"
+                    ? "bg-bg-secondary text-text-primary"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+                onClick={() => setView("week")}
+                type="button"
+              >
+                Semana
+              </button>
+            </div>
+          </div>
+        </div>
 
-          return (
-            <DayCell
-              className={cn(
-                "group relative flex flex-col min-h-[110px] px-1 py-1 md:min-h-[130px] md:border-l md:border-t md:border-border-tertiary/60 md:px-2 md:py-1.5",
-                index % 7 === 6 && "md:border-r",
-                index >= days.length - 7 && "md:border-b",
-                !isCurrentMonth && "bg-bg-secondary/40"
-              )}
-              key={`${key}-${index}`}
-              ymd={key}
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "text-xs font-medium",
-                    !isCurrentMonth && "text-text-tertiary",
-                    isCurrentMonth && !isToday && "text-text-secondary",
-                    isToday &&
-                      "glass-surface rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand"
-                  )}
-                >
-                  {day.getDate()}
-                </span>
-                <Link
-                  aria-label={`Crear sesión el ${formatYmd(day)}`}
-                  className="text-text-tertiary hover:text-brand md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-                  href={buildHrefForNew(day)}
-                >
-                  <PlusIcon className="size-4" />
-                </Link>
-              </div>
+        <div className="grid grid-cols-7 text-center text-xs font-medium text-text-tertiary">
+          {WEEKDAY_LABELS.map((label) => (
+            <div className="py-2" key={label}>
+              {label}
+            </div>
+          ))}
+        </div>
 
-              <div className="mt-1 flex flex-col gap-1 flex-1">
-                {dayEvents.slice(0, 3).map((event) => (
-                  <EventChip event={event} key={event.id} />
-                ))}
-                {dayEvents.length > 3 ? (
-                  <p className="px-0.5 text-[11px] text-text-tertiary md:px-1.5">
-                    +{dayEvents.length - 3} más
-                  </p>
-                ) : null}
-              </div>
-            </DayCell>
-          );
-        })}
+        <div
+          className={cn(
+            "grid grid-cols-7",
+            view === "month" ? "grid-rows-6" : "grid-rows-1"
+          )}
+        >
+          {days.map((day, index) => {
+            const key = formatYmd(day);
+            const dayEvents = sessionsByDay.get(key) ?? [];
+            const isCurrentMonth =
+              view === "week" || day.getMonth() === cursor.getMonth();
+            const isToday = isSameDay(day, today);
+
+            return (
+              <DayCell
+                className={cn(
+                  "group relative flex flex-col min-h-[110px] px-1 py-1 md:min-h-[130px] md:border-l md:border-t md:border-border-tertiary/60 md:px-2 md:py-1.5",
+                  index % 7 === 6 && "md:border-r",
+                  index >= days.length - 7 && "md:border-b",
+                  !isCurrentMonth && "bg-bg-secondary/40"
+                )}
+                key={`${key}-${index}`}
+                ymd={key}
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "text-xs font-medium",
+                      !isCurrentMonth && "text-text-tertiary",
+                      isCurrentMonth && !isToday && "text-text-secondary",
+                      isToday &&
+                        "glass-surface rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand"
+                    )}
+                  >
+                    {day.getDate()}
+                  </span>
+                  <Link
+                    aria-label={`Crear sesión el ${formatYmd(day)}`}
+                    className="text-text-tertiary hover:text-brand md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                    href={buildHrefForNew(day)}
+                  >
+                    <PlusIcon className="size-4" />
+                  </Link>
+                </div>
+
+                <div className="mt-1 flex flex-col gap-1 flex-1">
+                  {dayEvents.slice(0, 3).map((event) => (
+                    <EventChip event={event} key={event.id} />
+                  ))}
+                  {dayEvents.length > 3 ? (
+                    <p className="px-0.5 text-[11px] text-text-tertiary md:px-1.5">
+                      +{dayEvents.length - 3} más
+                    </p>
+                  ) : null}
+                </div>
+              </DayCell>
+            );
+          })}
+        </div>
+
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-3 px-3 py-2 text-xs text-text-tertiary md:px-4",
+            "max-md:border-0 md:border-t md:border-border-tertiary"
+          )}
+        >
+          {(["TRAINING", "MATCH", "RECOVERY", "OTHER"] as const).map((type) => (
+            <span className="inline-flex items-center gap-2" key={type}>
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 shrink-0 rounded-[2px]",
+                  TYPE_LEGEND_SWATCH[type]
+                )}
+              />
+              {TYPE_LABEL[type]}
+            </span>
+          ))}
+        </div>
       </div>
-
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-3 px-3 py-2 text-xs text-text-tertiary md:px-4",
-          "max-md:border-0 md:border-t md:border-border-tertiary"
-        )}
-      >
-        {(["TRAINING", "MATCH", "RECOVERY", "OTHER"] as const).map((type) => (
-          <span className="inline-flex items-center gap-2" key={type}>
-            <span
-              aria-hidden
-              className={cn(
-                "size-2 shrink-0 rounded-[2px]",
-                TYPE_LEGEND_SWATCH[type]
-              )}
-            />
-            {TYPE_LABEL[type]}
-          </span>
-        ))}
-      </div>
-    </div>
     </DndContext>
   );
 }

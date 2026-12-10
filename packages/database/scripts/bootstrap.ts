@@ -88,7 +88,8 @@ async function main(): Promise<void> {
   const generatedPassword = !process.env.BOOTSTRAP_ADMIN_PASSWORD;
   const adminPassword =
     process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim() || createPassword();
-  const adminName = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "LoadZone Admin";
+  const adminName =
+    process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "LoadZone Admin";
   const clubName = process.env.BOOTSTRAP_CLUB_NAME?.trim() || "Club Demo";
   const teamName = process.env.BOOTSTRAP_TEAM_NAME?.trim() || "Primer Equipo";
   const teamCategory = process.env.BOOTSTRAP_TEAM_CATEGORY?.trim() || "Senior";
@@ -147,10 +148,9 @@ async function main(): Promise<void> {
 
   const membership = await database.membership.upsert({
     where: {
-      userId_clubId_role: {
+      userId_clubId: {
         userId: user.id,
         clubId: club.id,
-        role: "COORDINATOR",
       },
     },
     create: {
@@ -282,13 +282,11 @@ async function main(): Promise<void> {
     },
   });
 
-  let samplePlayer:
-    | {
-        id: string;
-        name: string;
-        token: string;
-      }
-    | null = null;
+  let samplePlayer: {
+    id: string;
+    name: string;
+    token: string;
+  } | null = null;
 
   if (createSamplePlayer) {
     const existingPlayer = await database.player.findFirst({
@@ -340,7 +338,9 @@ async function main(): Promise<void> {
   console.log("");
   console.log("Siguiente paso recomendado:");
   console.log("1. Inicia la app staff y entra con el admin creado.");
-  console.log("2. Abre onboarding/settings solo si quieres cambiar club o equipo.");
+  console.log(
+    "2. Abre onboarding/settings solo si quieres cambiar club o equipo."
+  );
   console.log("3. Usa el token del jugador demo para probar el check-in.");
 }
 

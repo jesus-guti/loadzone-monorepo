@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import type { StaffContext } from "@/lib/auth-context";
 
 type AppShellContextValue = Pick<
@@ -27,7 +27,9 @@ export function AppShellProvider({
   value,
 }: AppShellProviderProperties) {
   return (
-    <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>
+    <AppShellContext.Provider value={value}>
+      {children}
+    </AppShellContext.Provider>
   );
 }
 

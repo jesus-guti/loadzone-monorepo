@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
+import { useActionState } from "react";
 import { createTeam } from "../actions/create-team";
 
 export function CreateTeamForm() {
@@ -16,13 +16,13 @@ export function CreateTeamForm() {
       <div className="space-y-2">
         <Label htmlFor="clubName">Nombre del club</Label>
         <Input
+          autoFocus
           id="clubName"
+          maxLength={100}
+          minLength={2}
           name="clubName"
           placeholder="Ej: Club Deportivo Villa Real"
           required
-          minLength={2}
-          maxLength={100}
-          autoFocus
         />
       </div>
 
@@ -30,11 +30,11 @@ export function CreateTeamForm() {
         <Label htmlFor="teamName">Nombre del equipo</Label>
         <Input
           id="teamName"
+          maxLength={100}
+          minLength={2}
           name="teamName"
           placeholder="Ej: Juvenil A"
           required
-          minLength={2}
-          maxLength={100}
         />
       </div>
 
@@ -42,17 +42,15 @@ export function CreateTeamForm() {
         <Label htmlFor="teamCategory">Categoría (opcional)</Label>
         <Input
           id="teamCategory"
+          maxLength={100}
           name="teamCategory"
           placeholder="Ej: Juvenil, Cadete, Senior"
-          maxLength={100}
         />
       </div>
 
-      {state.error && (
-        <p className="text-sm text-destructive">{state.error}</p>
-      )}
+      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
 
-      <Button type="submit" className="w-full" disabled={isPending}>
+      <Button className="w-full" disabled={isPending} type="submit">
         {isPending ? "Creando..." : "Crear club y equipo"}
       </Button>
     </form>

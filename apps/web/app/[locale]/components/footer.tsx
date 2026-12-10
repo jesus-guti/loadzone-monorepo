@@ -28,17 +28,15 @@ export const Footer = () => (
               <div className="flex flex-col gap-2">
                 {navigationItems.map((item) => (
                   <Link
-                    key={item.title}
                     className="flex items-center justify-between text-xl"
                     href={item.href}
+                    key={item.title}
                     rel={
                       item.href.startsWith("http")
                         ? "noopener noreferrer"
                         : undefined
                     }
-                    target={
-                      item.href.startsWith("http") ? "_blank" : undefined
-                    }
+                    target={item.href.startsWith("http") ? "_blank" : undefined}
                   >
                     {item.title}
                   </Link>

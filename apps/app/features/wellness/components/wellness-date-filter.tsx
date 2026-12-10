@@ -86,7 +86,7 @@ export function WellnessDateFilter({
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
         render={
           <Button

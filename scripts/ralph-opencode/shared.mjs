@@ -1,26 +1,33 @@
+import { createOpencode, createOpencodeClient } from "@opencode-ai/sdk";
 import {
+  buildPrompt,
+  formatCursorSdkImportError,
+  getRecentCommits,
+  parseRalphArgs,
+  printUsage,
+  repoRoot,
+} from "../ralph/shared.mjs";
+
+export {
   buildPrompt,
   parseRalphArgs,
   printUsage,
   repoRoot,
   getRecentCommits,
   formatCursorSdkImportError,
-} from "../ralph/shared.mjs";
-
-import { createOpencode, createOpencodeClient } from "@opencode-ai/sdk";
-
-export { buildPrompt, parseRalphArgs, printUsage, repoRoot, getRecentCommits, formatCursorSdkImportError };
+};
 
 const DEFAULT_SERVER_PORT = 4096;
 
 function getRequestedModelRaw() {
-  const raw = process.env.RALPH_OPENCODE_MODEL || process.env.OPENCODE_MODEL || "";
+  const raw =
+    process.env.RALPH_OPENCODE_MODEL || process.env.OPENCODE_MODEL || "";
   return raw.trim();
 }
 
 export async function getModelConfig(client) {
   const raw = getRequestedModelRaw();
-  if (!raw) return undefined;
+  if (!raw) return;
 
   const parts = raw.split("/");
   const requestedProviderID = parts.length === 2 ? parts[0] : undefined;
@@ -32,7 +39,9 @@ export async function getModelConfig(client) {
   if (
     requestedProviderID &&
     providers.some(
-      (provider) => provider.id === requestedProviderID && requestedModelID in provider.models,
+      (provider) =>
+        provider.id === requestedProviderID &&
+        requestedModelID in provider.models
     )
   ) {
     return { providerID: requestedProviderID, modelID: requestedModelID };
@@ -40,14 +49,17 @@ export async function getModelConfig(client) {
 
   const matches = providers
     .filter((provider) => requestedModelID in provider.models)
-    .map((provider) => ({ providerID: provider.id, modelID: requestedModelID }));
+    .map((provider) => ({
+      providerID: provider.id,
+      modelID: requestedModelID,
+    }));
 
   if (matches.length === 1) {
     const [match] = matches;
 
     if (requestedProviderID && requestedProviderID !== match.providerID) {
       process.stderr.write(
-        `[opencode] remapped model ${raw} -> ${match.providerID}/${match.modelID}\n`,
+        `[opencode] remapped model ${raw} -> ${match.providerID}/${match.modelID}\n`
       );
     }
 
@@ -55,24 +67,28 @@ export async function getModelConfig(client) {
   }
 
   if (matches.length > 1) {
-    const opencodeGoMatch = matches.find((match) => match.providerID === "opencode-go");
+    const opencodeGoMatch = matches.find(
+      (match) => match.providerID === "opencode-go"
+    );
 
     if (opencodeGoMatch) {
       process.stderr.write(
-        `[opencode] remapped model ${raw} -> ${opencodeGoMatch.providerID}/${opencodeGoMatch.modelID}\n`,
+        `[opencode] remapped model ${raw} -> ${opencodeGoMatch.providerID}/${opencodeGoMatch.modelID}\n`
       );
       return opencodeGoMatch;
     }
   }
 
   process.stderr.write(
-    `[opencode] model ${raw} not found in server providers; using server default\n`,
+    `[opencode] model ${raw} not found in server providers; using server default\n`
   );
-  return undefined;
+  return;
 }
 
 export function getAgentName() {
-  return process.env.RALPH_OPENCODE_AGENT || process.env.OPENCODE_AGENT || "build";
+  return (
+    process.env.RALPH_OPENCODE_AGENT || process.env.OPENCODE_AGENT || "build"
+  );
 }
 
 export async function getOrStartServer() {
@@ -84,7 +100,9 @@ export async function getOrStartServer() {
       directory: repoRoot,
     });
     await client.session.list();
-    process.stderr.write(`[opencode] connected to existing server at 127.0.0.1:${port}\n`);
+    process.stderr.write(
+      `[opencode] connected to existing server at 127.0.0.1:${port}\n`
+    );
     return { client, close: () => {} };
   } catch {
     process.stderr.write("[opencode] starting server...\n");
@@ -100,7 +118,13 @@ export async function getOrStartServer() {
   return { client, close: () => server.close() };
 }
 
-export async function sendPrompt(client, sessionId, prompt, agentName, modelConfig) {
+export async function sendPrompt(
+  client,
+  sessionId,
+  prompt,
+  agentName,
+  modelConfig
+) {
   const result = await client.session.prompt({
     throwOnError: true,
     path: { id: sessionId },

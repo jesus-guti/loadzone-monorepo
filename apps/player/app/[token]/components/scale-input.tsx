@@ -35,7 +35,10 @@ export function ScaleInput({
   anchorLabels,
   valueLabels,
 }: ScaleInputProperties) {
-  const options = Array.from({ length: max - min + 1 }, (_, index) => min + index);
+  const options = Array.from(
+    { length: max - min + 1 },
+    (_, index) => min + index
+  );
 
   function handleSelect(next: number) {
     onChange(next);
@@ -44,14 +47,12 @@ export function ScaleInput({
 
   return (
     <div className="space-y-3">
-      <input type="hidden" name={name} value={value ?? ""} />
+      <input name={name} type="hidden" value={value ?? ""} />
 
       <div
         className={cn(
           "grid gap-2",
-          options.length <= 5
-            ? "grid-cols-5"
-            : "grid-cols-6 sm:grid-cols-11"
+          options.length <= 5 ? "grid-cols-5" : "grid-cols-6 sm:grid-cols-11"
         )}
       >
         {options.map((option) => {
@@ -59,9 +60,6 @@ export function ScaleInput({
           const color = getColor(option, max);
           return (
             <button
-              key={option}
-              type="button"
-              onClick={() => handleSelect(option)}
               aria-pressed={isSelected}
               className={cn(
                 "relative flex aspect-square min-h-12 flex-col items-center justify-center rounded-2xl text-lg font-bold transition-all active:scale-95",
@@ -70,6 +68,9 @@ export function ScaleInput({
                   ? "scale-[1.04] ring-2 ring-text-primary/10"
                   : "opacity-30 hover:opacity-70"
               )}
+              key={option}
+              onClick={() => handleSelect(option)}
+              type="button"
             >
               {renderLabel ? renderLabel(option) : option}
             </button>

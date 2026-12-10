@@ -1,6 +1,6 @@
+import { toCivilDateString } from "@repo/database/recoverable-streak";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { Header } from "@/components/layouts/header";
 import { TeamInjuriesList } from "@/features/injuries/components/team-injuries-list";
 import { getTeamInjuriesList } from "@/features/injuries/queries/get-team-injuries-list";

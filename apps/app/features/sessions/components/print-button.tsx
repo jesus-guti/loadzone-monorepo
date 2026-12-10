@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/button";
 import { PrinterIcon } from "@phosphor-icons/react/ssr";
+import { Button } from "@repo/design-system/components/button";
 
 export function PrintButton() {
   return (

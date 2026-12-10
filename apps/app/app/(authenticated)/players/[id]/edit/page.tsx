@@ -3,9 +3,9 @@ import { playerHasActiveInjury } from "@repo/database/injury-status";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCurrentStaffContext } from "@/lib/auth-context";
 import { Header } from "@/components/layouts/header";
 import { EditPlayerForm } from "@/features/players";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Editar jugador | LoadZone",
@@ -58,9 +58,13 @@ const EditPlayerPage = async ({ params }: EditPlayerPageProperties) => {
 
   return (
     <>
-      <Header page={`Editar: ${player.name}`} pages={["LoadZone", "Jugadores"]} />
+      <Header
+        page={`Editar: ${player.name}`}
+        pages={["LoadZone", "Jugadores"]}
+      />
       <div className="mx-auto max-w-md p-4 pt-0">
         <EditPlayerForm
+          hasActiveInjury={hasActiveInjury}
           player={{
             id: player.id,
             name: player.name,
@@ -70,7 +74,6 @@ const EditPlayerPage = async ({ params }: EditPlayerPageProperties) => {
             shirtNumber: player.shirtNumber,
             reminderConsentState: player.reminderConsentState,
           }}
-          hasActiveInjury={hasActiveInjury}
         />
       </div>
     </>

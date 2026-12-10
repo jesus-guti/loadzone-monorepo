@@ -120,7 +120,11 @@ const PLAYER_PATTERNS: readonly { name: string; pattern: readonly number[] }[] =
     { name: "Hugo", pattern: [1.15, 1.1, 0, 1.3, 1, 0.6, 1.35] },
   ];
 
-function personalLoad(targetLoad: number, factor: number, meanFactor: number): number {
+function personalLoad(
+  targetLoad: number,
+  factor: number,
+  meanFactor: number
+): number {
   if (targetLoad === 0 || factor === 0 || meanFactor === 0) {
     return 0;
   }
@@ -135,7 +139,8 @@ export const PLAYERS: readonly PlayerRow[] = PLAYER_PATTERNS.map((player) => ({
       (candidate) => candidate.pattern[weekday] ?? 0
     ).filter((factor) => factor > 0);
     const meanFactor =
-      factors.reduce((sum, factor) => sum + factor, 0) / Math.max(factors.length, 1);
+      factors.reduce((sum, factor) => sum + factor, 0) /
+      Math.max(factors.length, 1);
     return personalLoad(
       day.targetLoad,
       player.pattern[weekday] ?? 0,
@@ -194,9 +199,11 @@ function withTeamMetrics(seeds: readonly DaySeed[]): DayColumn[] {
 const SEASON_DAYS = withTeamMetrics(DAY_SEEDS);
 
 /** Microcycle 1 = first Monday–Sunday of preseason. One week has no match. */
-export const MICROCYCLES: readonly Microcycle[] = WEEK_SEEDS.map((week, weekIndex) => ({
-  index: week.index,
-  days: SEASON_DAYS.slice(weekIndex * 7, weekIndex * 7 + 7),
-}));
+export const MICROCYCLES: readonly Microcycle[] = WEEK_SEEDS.map(
+  (week, weekIndex) => ({
+    index: week.index,
+    days: SEASON_DAYS.slice(weekIndex * 7, weekIndex * 7 + 7),
+  })
+);
 
 export const ALL_DAYS: readonly DayColumn[] = SEASON_DAYS;

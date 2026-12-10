@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { StaffInviteAcceptForm } from "@/features/settings/components/staff-invite-accept-form";
 import { loadStaffInvitationPreview } from "@/features/settings/actions/staff-invite-actions";
+import { StaffInviteAcceptForm } from "@/features/settings/components/staff-invite-accept-form";
 
 type InvitePageProperties = {
   readonly params: Promise<{ token: string }>;
@@ -10,7 +10,9 @@ export const metadata: Metadata = {
   title: "Invitación | LoadZone",
 };
 
-export default async function StaffInvitePage({ params }: InvitePageProperties) {
+export default async function StaffInvitePage({
+  params,
+}: InvitePageProperties) {
   const { token } = await params;
   const preview = await loadStaffInvitationPreview(token);
 

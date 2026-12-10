@@ -1,7 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { AnimatePresence, motion } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
 
 export type QuestionState = "upcoming" | "active" | "completed";
@@ -40,18 +40,21 @@ export function QuestionCard({
   if (state === "completed") {
     return (
       <motion.button
-        type="button"
-        layout={false}
-        style={style}
-        onClick={onEdit}
+        animate={{ opacity: 1 }}
         aria-label={`Editar ${label}`}
         className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-bg-secondary/60 px-4 py-3 text-left transition-colors hover:bg-bg-secondary"
         initial={false}
-        animate={{ opacity: 1 }}
+        layout={false}
+        onClick={onEdit}
+        style={style}
         transition={{ duration: 0.2, ease: easeOut }}
+        type="button"
       >
         <span className="flex min-w-0 items-center gap-3">
-          <CheckCircleIcon className="size-5 shrink-0 text-brand" weight="fill" />
+          <CheckCircleIcon
+            className="size-5 shrink-0 text-brand"
+            weight="fill"
+          />
           <span className="truncate text-sm font-medium text-text-secondary">
             {label}
           </span>
@@ -65,12 +68,12 @@ export function QuestionCard({
 
   return (
     <motion.section
-      layout={false}
-      style={style}
+      animate={{ opacity: 1 }}
       aria-current="step"
       className="space-y-6 rounded-3xl bg-bg-secondary p-6"
       initial={false}
-      animate={{ opacity: 1 }}
+      layout={false}
+      style={style}
       transition={{ duration: 0.2, ease: easeOut }}
     >
       <header className="space-y-3 text-center">
@@ -86,10 +89,10 @@ export function QuestionCard({
       </header>
       <AnimatePresence initial={false} mode="wait">
         <motion.div
-          key="active-content"
-          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
+          initial={{ opacity: 0, y: 10 }}
+          key="active-content"
           transition={{ duration: 0.22, ease: easeOut }}
         >
           {children}

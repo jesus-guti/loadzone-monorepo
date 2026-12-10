@@ -5,13 +5,13 @@ export const PRIMEROS_PASOS_LAST_COUNT_KEY_PREFIX =
 
 export function primerosPasosLastCompletedCountKey(
   userId: string,
-  clubId: string,
+  clubId: string
 ): string {
   return `${PRIMEROS_PASOS_LAST_COUNT_KEY_PREFIX}:${userId}:${clubId}`;
 }
 
 export function parsePrimerosPasosLastCompletedCount(
-  raw: string | null,
+  raw: string | null
 ): number | null {
   if (raw === null || raw === "") {
     return null;
@@ -47,25 +47,25 @@ export function shouldAutoHidePrimerosPasos(input: {
 
 export function readPrimerosPasosLastCompletedCount(
   userId: string,
-  clubId: string,
+  clubId: string
 ): number | null {
   if (typeof window === "undefined") {
     return null;
   }
   return parsePrimerosPasosLastCompletedCount(
     window.localStorage.getItem(
-      primerosPasosLastCompletedCountKey(userId, clubId),
-    ),
+      primerosPasosLastCompletedCountKey(userId, clubId)
+    )
   );
 }
 
 export function writePrimerosPasosLastCompletedCount(
   userId: string,
   clubId: string,
-  completedCount: number,
+  completedCount: number
 ): void {
   window.localStorage.setItem(
     primerosPasosLastCompletedCountKey(userId, clubId),
-    String(completedCount),
+    String(completedCount)
   );
 }

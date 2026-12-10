@@ -9,6 +9,16 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    env: {
+      NEXT_PUBLIC_APP_URL:
+        process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3000",
+      NEXT_PUBLIC_WEB_URL:
+        process.env.NEXT_PUBLIC_WEB_URL ?? "http://127.0.0.1:3001",
+      DATABASE_URL:
+        process.env.DATABASE_URL ??
+        "postgresql://user:pass@127.0.0.1:5432/loadzone_vitest",
+      AUTH_SECRET: process.env.AUTH_SECRET ?? "test-auth-secret",
+    },
   },
   resolve: {
     alias: {

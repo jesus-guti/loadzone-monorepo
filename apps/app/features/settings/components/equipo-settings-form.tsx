@@ -52,16 +52,16 @@ export function EquipoSettingsForm({
         <SettingsRow htmlFor="settings-category" label="Categoría">
           <Input
             id="settings-category"
-            value={category}
+            onBlur={() => {
+              flushDebounced("category", () => updateTeamCategory(category));
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setCategory(next);
               saveDebounced("category", () => updateTeamCategory(next));
             }}
-            onBlur={() => {
-              flushDebounced("category", () => updateTeamCategory(category));
-            }}
             placeholder="Ej: Juvenil, Senior, Cadete"
+            value={category}
           />
         </SettingsRow>
       </SettingsSection>
@@ -104,17 +104,17 @@ export function EquipoSettingsForm({
         <SettingsRow htmlFor="settings-timezone" label="Zona horaria">
           <Input
             id="settings-timezone"
-            value={timezone}
+            onBlur={() => {
+              flushDebounced("timezone", () => updateTeamTimezone(timezone));
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setTimezone(next);
               saveDebounced("timezone", () => updateTeamTimezone(next));
             }}
-            onBlur={() => {
-              flushDebounced("timezone", () => updateTeamTimezone(timezone));
-            }}
             placeholder="Europe/Madrid"
             required
+            value={timezone}
           />
         </SettingsRow>
       </SettingsSection>

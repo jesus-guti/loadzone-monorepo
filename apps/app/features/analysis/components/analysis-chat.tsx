@@ -1,14 +1,14 @@
 "use client";
 
 import { CpuIcon, PaperPlaneRightIcon } from "@phosphor-icons/react/ssr";
-import { useChat } from "@repo/ai/lib/react";
-import { DefaultChatTransport } from "ai";
-import type { UIMessage } from "ai";
-import { Thread } from "@repo/ai/components/thread";
 import { Message } from "@repo/ai/components/message";
+import { Thread } from "@repo/ai/components/thread";
+import { useChat } from "@repo/ai/lib/react";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
-import { useRef, useEffect, useState } from "react";
+import type { UIMessage } from "ai";
+import { DefaultChatTransport } from "ai";
+import { useEffect, useRef, useState } from "react";
 
 const SUGGESTIONS = [
   "¿Cómo está el equipo hoy?",
@@ -42,7 +42,7 @@ export function AnalysisChat() {
 
   return (
     <div className="flex flex-1 flex-col  border border-border-secondary bg-bg-primary">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto" ref={scrollRef}>
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-6 p-8">
             <div className="flex flex-col items-center gap-2 text-center">
@@ -58,11 +58,11 @@ export function AnalysisChat() {
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((suggestion) => (
                 <Button
-                  key={suggestion}
-                  variant="outline"
-                  size="sm"
                   className="text-xs"
+                  key={suggestion}
                   onClick={() => sendMessage({ text: suggestion })}
+                  size="sm"
+                  variant="outline"
                 >
                   {suggestion}
                 </Button>
@@ -72,25 +72,25 @@ export function AnalysisChat() {
         ) : (
           <Thread>
             {messages.map((message: UIMessage) => (
-              <Message key={message.id} data={message} />
+              <Message data={message} key={message.id} />
             ))}
           </Thread>
         )}
       </div>
 
       <div className="border-t border-border-secondary p-4">
-        <form onSubmit={handleSubmit} className="flex gap-2">
+        <form className="flex gap-2" onSubmit={handleSubmit}>
           <Input
-            value={input}
+            className="flex-1"
+            disabled={isLoading}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ej: ¿Quién necesita seguimiento hoy?"
-            disabled={isLoading}
-            className="flex-1"
+            value={input}
           />
           <Button
-            type="submit"
-            size="icon"
             disabled={isLoading || !input.trim()}
+            size="icon"
+            type="submit"
           >
             <PaperPlaneRightIcon className="h-4 w-4" />
           </Button>

@@ -24,7 +24,8 @@ export const REMINDER_CONSENT_BAND_KEYS = [
   "independentYouth",
   "independentMajority",
 ] as const;
-export type ReminderConsentBandKey = (typeof REMINDER_CONSENT_BAND_KEYS)[number];
+export type ReminderConsentBandKey =
+  (typeof REMINDER_CONSENT_BAND_KEYS)[number];
 
 export const PLAYER_REMINDER_MODES = [
   "GUARDIAN_CONSENTS",
@@ -131,10 +132,7 @@ export function reminderConsentBandKeyFor(
     return "independentMajority";
   }
   // INDEPENDENT
-  if (
-    ageYearsComplete !== null &&
-    ageYearsComplete < policy.adultMajorityAge
-  ) {
+  if (ageYearsComplete !== null && ageYearsComplete < policy.adultMajorityAge) {
     return "independentYouth";
   }
   return "independentMajority";

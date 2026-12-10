@@ -88,11 +88,13 @@ export function ReminderConsentPolicyFields({
         const band = policy[row.key];
         return (
           <div
-            key={row.key}
             className="border-t border-border-secondary py-4 first:border-t-0 first:pt-0"
+            key={row.key}
           >
             <p className="text-sm font-medium text-text-primary">{row.title}</p>
-            <p className="mt-0.5 text-xs text-text-secondary">{row.description}</p>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              {row.description}
+            </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor={row.modeField}>Recordatorios al jugador</Label>
@@ -114,15 +116,15 @@ export function ReminderConsentPolicyFields({
                 </Select>
               </div>
               <label
-                htmlFor={row.receiveField}
                 className="flex cursor-pointer items-start gap-3 pt-6"
+                htmlFor={row.receiveField}
               >
                 <input
+                  className="mt-1 size-4 rounded border-border-secondary accent-brand"
+                  defaultChecked={band.guardianReceiveEnabled}
                   id={row.receiveField}
                   name={row.receiveField}
                   type="checkbox"
-                  defaultChecked={band.guardianReceiveEnabled}
-                  className="mt-1 size-4 rounded border-border-secondary accent-brand"
                 />
                 <span className="space-y-0.5">
                   <span className="block text-sm font-medium text-text-primary">

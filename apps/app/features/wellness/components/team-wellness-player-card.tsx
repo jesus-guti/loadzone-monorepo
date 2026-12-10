@@ -1,26 +1,25 @@
 import {
   CheckCircleIcon,
-  WarningIcon,
   ShieldWarningIcon,
+  WarningIcon,
 } from "@phosphor-icons/react/ssr";
-import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
-import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@repo/design-system/components/avatar";
 import { Badge } from "@repo/design-system/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@repo/design-system/components/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@repo/design-system/components/card";
+import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
+import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import Link from "next/link";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
-import {
-  EnergyScale,
-  RecoveryScale,
-  RpeScale,
-  SorenessScale,
-} from "./wellness-scales";
 import {
   getDailyPlayerState,
   getInitials,
@@ -28,6 +27,12 @@ import {
   getLatestEntry,
   getWellnessAlerts,
 } from "./team-wellness-workspace.utils";
+import {
+  EnergyScale,
+  RecoveryScale,
+  RpeScale,
+  SorenessScale,
+} from "./wellness-scales";
 
 type TeamWellnessPlayerCardProperties = {
   readonly player: TeamWellnessPlayer;
@@ -93,8 +98,8 @@ export function TeamWellnessPlayerCard({
             {player.currentStreak > 0 ? (
               <span className="flex items-center gap-1 text-xs font-medium text-text-secondary">
                 <StreakFireIcon
-                  className="size-3"
                   backColor={STREAK_FIRE_TONE.back}
+                  className="size-3"
                   frontColor={STREAK_FIRE_TONE.front}
                 />
                 {player.currentStreak}
@@ -115,12 +120,12 @@ export function TeamWellnessPlayerCard({
               ) : null}
               {wellnessAlerts.map((alert) => (
                 <Badge
-                  key={alert.metric}
                   className={
                     alert.careRelevant
                       ? "rounded-md"
                       : "rounded-md border-border-secondary text-text-secondary"
                   }
+                  key={alert.metric}
                   variant={alert.careRelevant ? "destructive" : "outline"}
                 >
                   {alert.label}

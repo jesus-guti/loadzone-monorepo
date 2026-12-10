@@ -158,29 +158,29 @@ export function TeamWellnessOverview({
           hasPending ? "bg-bg-secondary/80 px-3 py-2.5" : null
         )}
       >
-          {hasPending ? (
-            <>
-              <p
-                className={cn(
-                  "flex items-center gap-1.5 font-medium text-xs",
-                  wellnessLabelClass(pendingTone)
-                )}
-              >
-                <WarningIcon className="size-3.5 shrink-0" weight="fill" />
-                Sin responder
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {pendingPlayers.map((player) => (
-                  <PendingPlayerBubble key={player.id} player={player} />
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="flex items-center gap-1.5 font-medium text-sm text-text-primary">
-              <CheckCircleIcon className="size-3.5 shrink-0" weight="fill" />
-              Todo el equipo ha respondido
+        {hasPending ? (
+          <>
+            <p
+              className={cn(
+                "flex items-center gap-1.5 font-medium text-xs",
+                wellnessLabelClass(pendingTone)
+              )}
+            >
+              <WarningIcon className="size-3.5 shrink-0" weight="fill" />
+              Sin responder
             </p>
-          )}
+            <div className="flex flex-wrap gap-1.5">
+              {pendingPlayers.map((player) => (
+                <PendingPlayerBubble key={player.id} player={player} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="flex items-center gap-1.5 font-medium text-sm text-text-primary">
+            <CheckCircleIcon className="size-3.5 shrink-0" weight="fill" />
+            Todo el equipo ha respondido
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">

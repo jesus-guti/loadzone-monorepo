@@ -1,11 +1,11 @@
 import type { PlayerStatus } from "@repo/database";
+import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import {
   evaluateImmediateWellnessFlags,
   type ImmediateWellnessFlag,
   type WellnessLimits,
   type WellnessMetric,
 } from "@/lib/wellness-limits";
-import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 
 const WELLNESS_ALERT_LABELS: Record<WellnessMetric, string> = {
   recovery: "Recuperación",
@@ -256,7 +256,7 @@ function compareMetricSeverity(
 ): number {
   const leftPresent = typeof left === "number" && Number.isFinite(left);
   const rightPresent = typeof right === "number" && Number.isFinite(right);
-  if (!leftPresent && !rightPresent) {
+  if (!(leftPresent || rightPresent)) {
     return 0;
   }
   if (!leftPresent) {

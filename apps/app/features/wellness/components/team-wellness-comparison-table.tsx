@@ -21,9 +21,9 @@ import {
   EmptyScale,
   EnergyScale,
   RecoveryScale,
+  rpeTrafficTone,
   SleepQualityScale,
   SorenessScale,
-  rpeTrafficTone,
 } from "./wellness-scales";
 
 function formatSleepHours(value: number): string {

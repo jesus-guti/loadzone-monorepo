@@ -25,6 +25,9 @@
     "@repo/database#typecheck": {
       "dependsOn": ["build", "^build"]
     },
+    "@repo/storage#typecheck": {
+      "dependsOn": ["^build", "@repo/database#build"]
+    },
     "test": {
       "dependsOn": ["^test", "^build"]
     },

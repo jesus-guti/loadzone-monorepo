@@ -17,7 +17,7 @@ vi.mock("../keys", () => ({
 }));
 
 vi.mock("../image-validation", () => ({
-  validateImageFile: vi.fn(async () => undefined),
+  validateImageFile: vi.fn(async () => {}),
 }));
 
 describe("uploadImage blob access", () => {
@@ -35,9 +35,13 @@ describe("uploadImage blob access", () => {
 
     const { uploadImage } = await import("../index");
 
-    const file = new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], "logo.png", {
-      type: "image/png",
-    });
+    const file = new File(
+      [Uint8Array.from([0x89, 0x50, 0x4e, 0x47])],
+      "logo.png",
+      {
+        type: "image/png",
+      }
+    );
 
     const result = await uploadImage({
       file,

@@ -30,7 +30,7 @@ export function CopyTokenButton({ token }: CopyTokenButtonProperties) {
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={handleCopy}>
+    <Button onClick={handleCopy} size="sm" variant="ghost">
       {copied ? (
         <CheckIcon className="size-4 text-brand" />
       ) : (

@@ -191,7 +191,9 @@ const PlayerDetailPage = async ({
         sharedMinutes: entry.teamSession?.sharedMinutes ?? null,
         checkInDuration: entry.duration,
       });
-      return entry.rpe !== null && minutes !== null ? entry.rpe * minutes : null;
+      return entry.rpe !== null && minutes !== null
+        ? entry.rpe * minutes
+        : null;
     })(),
   }));
 

@@ -3,13 +3,13 @@
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
 import {
+  type AcBand,
   ALL_DAYS,
+  acBand,
+  type DayColumn,
   MICROCYCLES,
   PLAYERS,
   SHARED_DAY_MINUTES,
-  acBand,
-  type AcBand,
-  type DayColumn,
 } from "./data";
 
 const BAND_CLASS: Record<AcBand, string> = {
@@ -56,7 +56,9 @@ function DayHead({ day }: { readonly day: DayColumn }) {
       </span>
       <span className="text-text-primary">{day.dateLabel}</span>
       {day.matchDay ? (
-        <span className="text-[11px] font-medium text-brand">{day.matchDay}</span>
+        <span className="text-[11px] font-medium text-brand">
+          {day.matchDay}
+        </span>
       ) : null}
     </div>
   );
@@ -124,11 +126,11 @@ function SummaryRows({ days }: { readonly days: readonly DayColumn[] }) {
           </th>
           {days.map((day) => (
             <td
-              key={day.key}
               className={cn(
                 COL,
                 "border-t border-border-secondary py-2 text-text-primary"
               )}
+              key={day.key}
             >
               {row.cell(day)}
             </td>
@@ -154,7 +156,10 @@ function DayHistogram({ days }: { readonly days: readonly DayColumn[] }) {
           Carga media
         </div>
         {days.map((day) => (
-          <div key={day.key} className={cn(COL, "flex flex-col items-start gap-1 py-3")}>
+          <div
+            className={cn(COL, "flex flex-col items-start gap-1 py-3")}
+            key={day.key}
+          >
             <span className="text-xs tabular-nums text-text-secondary">
               {day.teamLoad}
             </span>
@@ -194,9 +199,9 @@ export function CargaPrototypeScreen() {
               </th>
               {MICROCYCLES.map((microcycle) => (
                 <th
-                  key={microcycle.index}
                   className={cn(STICKY_HEAD, "px-3 py-2 text-left")}
                   colSpan={7}
+                  key={microcycle.index}
                 >
                   <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
                     Microciclo {microcycle.index}
@@ -208,12 +213,12 @@ export function CargaPrototypeScreen() {
               <th className={cn(STICKY_NAME, STICKY_HEAD, "z-30 px-6 py-2")} />
               {ALL_DAYS.map((day) => (
                 <th
-                  key={day.key}
                   className={cn(
                     STICKY_HEAD,
                     COL,
                     "border-b border-border-secondary py-2 text-left font-normal"
                   )}
+                  key={day.key}
                 >
                   <DayHead day={day} />
                 </th>
@@ -233,11 +238,11 @@ export function CargaPrototypeScreen() {
                 </th>
                 {player.loads.map((load, index) => (
                   <td
-                    key={ALL_DAYS[index]?.key ?? index}
                     className={cn(
                       COL,
                       "border-t border-border-secondary py-2 text-text-primary tabular-nums"
                     )}
+                    key={ALL_DAYS[index]?.key ?? index}
                   >
                     {load === 0 ? (
                       <span className="text-text-tertiary">0</span>

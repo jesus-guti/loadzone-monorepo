@@ -38,7 +38,11 @@ export function formatCivilDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function civilDate(year: number, monthIndex: number, day: number): string {
+export function civilDate(
+  year: number,
+  monthIndex: number,
+  day: number
+): string {
   return formatCivilDate(new Date(year, monthIndex, day));
 }
 
@@ -68,7 +72,10 @@ export function startYearOptions(now: Date = new Date()): readonly number[] {
   return [current - 1, current, current + 1, current + 2, current + 3];
 }
 
-export function addWeeksToCivilDate(value: string, weeks: number): string | undefined {
+export function addWeeksToCivilDate(
+  value: string,
+  weeks: number
+): string | undefined {
   const date = parseCivilDate(value);
   if (!date) {
     return;
@@ -93,10 +100,12 @@ export function officialStartDate(preSeasonEnd: string): string | undefined {
 export function roundedWeeks(start: string, end: string): number | undefined {
   const startDate = parseCivilDate(start);
   const endDate = parseCivilDate(end);
-  if (!startDate || !endDate) {
+  if (!(startDate && endDate)) {
     return;
   }
-  const days = Math.round((endDate.getTime() - startDate.getTime()) / MS_PER_DAY);
+  const days = Math.round(
+    (endDate.getTime() - startDate.getTime()) / MS_PER_DAY
+  );
   if (days < 0) {
     return;
   }
@@ -113,14 +122,14 @@ export function seasonRangeError(input: {
   const end = parseCivilDate(input.endDate);
   const officialStart = officialStartDate(input.preSeasonEnd);
 
-  if (!start || !preEnd || !end || !officialStart) {
+  if (!(start && preEnd && end && officialStart)) {
     return "Fechas no válidas.";
   }
   if (!(start < preEnd)) {
     return "La pretemporada debe terminar después de su inicio.";
   }
   const officialStartDateParsed = parseCivilDate(officialStart);
-  if (!officialStartDateParsed || !(officialStartDateParsed <= end)) {
+  if (!(officialStartDateParsed && officialStartDateParsed <= end)) {
     return "La temporada oficial debe empezar el día posterior al fin de pretemporada y terminar después.";
   }
   return null;
@@ -134,11 +143,13 @@ export function canShiftPreseasonEnd(
   if (!nextEnd) {
     return false;
   }
-  return seasonRangeError({
-    startDate: cycle.startDate,
-    preSeasonEnd: nextEnd,
-    endDate: cycle.endDate,
-  }) === null;
+  return (
+    seasonRangeError({
+      startDate: cycle.startDate,
+      preSeasonEnd: nextEnd,
+      endDate: cycle.endDate,
+    }) === null
+  );
 }
 
 export function canShiftOfficialEnd(
@@ -149,11 +160,13 @@ export function canShiftOfficialEnd(
   if (!nextEnd) {
     return false;
   }
-  return seasonRangeError({
-    startDate: cycle.startDate,
-    preSeasonEnd: cycle.preSeasonEnd,
-    endDate: nextEnd,
-  }) === null;
+  return (
+    seasonRangeError({
+      startDate: cycle.startDate,
+      preSeasonEnd: cycle.preSeasonEnd,
+      endDate: nextEnd,
+    }) === null
+  );
 }
 
 export function cycleMonthSpan(cycle: SeasonCycleDates): {
@@ -163,7 +176,7 @@ export function cycleMonthSpan(cycle: SeasonCycleDates): {
   const start = parseCivilDate(cycle.startDate);
   const preEnd = parseCivilDate(cycle.preSeasonEnd);
   const end = parseCivilDate(cycle.endDate);
-  if (!start || !preEnd || !end || end <= start) {
+  if (!(start && preEnd && end) || end <= start) {
     return { totalMonths: 0, preseasonRatio: 0 };
   }
   const total = end.getTime() - start.getTime();

@@ -1,18 +1,18 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CaretLeftIcon } from "@phosphor-icons/react/CaretLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { cn } from "@repo/design-system/lib/utils";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect } from "react";
 import {
+  type AgeBand,
   BAND_KEYS,
   BAND_META,
   LAB_CROMO_STREAKS,
+  type PrototypeVariant,
   VARIANT_KEYS,
   VARIANT_META,
-  type AgeBand,
-  type PrototypeVariant,
 } from "./constants";
 
 type PrototypeSwitcherProperties = {
@@ -35,11 +35,7 @@ export function PrototypeSwitcher({
   const searchParams = useSearchParams();
 
   const replaceParams = useCallback(
-    (next: {
-      variant?: PrototypeVariant;
-      band?: AgeBand;
-      streak?: number;
-    }) => {
+    (next: { variant?: PrototypeVariant; band?: AgeBand; streak?: number }) => {
       const params = new URLSearchParams(searchParams.toString());
       if (next.variant) params.set("variant", next.variant);
       if (next.band) params.set("band", next.band);
@@ -53,7 +49,9 @@ export function PrototypeSwitcher({
     (direction: -1 | 1) => {
       const index = VARIANT_KEYS.indexOf(variant);
       const next =
-        VARIANT_KEYS[(index + direction + VARIANT_KEYS.length) % VARIANT_KEYS.length];
+        VARIANT_KEYS[
+          (index + direction + VARIANT_KEYS.length) % VARIANT_KEYS.length
+        ];
       if (next) replaceParams({ variant: next });
     },
     [replaceParams, variant]
@@ -92,43 +90,43 @@ export function PrototypeSwitcher({
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
         {BAND_KEYS.map((key) => (
           <button
-            key={key}
-            type="button"
-            onClick={() => replaceParams({ band: key })}
             className={cn(
               "min-h-10 rounded-full px-3 text-xs font-semibold transition",
               band === key
                 ? "bg-text-primary text-bg-primary"
                 : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
             )}
+            key={key}
+            onClick={() => replaceParams({ band: key })}
+            type="button"
           >
             {BAND_META[key].label}
           </button>
         ))}
         <button
-          type="button"
-          onClick={onToggleMiss}
           className={cn(
             "min-h-10 rounded-full px-3 text-xs font-semibold transition",
             simulateMiss
               ? "bg-premium text-premium-foreground"
               : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
           )}
+          onClick={onToggleMiss}
+          type="button"
         >
           {simulateMiss ? "Día perdido ON" : "Simular día perdido"}
         </button>
         {variant === "C"
           ? LAB_CROMO_STREAKS.map((days) => (
               <button
-                key={days}
-                type="button"
-                onClick={() => replaceParams({ streak: days })}
                 className={cn(
                   "min-h-10 rounded-full px-3 text-xs font-semibold transition",
                   streakCount === days && !simulateMiss
                     ? "bg-brand text-brand-foreground"
                     : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
                 )}
+                key={days}
+                onClick={() => replaceParams({ streak: days })}
+                type="button"
               >
                 {days}d
               </button>
@@ -138,26 +136,28 @@ export function PrototypeSwitcher({
 
       <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-text-primary px-2 py-1.5 text-bg-primary shadow-floating">
         <button
-          type="button"
           aria-label="Variante anterior"
-          onClick={() => cycleVariant(-1)}
           className="flex size-11 items-center justify-center rounded-full hover:bg-bg-primary/15"
+          onClick={() => cycleVariant(-1)}
+          type="button"
         >
-          <CaretLeftIcon weight="bold" className="size-5" />
+          <CaretLeftIcon className="size-5" weight="bold" />
         </button>
         <div className="min-w-[10.5rem] text-center">
           <p className="text-sm font-bold tracking-wide">
             {variant} — {VARIANT_META[variant].name}
           </p>
-          <p className="text-[10px] opacity-70">{VARIANT_META[variant].thesis}</p>
+          <p className="text-[10px] opacity-70">
+            {VARIANT_META[variant].thesis}
+          </p>
         </div>
         <button
-          type="button"
           aria-label="Variante siguiente"
-          onClick={() => cycleVariant(1)}
           className="flex size-11 items-center justify-center rounded-full hover:bg-bg-primary/15"
+          onClick={() => cycleVariant(1)}
+          type="button"
         >
-          <CaretRightIcon weight="bold" className="size-5" />
+          <CaretRightIcon className="size-5" weight="bold" />
         </button>
       </div>
     </div>

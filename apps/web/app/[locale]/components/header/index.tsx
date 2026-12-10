@@ -1,7 +1,8 @@
 "use client";
 
-import { ModeToggle } from "@repo/design-system/components/mode-toggle";
+import { ArrowRightIcon, ListIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
+import { ModeToggle } from "@repo/design-system/components/mode-toggle";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -11,8 +12,6 @@ import {
   NavigationMenuTrigger,
 } from "@repo/design-system/components/navigation-menu";
 import type { Dictionary } from "@repo/internationalization";
-import { CommandIcon, ListIcon, ArrowRightIcon, XIcon } from "@phosphor-icons/react/ssr";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { env } from "@/env";
@@ -67,8 +66,8 @@ export const Header = ({ dictionary }: HeaderProps) => {
                     <NavigationMenuLink
                       render={
                         <Button
-                          variant="ghost"
                           render={<Link href={item.href}>{item.title}</Link>}
+                          variant="ghost"
                         />
                       }
                     />
@@ -88,12 +87,12 @@ export const Header = ({ dictionary }: HeaderProps) => {
                             </div>
                             <Button
                               className="mt-10"
-                              size="sm"
                               render={
                                 <Link href="/contact">
                                   {dictionary.web.global.primaryCta}
                                 </Link>
                               }
+                              size="sm"
                             />
                           </div>
                           <div className="flex h-full flex-col justify-end text-sm">
@@ -136,10 +135,10 @@ export const Header = ({ dictionary }: HeaderProps) => {
         <div className="flex w-full justify-end gap-4">
           <Button
             className="hidden md:inline"
-            variant="ghost"
             render={
               <Link href="/contact">{dictionary.web.header.contact}</Link>
             }
+            variant="ghost"
           />
           <div className="hidden border-r md:inline" />
           <div className="hidden md:inline">
@@ -150,17 +149,21 @@ export const Header = ({ dictionary }: HeaderProps) => {
           </div>
           <Button
             className="hidden md:inline"
-            variant="outline"
             render={
               <Link href={`${env.NEXT_PUBLIC_APP_URL}/sign-in`}>
                 {dictionary.web.header.signIn}
               </Link>
             }
+            variant="outline"
           />
         </div>
         <div className="flex w-12 shrink items-end justify-end lg:hidden">
           <Button onClick={() => setOpen(!isOpen)} variant="ghost">
-            {isOpen ? <XIcon className="h-5 w-5" /> : <ListIcon className="h-5 w-5" />}
+            {isOpen ? (
+              <XIcon className="h-5 w-5" />
+            ) : (
+              <ListIcon className="h-5 w-5" />
+            )}
           </Button>
           {isOpen && (
             <div className="container absolute top-20 right-0 flex w-full flex-col gap-8 border-t bg-background py-4 shadow-lg">

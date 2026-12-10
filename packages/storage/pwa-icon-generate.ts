@@ -60,7 +60,9 @@ async function loadTrimmedLogo(logoBytes: Buffer): Promise<Buffer> {
   }
 }
 
-async function extractAmbientPalette(logoBytes: Buffer): Promise<AmbientPalette> {
+async function extractAmbientPalette(
+  logoBytes: Buffer
+): Promise<AmbientPalette> {
   const { data } = await sharp(logoBytes)
     .resize(32, 32, {
       fit: "contain",

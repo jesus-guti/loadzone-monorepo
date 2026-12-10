@@ -64,8 +64,7 @@ function mapInjuryRow(row: InjuryDbRow): TeamInjuryListItem {
 }
 
 function mapPainAlertRow(row: PainAlertDbRow): TeamPainAlertListItem {
-  const summarySource =
-    row.description?.trim() || row.bodyPart?.trim() || null;
+  const summarySource = row.description?.trim() || row.bodyPart?.trim() || null;
   return {
     id: row.id,
     playerId: row.playerId,

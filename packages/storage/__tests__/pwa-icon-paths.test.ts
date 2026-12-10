@@ -24,9 +24,7 @@ describe("pwa icon opaque paths", () => {
     const hash = pwaIconOpaqueHash("club", "club_abc", SECRET);
     const url = pwaIconPublicUrl(BASE, "club", hash, "192.png");
 
-    expect(url).toBe(
-      `${BASE}/pwa-icons/c/${hash}/192.png`
-    );
+    expect(url).toBe(`${BASE}/pwa-icons/c/${hash}/192.png`);
     expect(url).not.toContain("club_abc");
     expect(pwaIconObjectPath("team", hash, "512-maskable.png")).toBe(
       `pwa-icons/t/${hash}/512-maskable.png`
@@ -44,8 +42,14 @@ describe("pwa icon opaque paths", () => {
 describe("resolvePwaIconUrls cascade", () => {
   it("prefers Team when Team.logoUrl is set", () => {
     const resolved = resolvePwaIconUrls({
-      team: { id: "team_xyz", logoUrl: "/api/blob?pathname=teams%2Fx%2Flogo.png" },
-      club: { id: "club_abc", logoUrl: "/api/blob?pathname=clubs%2Fa%2Flogo.png" },
+      team: {
+        id: "team_xyz",
+        logoUrl: "/api/blob?pathname=teams%2Fx%2Flogo.png",
+      },
+      club: {
+        id: "club_abc",
+        logoUrl: "/api/blob?pathname=clubs%2Fa%2Flogo.png",
+      },
       secret: SECRET,
       publicBaseUrl: BASE,
     });
@@ -60,7 +64,10 @@ describe("resolvePwaIconUrls cascade", () => {
   it("uses Club when Team has no logo", () => {
     const resolved = resolvePwaIconUrls({
       team: { id: "team_xyz", logoUrl: null },
-      club: { id: "club_abc", logoUrl: "/api/blob?pathname=clubs%2Fa%2Flogo.png" },
+      club: {
+        id: "club_abc",
+        logoUrl: "/api/blob?pathname=clubs%2Fa%2Flogo.png",
+      },
       secret: SECRET,
       publicBaseUrl: BASE,
     });

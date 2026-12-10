@@ -1,4 +1,7 @@
-import { resolvePwaIconUrls, type PwaIconUrls } from "@repo/storage/pwa-icon-paths";
+import {
+  type PwaIconUrls,
+  resolvePwaIconUrls,
+} from "@repo/storage/pwa-icon-paths";
 import { keys } from "@/keys";
 
 type OrgLogoRef = {

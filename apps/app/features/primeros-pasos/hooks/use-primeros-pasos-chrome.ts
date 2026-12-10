@@ -20,7 +20,7 @@ type UsePrimerosPasosChromeResult = {
  */
 export function usePrimerosPasosChrome(
   userId: string,
-  clubId: string,
+  clubId: string
 ): UsePrimerosPasosChromeResult {
   const [chrome, setChromeState] =
     useState<RecommendedSetupPanelChrome>("expanded");
@@ -28,9 +28,7 @@ export function usePrimerosPasosChrome(
 
   useEffect(() => {
     const key = primerosPasosChromeKey(userId, clubId);
-    setChromeState(
-      parsePrimerosPasosChrome(window.localStorage.getItem(key)),
-    );
+    setChromeState(parsePrimerosPasosChrome(window.localStorage.getItem(key)));
     setHydrated(true);
   }, [userId, clubId]);
 
@@ -39,7 +37,7 @@ export function usePrimerosPasosChrome(
       setChromeState(next);
       writePrimerosPasosChrome(userId, clubId, next);
     },
-    [userId, clubId],
+    [userId, clubId]
   );
 
   return { chrome, setChrome, hydrated };

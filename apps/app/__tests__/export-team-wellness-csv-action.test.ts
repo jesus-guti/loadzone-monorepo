@@ -64,7 +64,9 @@ describe("exportTeamWellnessCsv", () => {
     if (!result.ok) {
       return;
     }
-    expect(result.filename).toBe("wellness-juvenil-a-2026-08-01-2026-08-31.csv");
+    expect(result.filename).toBe(
+      "wellness-juvenil-a-2026-08-01-2026-08-31.csv"
+    );
     expect(result.csv).toContain(TEAM_WELLNESS_CSV_HEADERS.join(";"));
     expect(stubs.dailyEntryFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -76,6 +78,8 @@ describe("exportTeamWellnessCsv", () => {
     expect(stubs.dailyEntryFindMany.mock.calls[0]?.[0]?.where?.player).toEqual({
       teamId: "team-1",
     });
-    expect(stubs.dailyEntryFindMany.mock.calls[0]?.[0]?.where?.seasonId).toBeUndefined();
+    expect(
+      stubs.dailyEntryFindMany.mock.calls[0]?.[0]?.where?.seasonId
+    ).toBeUndefined();
   });
 });

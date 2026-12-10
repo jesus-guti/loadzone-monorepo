@@ -1,13 +1,16 @@
 import {
+  type AgeBandPolicy,
   ageBandPolicySchema,
   DEFAULT_AGE_BAND_POLICY,
-  type AgeBandPolicy,
 } from "@repo/database/age-band-policy";
 
-function readOptionalNumber(formData: FormData, key: string): number | undefined {
+function readOptionalNumber(
+  formData: FormData,
+  key: string
+): number | undefined {
   const raw = formData.get(key);
   if (raw === null || raw === "") {
-    return undefined;
+    return;
   }
   const value = Number(raw);
   return Number.isFinite(value) ? value : undefined;

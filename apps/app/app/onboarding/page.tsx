@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUserState } from "@/lib/auth-context";
 import { CreateTeamForm } from "@/features/teams";
+import { getCurrentUserState } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Configura tu equipo | LoadZone",

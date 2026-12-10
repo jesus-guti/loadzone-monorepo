@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import sharp from "sharp";
+import { describe, expect, it } from "vitest";
 import {
   generateOrgPwaIcons,
   PWA_ANY_LOGO_FRACTION,
@@ -33,7 +33,12 @@ describe("generateOrgPwaIcons", () => {
     expect(PWA_ANY_LOGO_FRACTION).toBe(0.82);
     expect(PWA_MASKABLE_LOGO_FRACTION).toBe(0.56);
 
-    for (const filename of ["180.png", "192.png", "512.png", "512-maskable.png"] as const) {
+    for (const filename of [
+      "180.png",
+      "192.png",
+      "512.png",
+      "512-maskable.png",
+    ] as const) {
       const meta = await sharp(byName[filename]).metadata();
       expect(meta.format).toBe("png");
       expect(meta.hasAlpha).toBe(false);

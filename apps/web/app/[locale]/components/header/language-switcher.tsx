@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
 import {
   DropdownMenu,
@@ -7,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@repo/design-system/components/dropdown-menu";
-import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import { useParams, usePathname, useRouter } from "next/navigation";
 
 const languages = [

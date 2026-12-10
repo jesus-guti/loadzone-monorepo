@@ -485,7 +485,6 @@ function getAmbientGlowStyle(
   };
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: branding layout needs a few visual variants in one place
 export function TeamBranding({
   clubName,
   clubLogoUrl,

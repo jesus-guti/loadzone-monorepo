@@ -56,9 +56,6 @@ export const POST = async (request: Request): Promise<Response> => {
       error instanceof Error ? error.message : "something went wrong";
     console.error("Stripe webhook error:", message);
 
-    return NextResponse.json(
-      { message, ok: false },
-      { status: 500 }
-    );
+    return NextResponse.json({ message, ok: false }, { status: 500 });
   }
 };

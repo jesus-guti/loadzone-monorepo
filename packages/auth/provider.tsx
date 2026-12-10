@@ -10,6 +10,6 @@ type AuthProviderProperties = {
   helpUrl?: string;
 };
 
-export const AuthProvider = ({
-  children,
-}: AuthProviderProperties) => <SessionProvider>{children}</SessionProvider>;
+export const AuthProvider = ({ children }: AuthProviderProperties) => (
+  <SessionProvider>{children}</SessionProvider>
+);

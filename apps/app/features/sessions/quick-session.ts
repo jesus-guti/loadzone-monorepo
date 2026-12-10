@@ -28,7 +28,9 @@ function withDefaultEnd(
     type,
     title,
     startsAt,
-    endsAt: new Date(startsAt.getTime() + defaultDurationMinutes(type) * MINUTE_MS),
+    endsAt: new Date(
+      startsAt.getTime() + defaultDurationMinutes(type) * MINUTE_MS
+    ),
   };
 }
 

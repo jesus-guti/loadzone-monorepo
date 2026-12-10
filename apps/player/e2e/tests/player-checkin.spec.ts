@@ -13,10 +13,10 @@
  *   - Data integrity via seed context
  */
 
-import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { expect, type Locator, test } from "@playwright/test";
 
 // ── Types ───────────────────────────────────────────────────────────
 
@@ -43,7 +43,9 @@ let ctx: SeedContext;
 try {
   ctx = JSON.parse(readFileSync(SEED_FILE, "utf-8"));
   console.log(`📋 Loaded seed context: ${ctx.label}`);
-  console.log(`   ${ctx.players.length} players, ${ctx.sessions.length} sessions`);
+  console.log(
+    `   ${ctx.players.length} players, ${ctx.sessions.length} sessions`
+  );
 } catch {
   console.error("");
   console.error("❌ seed-context.json not found!");
@@ -77,7 +79,7 @@ test.describe("Player check-in E2E", () => {
     test.setTimeout(30_000);
     await page.goto(STAFF_URL, { waitUntil: "networkidle" });
 
-    await expect(page.locator("#email")).toBeVisible({ timeout: 10000 });
+    await expect(page.locator("#email")).toBeVisible({ timeout: 10_000 });
     await expect(page.locator("#password")).toBeVisible();
     await expect(page.getByText("Inicia sesión")).toBeVisible();
   });
@@ -94,7 +96,7 @@ test.describe("Player check-in E2E", () => {
       expect(response?.status()).toBe(200);
 
       const firstName = player.name.split(" ")[0];
-      await expect(page.getByText(firstName)).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText(firstName)).toBeVisible({ timeout: 10_000 });
 
       // Should show the form tabs (pre and post session)
       await expect(page.getByText("Pre-sesión")).toBeVisible();
@@ -120,7 +122,9 @@ test.describe("Player check-in E2E", () => {
     const injuryTrigger = page.locator("[data-injury-report-trigger]");
 
     await expect(saveCta).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator("[data-fixed-save-clearance='on']")).toBeVisible();
+    await expect(
+      page.locator("[data-fixed-save-clearance='on']")
+    ).toBeVisible();
 
     await injuryTrigger.scrollIntoViewIfNeeded();
     await expect(injuryTrigger).toBeVisible();
@@ -131,11 +135,15 @@ test.describe("Player check-in E2E", () => {
     expect(saveBox).toBeTruthy();
 
     // Trigger bottom edge must sit above the fixed CTA top (no vertical overlap).
-    expect(triggerBox!.y + triggerBox!.height).toBeLessThanOrEqual(saveBox!.y + 1);
+    expect(triggerBox!.y + triggerBox!.height).toBeLessThanOrEqual(
+      saveBox!.y + 1
+    );
 
     await injuryTrigger.click();
-    await expect(page.getByRole("heading", { name: "Reportar lesión" })).toBeVisible({
-      timeout: 5_000,
+    await expect(
+      page.getByRole("heading", { name: "Reportar lesión" })
+    ).toBeVisible({
+      timeout: 5000,
     });
   });
 
@@ -170,9 +178,7 @@ test.describe("Player check-in E2E", () => {
       const recoveryReadout = page.locator(".text-7xl").first();
       await expect(recoveryReadout).toHaveText("5");
       await expect(recoveryReadout).not.toHaveText("–");
-      await expect(
-        page.getByText("Pulsa o desliza para elegir")
-      ).toBeVisible();
+      await expect(page.getByText("Pulsa o desliza para elegir")).toBeVisible();
       await expect(page.locator("[data-slider-thumb]").first()).toBeVisible();
       await expect(page.locator(".player-slider-thumb").first()).toBeVisible();
       await expect(sliders.first()).toHaveClass(/player-slider-range/);
@@ -221,7 +227,7 @@ test.describe("Player check-in E2E", () => {
 
       // Wait for success state
       await expect(page.getByText("Pre-sesión registrada")).toBeVisible({
-        timeout: 15000,
+        timeout: 15_000,
       });
     });
   }
@@ -258,9 +264,7 @@ test.describe("Player check-in E2E", () => {
       const rpeReadout = page.locator(".text-7xl").first();
       await expect(rpeReadout).toHaveText("5");
       await expect(rpeReadout).not.toHaveText("–");
-      await expect(
-        page.getByText("Pulsa o desliza para elegir")
-      ).toBeVisible();
+      await expect(page.getByText("Pulsa o desliza para elegir")).toBeVisible();
 
       await setSlider(sliders.first(), vals.rpe);
       await page.waitForTimeout(800);
@@ -289,7 +293,7 @@ test.describe("Player check-in E2E", () => {
       }
 
       await expect(page.getByText("Post-sesión registrada")).toBeVisible({
-        timeout: 15000,
+        timeout: 15_000,
       });
     });
   }

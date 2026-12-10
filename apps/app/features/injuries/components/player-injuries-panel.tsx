@@ -4,9 +4,9 @@ import { XIcon } from "@phosphor-icons/react";
 import {
   BODY_MAP_PUBLIC_ASSET_PATHS,
   type BodyMapView,
+  type BodyRegionCatalogId,
   bodyRegionById,
   bodyRegionCatalog,
-  type BodyRegionCatalogId,
 } from "@repo/database/body-region-catalog";
 import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
@@ -31,9 +31,7 @@ import { DeleteInjuryButton } from "./delete-injury-button";
 import { InjuryLogForm } from "./injury-log-form";
 import { RegisterInjuryDialog } from "./register-injury-dialog";
 
-type PanelMode =
-  | { kind: "profile" }
-  | { kind: "edit"; injury: InjuryListItem };
+type PanelMode = { kind: "profile" } | { kind: "edit"; injury: InjuryListItem };
 
 type PlayerInjuriesPanelProperties = {
   readonly playerId: string;
@@ -446,11 +444,7 @@ export function PlayerInjuriesPanel({
       <RegisterInjuryDialog
         onOpenChange={setCreateOpen}
         open={createOpen}
-        target={
-          createOpen
-            ? { playerId, playerName }
-            : null
-        }
+        target={createOpen ? { playerId, playerName } : null}
         todayCivil={todayCivil}
       />
       <CloseInjuryDialog

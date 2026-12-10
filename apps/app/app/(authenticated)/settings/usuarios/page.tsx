@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { database } from "@repo/database";
 import {
   listClubAccess,
-  staffCanInvite,
   type StaffIdentityClient,
+  staffCanInvite,
 } from "@repo/database/staff-identity";
-import { database } from "@repo/database";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClubMembersSection } from "@/features/settings/components/club-members-section";
 import { StaffInvitesSection } from "@/features/settings/components/staff-invites-section";

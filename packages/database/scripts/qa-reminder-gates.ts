@@ -1,19 +1,20 @@
 /**
  * Evaluate reminder consent gates for QA players (JES-45 helpers only).
  */
+
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { config as loadEnv } from "dotenv";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import ws from "ws";
 import {
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
 } from "../age-band-policy";
 import {
-  PrismaClient,
   type PlayerReminderConsentState,
+  PrismaClient,
 } from "../generated/client";
 import { keys } from "../keys";
 import {

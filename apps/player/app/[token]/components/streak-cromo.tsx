@@ -173,8 +173,6 @@ function CromoPortrait({
   return (
     <div className="cromo-window w-full">
       {showPhoto ? (
-        // biome-ignore lint/performance/noImgElement: cookie-authed private blob proxy
-        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: photo load fallback to silhouette
         <img
           alt=""
           className={cn(
@@ -268,7 +266,6 @@ function CromoCardFooter({
         )}
         {clubCrestUrl ? (
           <div className="ml-auto size-11 shrink-0 overflow-hidden rounded-full border border-border-secondary bg-bg-secondary p-1">
-            {/* biome-ignore lint/performance/noImgElement: cookie-authed private blob proxy */}
             <img
               alt=""
               className="size-full object-contain"
@@ -419,7 +416,11 @@ export function StreakCromo({
                 </div>
                 <span aria-hidden className="cromo-glare" />
               </article>
-              <div aria-hidden className="cromo-back" data-streak-cromo-tier={tier}>
+              <div
+                aria-hidden
+                className="cromo-back"
+                data-streak-cromo-tier={tier}
+              >
                 <p className="cromo-back-mark">LOADZONE</p>
               </div>
             </div>
@@ -427,7 +428,9 @@ export function StreakCromo({
         </div>
       </div>
       {showRestart ? (
-        <p className="text-sm text-text-secondary">{FOCUS_COPY.streakRestart}</p>
+        <p className="text-sm text-text-secondary">
+          {FOCUS_COPY.streakRestart}
+        </p>
       ) : null}
     </div>
   );

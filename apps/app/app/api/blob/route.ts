@@ -1,7 +1,7 @@
 import { currentUser } from "@repo/auth/server";
 import { getPrivateBlob } from "@repo/storage";
 import { isPrivateImagePathname } from "@repo/storage/shared";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const authenticatedUser = await currentUser();
@@ -11,11 +11,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const pathname = request.nextUrl.searchParams.get("pathname");
   if (!pathname) {
-    return NextResponse.json({ error: "Ruta de blob no válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Ruta de blob no válida." },
+      { status: 400 }
+    );
   }
 
   if (!isPrivateImagePathname(pathname)) {
-    return NextResponse.json({ error: "Ruta de blob no válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Ruta de blob no válida." },
+      { status: 400 }
+    );
   }
 
   const result = await getPrivateBlob(

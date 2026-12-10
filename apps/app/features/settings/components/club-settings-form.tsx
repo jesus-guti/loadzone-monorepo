@@ -10,7 +10,10 @@ import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { validateImageFile } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { clearClubBrandingLogo, updateClubBranding } from "../actions/team-settings";
+import {
+  clearClubBrandingLogo,
+  updateClubBranding,
+} from "../actions/team-settings";
 import { PrimerosPasosReopenSection } from "./primeros-pasos-reopen-section";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
@@ -62,7 +65,7 @@ export function ClubSettingsForm({
   }, [previewUrl]);
 
   const handleFileSelection = (file: File | null | undefined): void => {
-    if (!file || !canEdit) {
+    if (!(file && canEdit)) {
       return;
     }
 
@@ -70,7 +73,9 @@ export function ClubSettingsForm({
       try {
         await validateImageFile(file);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Imagen no válida.");
+        toast.error(
+          error instanceof Error ? error.message : "Imagen no válida."
+        );
         return;
       }
 
@@ -196,11 +201,11 @@ export function ClubSettingsForm({
             {clubName}
           </p>
         </SettingsRow>
-        {!canEdit ? (
+        {canEdit ? null : (
           <p className="pt-2 text-xs text-text-secondary">
             Solo los coordinadores pueden actualizar el logo del club.
           </p>
-        ) : null}
+        )}
       </SettingsSection>
 
       <PrimerosPasosReopenSection clubId={clubId} userId={userId} />

@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  UploadSimpleIcon,
-  ImageIcon,
-} from "@phosphor-icons/react/ssr";
+import { ImageIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import {
   Avatar,
   AvatarFallback,
@@ -36,20 +33,23 @@ export function PlayerPhotoCell({
 }: PlayerPhotoCellProperties) {
   const inputReference = useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(imageUrl);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
+    imageUrl
+  );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setCurrentImageUrl(imageUrl);
   }, [imageUrl]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
-    };
-  }, [previewUrl]);
+    },
+    [previewUrl]
+  );
 
   const handleFileUpload = (file: File | null | undefined): void => {
     if (!file) {

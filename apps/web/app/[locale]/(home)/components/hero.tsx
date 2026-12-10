@@ -1,6 +1,6 @@
+import { ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
 import type { Dictionary } from "@repo/internationalization";
-import { ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { env } from "@/env";
 
@@ -23,22 +23,22 @@ export const Hero = async ({ dictionary }: HeroProps) => (
         <div className="flex flex-row gap-3">
           <Button
             className="gap-4"
-            size="lg"
-            variant="outline"
             render={
               <Link href="/contact">
                 Get in touch <PhoneCallIcon className="h-4 w-4" />
               </Link>
             }
+            size="lg"
+            variant="outline"
           />
           <Button
             className="gap-4"
-            size="lg"
             render={
               <Link href={env.NEXT_PUBLIC_APP_URL}>
                 Sign up <ArrowRightIcon className="h-4 w-4" />
               </Link>
             }
+            size="lg"
           />
         </div>
       </div>

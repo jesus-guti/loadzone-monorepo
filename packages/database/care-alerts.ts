@@ -10,16 +10,16 @@
 
 import { z } from "zod";
 import {
-  reminderConsentBandKeyFor,
-  resolveEffectiveReminderConsentPolicy,
-  type ReminderConsentPolicy,
-} from "./reminder-consent";
-import {
-  resolveAgeBandPolicy,
-  resolveEffectiveAgeBandPolicy,
   type AgeBand,
   type ResolvedAgeBandPolicy,
+  resolveAgeBandPolicy,
+  resolveEffectiveAgeBandPolicy,
 } from "./age-band-policy";
+import {
+  type ReminderConsentPolicy,
+  reminderConsentBandKeyFor,
+  resolveEffectiveReminderConsentPolicy,
+} from "./reminder-consent";
 import type { ImmediateWellnessFlag, WellnessMetric } from "./wellness-limits";
 
 export const CARE_ALERT_TRIGGER_CLASSES = [
@@ -27,15 +27,9 @@ export const CARE_ALERT_TRIGGER_CLASSES = [
   "CARE_RELEVANT_WELLNESS",
 ] as const;
 
-export type CareAlertTriggerClass =
-  (typeof CARE_ALERT_TRIGGER_CLASSES)[number];
+export type CareAlertTriggerClass = (typeof CARE_ALERT_TRIGGER_CLASSES)[number];
 
-export const INJURY_SIDES = [
-  "LEFT",
-  "RIGHT",
-  "BILATERAL",
-  "CENTRAL",
-] as const;
+export const INJURY_SIDES = ["LEFT", "RIGHT", "BILATERAL", "CENTRAL"] as const;
 
 export type InjurySideCode = (typeof INJURY_SIDES)[number];
 
@@ -150,7 +144,7 @@ function normalizeReportedAt(
   reportedAt: string | Date | null | undefined
 ): string | undefined {
   if (reportedAt == null) {
-    return undefined;
+    return;
   }
   if (reportedAt instanceof Date) {
     return reportedAt.toISOString();
@@ -158,7 +152,7 @@ function normalizeReportedAt(
   if (typeof reportedAt === "string" && reportedAt.length > 0) {
     return reportedAt;
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -201,9 +195,7 @@ export function toGuardianCareSlice(
  * Returns staff-only / forbidden keys found as JSON object keys in a payload.
  * Used by visibility tests — fail if a staff field leaks onto a Guardian slice.
  */
-export function findStaffOnlyKeysOnGuardianPayload(
-  payload: unknown
-): string[] {
+export function findStaffOnlyKeysOnGuardianPayload(payload: unknown): string[] {
   const serialized = JSON.stringify(payload);
   const found: string[] = [];
   for (const key of STAFF_ONLY_CARE_SLICE_KEYS) {
@@ -266,7 +258,7 @@ function parseYmdParts(value: string): Ymd | null {
  */
 export function getCivilDateString(
   now: Date,
-  timeZone: string = "Europe/Madrid"
+  timeZone = "Europe/Madrid"
 ): string {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -282,9 +274,7 @@ export function civilDateToUtcNoon(civilDate: string): Date {
   if (!parts) {
     throw new Error(`Invalid civil date: ${civilDate}`);
   }
-  return new Date(
-    Date.UTC(parts.year, parts.month - 1, parts.day, 12, 0, 0)
-  );
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12, 0, 0));
 }
 
 /**

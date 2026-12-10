@@ -1,13 +1,16 @@
 import "server-only";
 
-import { compare, hash } from "bcryptjs";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
-import { database, type MembershipRole, type PlatformRole } from "@repo/database";
+import {
+  database,
+  type MembershipRole,
+  type PlatformRole,
+} from "@repo/database";
 import { resolveStorageUrl } from "@repo/storage/shared";
+import { compare, hash } from "bcryptjs";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
-import NextAuth from "next-auth";
-import {
+import NextAuth, {
   getServerSession,
   type NextAuthOptions,
   type Session,
@@ -111,9 +114,7 @@ async function getMemberships(userId: string): Promise<MembershipSummary[]> {
   }));
 }
 
-async function getSessionClaims(
-  userId: string
-): Promise<{
+async function getSessionClaims(userId: string): Promise<{
   email: string | null;
   image: string | null;
   name: string | null;
@@ -173,7 +174,10 @@ export function createAuthOptions(sessionMaxAge: number): NextAuthOptions {
             return null;
           }
 
-          const isValid = await compare(parsed.data.password, user.passwordHash);
+          const isValid = await compare(
+            parsed.data.password,
+            user.passwordHash
+          );
           if (!isValid) {
             return null;
           }
@@ -205,7 +209,8 @@ export function createAuthOptions(sessionMaxAge: number): NextAuthOptions {
           memberships: claims.memberships,
           name: claims.name ?? token.name,
           picture: claims.image ?? token.picture,
-          rememberMe: authorizedUser?.rememberMe ?? (token as SessionToken).rememberMe,
+          rememberMe:
+            authorizedUser?.rememberMe ?? (token as SessionToken).rememberMe,
         };
       },
       async session({ session, token }) {
@@ -268,17 +273,17 @@ export async function currentUser(): Promise<CurrentUser | null> {
   const session = await auth();
   const rawUser = session?.user;
   const sessionUser = rawUser as
-    | ({
+    | {
         name?: string | null;
         email?: string | null;
         image?: string | null;
         id: string;
         platformRole: PlatformRole;
         memberships: MembershipSummary[];
-      })
+      }
     | undefined;
 
-  if (!sessionUser?.id || !sessionUser.email) {
+  if (!(sessionUser?.id && sessionUser.email)) {
     return null;
   }
 

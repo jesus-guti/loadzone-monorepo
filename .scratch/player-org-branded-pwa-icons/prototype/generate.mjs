@@ -77,7 +77,11 @@ function clamp01(value) {
 }
 
 /** Builds the layered ambient-radial-gradient background as an SVG string. */
-function buildBackgroundSvg(size, palette, { intensity, plate, plateFraction, plateCorner }) {
+function buildBackgroundSvg(
+  size,
+  palette,
+  { intensity, plate, plateFraction, plateCorner }
+) {
   const primary = boostSaturation(palette.primary, 1);
   const secondary = boostSaturation(palette.secondary, 1);
   const highlight = palette.highlight;
@@ -154,7 +158,13 @@ async function loadTrimmedLogo(logoPath) {
   }
 }
 
-async function renderVariantIcon({ variant, size, trimmedLogo, palette, forceMaskableSafe }) {
+async function renderVariantIcon({
+  variant,
+  size,
+  trimmedLogo,
+  palette,
+  forceMaskableSafe,
+}) {
   const backgroundSvg = buildBackgroundSvg(size, palette, variant);
   const backgroundBuffer = await sharp(Buffer.from(backgroundSvg))
     .resize(size, size)
@@ -206,10 +216,30 @@ function buildGalleryHtml({ logoLabel, palette, variants }) {
     .join("");
 
   const mockSizes = [
-    { label: "iOS home screen (60pt @3x = 180)", size: 180, frame: "squircle", display: 72 },
-    { label: "Android adaptive (192)", size: 192, frame: "circle", display: 72 },
-    { label: "Install / splash (512)", size: 512, frame: "squircle", display: 128 },
-    { label: "Maskable 512 (circle-masked preview)", size: "512-maskable", frame: "circle", display: 128 },
+    {
+      label: "iOS home screen (60pt @3x = 180)",
+      size: 180,
+      frame: "squircle",
+      display: 72,
+    },
+    {
+      label: "Android adaptive (192)",
+      size: 192,
+      frame: "circle",
+      display: 72,
+    },
+    {
+      label: "Install / splash (512)",
+      size: 512,
+      frame: "squircle",
+      display: 128,
+    },
+    {
+      label: "Maskable 512 (circle-masked preview)",
+      size: "512-maskable",
+      frame: "circle",
+      display: 128,
+    },
   ];
 
   const variantsHtml = variants
@@ -375,7 +405,11 @@ async function main() {
     JSON.stringify({ logo: LOGO_LABEL, palette: paletteJson }, null, 2)
   );
 
-  const html = buildGalleryHtml({ logoLabel: LOGO_LABEL, palette, variants: VARIANTS });
+  const html = buildGalleryHtml({
+    logoLabel: LOGO_LABEL,
+    palette,
+    variants: VARIANTS,
+  });
   await writeFile(path.join(OUT_DIR, "index.html"), html);
 
   console.log(`Generated ${manifestEntries.length} PNGs in ${ICONS_DIR}`);

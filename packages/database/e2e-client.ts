@@ -15,7 +15,7 @@ import ws from "ws";
 import { PrismaClient } from "./generated/client";
 
 // Re-export
-export { PrismaClient, Prisma } from "./generated/client";
+export { Prisma, PrismaClient } from "./generated/client";
 
 // WebSocket for Neon (same as main client.ts)
 neonConfig.webSocketConstructor = ws;

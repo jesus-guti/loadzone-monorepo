@@ -67,9 +67,11 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
 
     const hash = pwaIconOpaqueHash("team", "team_xyz", "test-pwa-secret");
     const pathnames = putMock.mock.calls.map((call) => call[0]);
-    expect(pathnames.every((pathname: string) => pathname.startsWith(`pwa-icons/t/${hash}/`))).toBe(
-      true
-    );
+    expect(
+      pathnames.every((pathname: string) =>
+        pathname.startsWith(`pwa-icons/t/${hash}/`)
+      )
+    ).toBe(true);
   });
 
   it("deletes Team public objects under the HMAC path", async () => {

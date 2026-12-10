@@ -1,5 +1,6 @@
 "use client";
 
+import type { AttendanceStatus } from "@repo/database";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@repo/design-system/components/select";
 import { toast } from "@repo/design-system/components/sonner";
 import { useState, useTransition } from "react";
-import type { AttendanceStatus } from "@repo/database";
 import { setAttendance } from "../actions/session-actions";
 
 type AttendanceRow = {
@@ -28,14 +28,16 @@ type AttendanceFormProps = {
   readonly initialRows: ReadonlyArray<AttendanceRow>;
 };
 
-const STATUS_OPTIONS: ReadonlyArray<{ value: AttendanceStatus; label: string }> =
-  [
-    { value: "PENDING", label: "Pendiente" },
-    { value: "PRESENT", label: "Presente" },
-    { value: "ABSENT", label: "Ausente" },
-    { value: "LATE", label: "Tarde" },
-    { value: "EXCUSED", label: "Justificado" },
-  ];
+const STATUS_OPTIONS: ReadonlyArray<{
+  value: AttendanceStatus;
+  label: string;
+}> = [
+  { value: "PENDING", label: "Pendiente" },
+  { value: "PRESENT", label: "Presente" },
+  { value: "ABSENT", label: "Ausente" },
+  { value: "LATE", label: "Tarde" },
+  { value: "EXCUSED", label: "Justificado" },
+];
 
 export function AttendanceForm({
   sessionId,
@@ -49,7 +51,9 @@ export function AttendanceForm({
 
   function updateRow(playerId: string, patch: Partial<AttendanceRow>): void {
     setRows((prev) =>
-      prev.map((row) => (row.playerId === playerId ? { ...row, ...patch } : row))
+      prev.map((row) =>
+        row.playerId === playerId ? { ...row, ...patch } : row
+      )
     );
   }
 
@@ -102,7 +106,9 @@ export function AttendanceForm({
                 className="border-t border-border-tertiary"
                 key={row.playerId}
               >
-                <td className="px-4 py-3 text-text-primary">{row.playerName}</td>
+                <td className="px-4 py-3 text-text-primary">
+                  {row.playerName}
+                </td>
                 <td className="px-4 py-3">
                   <Select
                     items={STATUS_OPTIONS}

@@ -1,17 +1,20 @@
 "use client";
 
+import type {
+  BodyMapView,
+  BodyRegionCatalogId,
+} from "@repo/database/body-region-catalog";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
-import { Textarea } from "@repo/design-system/components/textarea";
 import { toast } from "@repo/design-system/components/sonner";
-import type { BodyMapView, BodyRegionCatalogId } from "@repo/database/body-region-catalog";
-import { useActionState, useEffect, useState, type FormEvent } from "react";
+import { Textarea } from "@repo/design-system/components/textarea";
+import { type FormEvent, useActionState, useEffect, useState } from "react";
 import { DatePicker } from "@/components/date-picker";
 import {
   createInjury,
-  updateInjury,
   type InjuryActionResult,
+  updateInjury,
 } from "../actions/injury-actions";
 import type { InjuryListItem } from "../types";
 import { BodyMap } from "./body-map";
@@ -53,9 +56,7 @@ export function InjuryLogForm({
   const [startDate, setStartDate] = useState(
     initial?.startDate ?? prefillStartDate ?? todayCivil
   );
-  const [cause, setCause] = useState(
-    initial?.cause ?? prefillCause ?? ""
-  );
+  const [cause, setCause] = useState(initial?.cause ?? prefillCause ?? "");
   const [regionDetail, setRegionDetail] = useState(
     initial?.regionDetail ?? prefillRegionDetail ?? ""
   );
@@ -108,7 +109,9 @@ export function InjuryLogForm({
   return (
     <section
       className={
-        layout === "dialog" ? "space-y-4" : "space-y-4 border-t border-border-secondary pt-4"
+        layout === "dialog"
+          ? "space-y-4"
+          : "space-y-4 border-t border-border-secondary pt-4"
       }
     >
       {layout === "page" ? (
@@ -116,7 +119,7 @@ export function InjuryLogForm({
           <h2 className="text-base font-medium text-text-primary">
             {mode === "create" ? "Registrar lesión" : "Editar lesión"}
           </h2>
-          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          <Button onClick={onCancel} size="sm" type="button" variant="ghost">
             Cancelar
           </Button>
         </div>
@@ -124,29 +127,25 @@ export function InjuryLogForm({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]">
         <BodyMap
-          selectedIds={selectedIds}
-          onToggle={toggleRegion}
           onRemove={removeRegion}
-          view={view}
+          onToggle={toggleRegion}
           onViewChange={setView}
+          selectedIds={selectedIds}
           showError={regionsError}
+          view={view}
         />
 
-        <form
-          action={formAction}
-          onSubmit={handleSubmit}
-          className="space-y-3"
-        >
-          <input type="hidden" name="playerId" value={playerId} />
+        <form action={formAction} className="space-y-3" onSubmit={handleSubmit}>
+          <input name="playerId" type="hidden" value={playerId} />
           {mode === "create" && painAlertId ? (
-            <input type="hidden" name="painAlertId" value={painAlertId} />
+            <input name="painAlertId" type="hidden" value={painAlertId} />
           ) : null}
           {mode === "edit" && initial ? (
-            <input type="hidden" name="injuryId" value={initial.id} />
+            <input name="injuryId" type="hidden" value={initial.id} />
           ) : null}
           <input
-            type="hidden"
             name="regionIds"
+            type="hidden"
             value={JSON.stringify([...selectedIds])}
           />
 
@@ -168,14 +167,14 @@ export function InjuryLogForm({
               Causa <span className="text-danger">*</span>
             </Label>
             <Input
-              id="injury-cause"
-              name="cause"
-              required
-              maxLength={500}
-              placeholder="Ej. partido, entrenamiento…"
               autoComplete="off"
-              value={cause}
+              id="injury-cause"
+              maxLength={500}
+              name="cause"
               onChange={(event) => setCause(event.target.value)}
+              placeholder="Ej. partido, entrenamiento…"
+              required
+              value={cause}
             />
           </div>
 
@@ -183,24 +182,24 @@ export function InjuryLogForm({
             <Label htmlFor="injury-region-detail">Detalle de zona</Label>
             <Textarea
               id="injury-region-detail"
-              name="regionDetail"
-              rows={2}
               maxLength={1000}
-              placeholder="Opcional"
-              value={regionDetail}
+              name="regionDetail"
               onChange={(event) => setRegionDetail(event.target.value)}
+              placeholder="Opcional"
+              rows={2}
+              value={regionDetail}
             />
           </div>
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="submit" disabled={pending}>
+            <Button disabled={pending} type="submit">
               {pending ? "Guardando…" : "Guardar lesión"}
             </Button>
             <Button
+              disabled={pending}
+              onClick={onCancel}
               type="button"
               variant="secondary"
-              onClick={onCancel}
-              disabled={pending}
             >
               Cancelar
             </Button>

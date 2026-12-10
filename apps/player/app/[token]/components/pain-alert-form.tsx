@@ -43,51 +43,47 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
   return (
     <form action={action} className="space-y-4 pt-2">
-      <input type="hidden" name="token" value={token} />
+      <input name="token" type="hidden" value={token} />
 
       <div className="space-y-1.5">
         <label
-          htmlFor="title"
           className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          htmlFor="title"
         >
           ¿Qué te ocurre?
         </label>
         <input
+          className="h-12 w-full rounded-2xl bg-bg-secondary px-4 text-base text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
           id="title"
           name="title"
-          required
           placeholder="Molestia en isquio derecho"
-          className="h-12 w-full rounded-2xl bg-bg-secondary px-4 text-base text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
+          required
         />
       </div>
 
       <div className="space-y-1.5">
         <label
-          htmlFor="bodyPart"
           className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          htmlFor="bodyPart"
         >
           Zona
         </label>
         <input
+          className="h-12 w-full rounded-2xl bg-bg-secondary px-4 text-base text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
           id="bodyPart"
           name="bodyPart"
           placeholder="Isquio, tobillo, espalda..."
-          className="h-12 w-full rounded-2xl bg-bg-secondary px-4 text-base text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
         />
       </div>
 
       <div className="space-y-1.5">
         <label
-          htmlFor="severity"
           className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          htmlFor="severity"
         >
           Severidad
         </label>
-        <Select
-          defaultValue="UNKNOWN"
-          items={SEVERITY_OPTIONS}
-          name="severity"
-        >
+        <Select defaultValue="UNKNOWN" items={SEVERITY_OPTIONS} name="severity">
           <SelectTrigger
             className="h-12 w-full rounded-2xl border-0 bg-bg-secondary px-4 text-base"
             id="severity"
@@ -106,25 +102,25 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
       <div className="space-y-1.5">
         <label
-          htmlFor="description"
           className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          htmlFor="description"
         >
           Detalles (opcional)
         </label>
         <textarea
+          className="w-full rounded-2xl bg-bg-secondary px-4 py-3 text-sm text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
           id="description"
           name="description"
-          rows={3}
           placeholder="Cuándo empezó, cómo te limita o cualquier detalle útil."
-          className="w-full rounded-2xl bg-bg-secondary px-4 py-3 text-sm text-text-primary outline-none placeholder:text-text-tertiary focus:ring-2 focus:ring-brand/40"
+          rows={3}
         />
       </div>
 
       <Button
-        type="submit"
-        disabled={isPending}
         className="h-14 w-full rounded-full text-base font-bold"
+        disabled={isPending}
         size="lg"
+        type="submit"
       >
         {isPending ? (
           "Enviando..."

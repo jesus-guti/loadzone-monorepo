@@ -6,10 +6,10 @@ import {
   ScaleIntensity,
   ScaleMatrixRadio,
   ScaleSegmented,
+  type ScaleSize,
   ScaleSlider,
   ScaleStars,
   ScaleThermometer,
-  type ScaleSize,
 } from "@/features/wellness/components/wellness-scales";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ function SizePair({
       <h3 className="text-sm font-medium text-text-primary">{label}</h3>
       <div className="flex flex-wrap items-end gap-8">
         {SIZES.map((size) => (
-          <div key={size} className="space-y-2">
+          <div className="space-y-2" key={size}>
             <p className="text-[11px] font-medium uppercase tracking-wide text-text-tertiary">
               {size}
             </p>
@@ -61,8 +61,8 @@ export default function WellnessScalesPrototypePage() {
           No es diseño final ni DS compartido.
         </p>
         <Link
-          href="/prototype/form-system"
           className="text-sm text-brand underline-offset-2 hover:underline"
+          href="/prototype/form-system"
         >
           ← Otros prototipos
         </Link>
@@ -74,18 +74,16 @@ export default function WellnessScalesPrototypePage() {
         </h2>
 
         <SizePair label="01 · Slider (RPE)">
-          {(size) => (
-            <ScaleSlider size={size} value={7} label="Exigente" />
-          )}
+          {(size) => <ScaleSlider label="Exigente" size={size} value={7} />}
         </SizePair>
 
         <SizePair label="01b · Slider (recuperación, higher better)">
           {(size) => (
             <ScaleSlider
-              size={size}
-              value={7}
               label="TQR"
               polarity="higherIsBetter"
+              size={size}
+              value={7}
             />
           )}
         </SizePair>
@@ -95,19 +93,19 @@ export default function WellnessScalesPrototypePage() {
         </SizePair>
 
         <SizePair label="03 · Intensity (agujetas)">
-          {(size) => <ScaleIntensity size={size} level={4} />}
+          {(size) => <ScaleIntensity level={4} size={size} />}
         </SizePair>
 
         <SizePair label="04a · Battery (energía)">
-          {(size) => <ScaleBattery size={size} level={4} />}
+          {(size) => <ScaleBattery level={4} size={size} />}
         </SizePair>
 
         <SizePair label="04b · Thermometer (riesgo)">
-          {(size) => <ScaleThermometer size={size} level={3} />}
+          {(size) => <ScaleThermometer level={3} size={size} />}
         </SizePair>
 
         <SizePair label="04c · Stars (sueño)">
-          {(size) => <ScaleStars size={size} level={4} />}
+          {(size) => <ScaleStars level={4} size={size} />}
         </SizePair>
 
         <SizePair label="05 · Matrix radio">

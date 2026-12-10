@@ -9,13 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/design-system/components/select";
-import { Textarea } from "@repo/design-system/components/textarea";
 import { toast } from "@repo/design-system/components/sonner";
+import { Textarea } from "@repo/design-system/components/textarea";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useState } from "react";
 import { updateSession } from "../actions/session-actions";
 import { FieldLabel, FormSection } from "./form-section";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 
 export type EditableSession = {
   id: string;
@@ -60,7 +60,9 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
   const [visibility, setVisibility] = useState<
     (typeof VISIBILITY_OPTIONS)[number]["value"]
   >(session.visibility);
-  const [scope, setScope] = useState<"instance" | "futureAndCurrent">("instance");
+  const [scope, setScope] = useState<"instance" | "futureAndCurrent">(
+    "instance"
+  );
 
   useEffect(() => {
     if (state.error) {
@@ -258,9 +260,15 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                 onClick={() => setScope("instance")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-text-primary text-sm">Solo esta sesión</span>
-                  <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "instance" ? "border-brand" : "border-border-tertiary"}`}>
-                    {scope === "instance" && <div className="h-2 w-2 rounded-full bg-brand" />}
+                  <span className="font-medium text-text-primary text-sm">
+                    Solo esta sesión
+                  </span>
+                  <div
+                    className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "instance" ? "border-brand" : "border-border-tertiary"}`}
+                  >
+                    {scope === "instance" && (
+                      <div className="h-2 w-2 rounded-full bg-brand" />
+                    )}
                   </div>
                 </div>
                 <span className="text-xs text-text-secondary">
@@ -277,9 +285,15 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                 onClick={() => setScope("futureAndCurrent")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-text-primary text-sm">Esta y siguientes</span>
-                  <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "futureAndCurrent" ? "border-brand" : "border-border-tertiary"}`}>
-                    {scope === "futureAndCurrent" && <div className="h-2 w-2 rounded-full bg-brand" />}
+                  <span className="font-medium text-text-primary text-sm">
+                    Esta y siguientes
+                  </span>
+                  <div
+                    className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "futureAndCurrent" ? "border-brand" : "border-border-tertiary"}`}
+                  >
+                    {scope === "futureAndCurrent" && (
+                      <div className="h-2 w-2 rounded-full bg-brand" />
+                    )}
                   </div>
                 </div>
                 <span className="text-xs text-text-secondary">
@@ -292,7 +306,10 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
       ) : null}
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button variant="outline" render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>} />
+        <Button
+          render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
+          variant="outline"
+        />
         <Button disabled={isPending} type="submit">
           {isPending ? "Guardando..." : "Guardar cambios"}
         </Button>

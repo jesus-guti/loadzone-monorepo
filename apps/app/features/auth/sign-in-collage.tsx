@@ -17,7 +17,9 @@ export function SignInCollage() {
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
               {frame.label}
             </p>
-            <p className="mt-1 text-sm font-medium text-text-primary">{frame.caption}</p>
+            <p className="mt-1 text-sm font-medium text-text-primary">
+              {frame.caption}
+            </p>
             <div className="mt-4 space-y-2">
               <div className="h-2 w-3/4 rounded-full bg-brand/25" />
               <div className="h-2 w-1/2 rounded-full bg-border-secondary" />

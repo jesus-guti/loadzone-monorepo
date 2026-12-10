@@ -5,9 +5,9 @@ import {
 } from "@repo/database/age-band-policy";
 import {
   consentStateAfterOptOut,
+  type PlayerReminderConsentState,
   resolveEffectiveReminderConsentPolicy,
   resolvePushConsent,
-  type PlayerReminderConsentState,
 } from "@repo/database/reminder-consent";
 import { unsubscribePush } from "@repo/push-notifications";
 import { NextResponse } from "next/server";
@@ -51,10 +51,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     if (!player) {
-      return NextResponse.json(
-        { error: "Player not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Player not found" }, { status: 404 });
     }
 
     const subscription = await database.pushSubscription.findUnique({
