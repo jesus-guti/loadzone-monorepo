@@ -1,10 +1,7 @@
 import type { FormActionResult } from "./types";
 
 type RhfErrorTarget = {
-  setError: (
-    name: string,
-    error: { type: string; message: string }
-  ) => void;
+  setError: (name: string, error: { type: string; message: string }) => void;
 };
 
 /**

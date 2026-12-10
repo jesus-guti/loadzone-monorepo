@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { settingsPageTitle } from "@/lib/settings-navigation";
 import { ActiveTeamSwitcher } from "@/components/layouts/active-team-switcher";
 import { SettingsContent } from "@/features/settings/components/settings-content";
+import { settingsPageTitle } from "@/lib/settings-navigation";
 
 type SettingsLayoutClientProps = {
   readonly children: ReactNode;

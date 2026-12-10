@@ -5,21 +5,21 @@ import {
   BODY_REGION_IDS,
   type BodyRegionCatalogId,
 } from "@repo/database/body-region-catalog";
+import { parseBodyRegionIds } from "@repo/database/create-injury";
 import { syncPlayerStatusFromInjuries } from "@repo/database/injury-status";
 import {
   injuryNotDeletedWhere,
   softDeleteInjuryRecord,
 } from "@repo/database/injury-visibility";
-import {
-  civilDateToUtcMidnight,
-  compareCivilDates,
-} from "@repo/database/recoverable-streak";
+import { promotePainAlertToInjury } from "@repo/database/promote-pain-alert";
 import {
   findActiveSeasonIdForTeam,
   recomputeAndPersistPlayerStreak,
 } from "@repo/database/recompute-player-streak";
-import { parseBodyRegionIds } from "@repo/database/create-injury";
-import { promotePainAlertToInjury } from "@repo/database/promote-pain-alert";
+import {
+  civilDateToUtcMidnight,
+  compareCivilDates,
+} from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -30,15 +30,10 @@ export type InjuryActionResult = {
   injuryId?: string;
 };
 
-const CIVIL_DATE = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida");
+const CIVIL_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida");
 
 const bodyRegionIdSchema = z.enum(
-  BODY_REGION_IDS as unknown as [
-    BodyRegionCatalogId,
-    ...BodyRegionCatalogId[],
-  ]
+  BODY_REGION_IDS as unknown as [BodyRegionCatalogId, ...BodyRegionCatalogId[]]
 );
 
 const regionIdsSchema = z
@@ -101,11 +96,9 @@ function parseRegionIds(raw: FormDataEntryValue | null): string[] {
   }
 }
 
-function optionalDetail(
-  value: string | undefined
-): string | null | undefined {
+function optionalDetail(value: string | undefined): string | null | undefined {
   if (value === undefined) {
-    return undefined;
+    return;
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
@@ -531,9 +524,7 @@ export async function updateInjuryTriage(formData: FormData): Promise<void> {
 
   const endDateRaw = parsed.data.endDate?.trim() ?? "";
   const endDate =
-    endDateRaw.length === 0
-      ? null
-      : civilDateToUtcMidnight(endDateRaw);
+    endDateRaw.length === 0 ? null : civilDateToUtcMidnight(endDateRaw);
 
   await database.injury.update({
     where: { id: injury.id },

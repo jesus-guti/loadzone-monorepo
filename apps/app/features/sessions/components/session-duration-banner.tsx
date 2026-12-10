@@ -7,15 +7,15 @@ import {
   DialogContent,
   DialogTitle,
 } from "@repo/design-system/components/dialog";
-import { useState, type ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import { setSessionDuration } from "../actions/set-session-duration";
 import {
   clampDurationMinutes,
   displayedDurationMinutes,
   SESSION_DURATION_MAX,
   SESSION_DURATION_MIN,
-  stepDurationMinutes,
   type SessionDurationType,
+  stepDurationMinutes,
 } from "../session-duration";
 
 type SessionDurationBannerProps = {
@@ -47,7 +47,8 @@ export function SessionDurationBanner({
     setPending(false);
     if (!result.success) {
       setError(
-        result.error ?? "No se pudieron guardar los minutos. Vuelve a intentarlo."
+        result.error ??
+          "No se pudieron guardar los minutos. Vuelve a intentarlo."
       );
       return;
     }
@@ -88,7 +89,9 @@ export function SessionDurationBanner({
               aria-label="Quitar un minuto"
               className="size-14"
               disabled={pending}
-              onClick={() => setMinutes((current) => stepDurationMinutes(current, -1))}
+              onClick={() =>
+                setMinutes((current) => stepDurationMinutes(current, -1))
+              }
               size="icon"
               type="button"
               variant="outline"
@@ -119,7 +122,9 @@ export function SessionDurationBanner({
               aria-label="Añadir un minuto"
               className="size-14"
               disabled={pending}
-              onClick={() => setMinutes((current) => stepDurationMinutes(current, 1))}
+              onClick={() =>
+                setMinutes((current) => stepDurationMinutes(current, 1))
+              }
               size="icon"
               type="button"
               variant="outline"
@@ -127,9 +132,7 @@ export function SessionDurationBanner({
               <PlusIcon className="size-7" weight="fill" />
             </Button>
           </div>
-          {error ? (
-            <p className="px-4 text-sm text-danger">{error}</p>
-          ) : null}
+          {error ? <p className="px-4 text-sm text-danger">{error}</p> : null}
           <div className="px-4 pt-2 pb-4">
             <Button
               className="w-full"

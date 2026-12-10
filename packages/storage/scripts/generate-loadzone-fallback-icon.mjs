@@ -1,13 +1,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const size = Number(process.argv[2] ?? "512");
 const outPath = process.argv[3];
 
 if (!outPath) {
-  throw new Error("Usage: node generate-loadzone-fallback-icon.mjs <size> <outPath>");
+  throw new Error(
+    "Usage: node generate-loadzone-fallback-icon.mjs <size> <outPath>"
+  );
 }
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
@@ -22,6 +23,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${s
   <text x="50" y="62" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="36" font-weight="700" fill="#f4faf7">LZ</text>
 </svg>`;
 
-const png = await sharp(Buffer.from(svg)).resize(size, size).removeAlpha().png().toBuffer();
+const png = await sharp(Buffer.from(svg))
+  .resize(size, size)
+  .removeAlpha()
+  .png()
+  .toBuffer();
 await mkdir(path.dirname(outPath), { recursive: true });
 await writeFile(outPath, png);

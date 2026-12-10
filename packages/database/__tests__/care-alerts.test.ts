@@ -1,30 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ResolvedAgeBandPolicy } from "../age-band-policy";
 import {
-  DEFAULT_AGE_BAND_POLICY,
   type AgeBandPolicy,
+  DEFAULT_AGE_BAND_POLICY,
 } from "../age-band-policy";
 import {
-  DEFAULT_REMINDER_CONSENT_POLICY,
-  type ReminderConsentPolicy,
-} from "../reminder-consent";
-import {
-  GUARDIAN_CARE_FLAG_KEYS,
-  GUARDIAN_CARE_INJURY_KEYS,
-  GUARDIAN_CARE_SLICE_KEYS,
-  PLAYER_CARE_CONFIRM_MESSAGE,
-  STAFF_ONLY_CARE_SLICE_KEYS,
   civilDateToUtcNoon,
   classifyCareAlertTriggers,
   evaluateAndEmitCareAlert,
   findStaffOnlyKeysOnGuardianPayload,
+  GUARDIAN_CARE_FLAG_KEYS,
+  GUARDIAN_CARE_INJURY_KEYS,
+  GUARDIAN_CARE_SLICE_KEYS,
+  type GuardianCareSlice,
   getCivilDateString,
   guardianCareFlagSchema,
   guardianCareSliceSchema,
   isCareAlertReceiveAllowed,
+  PLAYER_CARE_CONFIRM_MESSAGE,
+  STAFF_ONLY_CARE_SLICE_KEYS,
   toGuardianCareSlice,
-  type GuardianCareSlice,
 } from "../care-alerts";
-import type { ResolvedAgeBandPolicy } from "../age-band-policy";
+import {
+  DEFAULT_REMINDER_CONSENT_POLICY,
+  type ReminderConsentPolicy,
+} from "../reminder-consent";
 
 function resolvedAge(
   partial: Partial<ResolvedAgeBandPolicy> &
@@ -36,7 +36,8 @@ function resolvedAge(
   const careReceive =
     partial.guardianCareAlertReceive ??
     (parentalSupervisionActive &&
-      (partial.policy ?? DEFAULT_AGE_BAND_POLICY).guardianCareAlertReceiveEnabled);
+      (partial.policy ?? DEFAULT_AGE_BAND_POLICY)
+        .guardianCareAlertReceiveEnabled);
 
   return {
     ageYearsComplete: partial.ageYearsComplete ?? 12,
@@ -203,7 +204,9 @@ describe("classifyCareAlertTriggers", () => {
       },
     ]);
     for (const flag of result[0]?.careFlags ?? []) {
-      expect(Object.keys(flag).sort()).toEqual([...GUARDIAN_CARE_FLAG_KEYS].sort());
+      expect(Object.keys(flag).sort()).toEqual(
+        [...GUARDIAN_CARE_FLAG_KEYS].sort()
+      );
       expect(flag).not.toHaveProperty("value");
     }
   });
@@ -317,9 +320,9 @@ describe("GuardianCareSlice allow-list (JES-49)", () => {
     expect(guardianCareSliceSchema.safeParse(withFlagValue).success).toBe(
       false
     );
-    expect(guardianCareFlagSchema.safeParse(withFlagValue.careFlags[0]).success).toBe(
-      false
-    );
+    expect(
+      guardianCareFlagSchema.safeParse(withFlagValue.careFlags[0]).success
+    ).toBe(false);
 
     const withInjurySeverity = {
       playerDisplayName: "Alex",

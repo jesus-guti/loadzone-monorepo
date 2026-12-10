@@ -8,7 +8,7 @@ import {
 describe("primerosPasos chrome storage", () => {
   it("builds User×Club key", () => {
     expect(primerosPasosChromeKey("user-1", "club-9")).toBe(
-      "loadzone.primerosPasos.chrome.v1:user-1:club-9",
+      "loadzone.primerosPasos.chrome.v1:user-1:club-9"
     );
   });
 
@@ -33,7 +33,7 @@ describe("shouldAutoHidePrimerosPasos", () => {
         completedCount: 5,
         totalCount: 5,
         chrome: "expanded",
-      }),
+      })
     ).toBe(true);
   });
 
@@ -44,7 +44,7 @@ describe("shouldAutoHidePrimerosPasos", () => {
         completedCount: 5,
         totalCount: 5,
         chrome: "expanded",
-      }),
+      })
     ).toBe(true);
   });
 
@@ -55,7 +55,7 @@ describe("shouldAutoHidePrimerosPasos", () => {
         completedCount: 5,
         totalCount: 5,
         chrome: "expanded",
-      }),
+      })
     ).toBe(false);
   });
 
@@ -66,7 +66,7 @@ describe("shouldAutoHidePrimerosPasos", () => {
         completedCount: 5,
         totalCount: 5,
         chrome: "minimized",
-      }),
+      })
     ).toBe(false);
     expect(
       shouldAutoHidePrimerosPasos({
@@ -74,7 +74,7 @@ describe("shouldAutoHidePrimerosPasos", () => {
         completedCount: 5,
         totalCount: 5,
         chrome: "dismissed",
-      }),
+      })
     ).toBe(false);
   });
 });

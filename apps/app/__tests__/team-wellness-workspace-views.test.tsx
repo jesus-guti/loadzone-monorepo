@@ -1,17 +1,19 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TeamWellnessWorkspace } from "@/features/wellness/components/team-wellness-workspace";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 
 vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-  }: {
-    children: ReactNode;
-    href: string;
-  }) => <a href={href}>{children}</a>,
+  default: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 vi.mock("@/features/wellness/actions/remind-pending-players", () => ({
@@ -44,9 +46,7 @@ function createPlayer(
 describe("TeamWellnessWorkspace exclusive roster views", () => {
   it("places Tarjetas / Lista above the team summary", () => {
     const { container } = render(
-      <TeamWellnessWorkspace
-        players={[createPlayer()]}
-      />
+      <TeamWellnessWorkspace players={[createPlayer()]} />
     );
 
     const text = container.textContent ?? "";
@@ -57,22 +57,20 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
 
   it("shows player cards and no comparison table in Tarjetas", () => {
     const { container } = render(
-      <TeamWellnessWorkspace
-        players={[createPlayer()]}
-      />
+      <TeamWellnessWorkspace players={[createPlayer()]} />
     );
 
     expect(screen.getByText("Sin responder")).toBeDefined();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.queryByRole("list", { name: "Comparativa de bienestar" })).toBeNull();
+    expect(
+      screen.queryByRole("list", { name: "Comparativa de bienestar" })
+    ).toBeNull();
     expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
   });
 
   it("shows comparison table and mobile list with all metrics in Lista, not cards", () => {
     const { container } = render(
-      <TeamWellnessWorkspace
-        players={[createPlayer()]}
-      />
+      <TeamWellnessWorkspace players={[createPlayer()]} />
     );
 
     fireEvent.click(screen.getByRole("tab", { name: LISTA_TAB_PATTERN }));
@@ -82,8 +80,12 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
     expect(
       within(screen.getByRole("table")).getByText("Jugador Uno")
     ).toBeDefined();
-    expect(within(screen.getByRole("table")).getByText("Pre sesión")).toBeDefined();
-    expect(within(screen.getByRole("table")).getByText("Post sesión")).toBeDefined();
+    expect(
+      within(screen.getByRole("table")).getByText("Pre sesión")
+    ).toBeDefined();
+    expect(
+      within(screen.getByRole("table")).getByText("Post sesión")
+    ).toBeDefined();
 
     const list = screen.getByRole("list", { name: "Comparativa de bienestar" });
     expect(within(list).getByText("Jugador Uno")).toBeDefined();
@@ -155,10 +157,7 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
     ];
 
     const { container } = render(
-      <TeamWellnessWorkspace
-        players={roster}
-        wellnessLimits={wellnessLimits}
-      />
+      <TeamWellnessWorkspace players={roster} wellnessLimits={wellnessLimits} />
     );
 
     const cardNames = [...container.querySelectorAll('[data-slot="card"]')].map(

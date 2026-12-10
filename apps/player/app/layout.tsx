@@ -5,8 +5,8 @@ import { cn } from "@repo/design-system/lib/utils";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
-import { ServiceWorkerRegister } from "./components/sw-register";
 import { cromoInstrument } from "../lib/cromo-fonts";
+import { ServiceWorkerRegister } from "./components/sw-register";
 
 export const metadata: Metadata = {
   title: "LoadZone",
@@ -14,7 +14,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   appleWebApp: {
     capable: true,

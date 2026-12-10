@@ -1,7 +1,4 @@
-import {
-  DEFAULT_AGE_BAND,
-  type AgeBand,
-} from "./age-band";
+import { type AgeBand, DEFAULT_AGE_BAND } from "./age-band";
 
 export { DEFAULT_AGE_BAND, type AgeBand };
 

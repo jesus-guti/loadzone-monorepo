@@ -20,7 +20,10 @@ export function PrimerosPasosReopenSection({
   userId,
   clubId,
 }: PrimerosPasosReopenSectionProperties): ReactElement | null {
-  const { chrome, setChrome, hydrated } = usePrimerosPasosChrome(userId, clubId);
+  const { chrome, setChrome, hydrated } = usePrimerosPasosChrome(
+    userId,
+    clubId
+  );
 
   if (!hydrated || chrome !== "dismissed") {
     return null;
@@ -39,7 +42,12 @@ export function PrimerosPasosReopenSection({
     >
       <SettingsRow label="Panel lateral">
         <div className="flex justify-end">
-          <Button onClick={handleRestore} size="sm" type="button" variant="outline">
+          <Button
+            onClick={handleRestore}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
             Mostrar Primeros pasos
           </Button>
         </div>

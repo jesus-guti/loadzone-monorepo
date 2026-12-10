@@ -2,10 +2,16 @@
 
 import { Button } from "@repo/design-system/components/button";
 import { Label } from "@repo/design-system/components/label";
-import { cn } from "@repo/design-system/lib/utils";
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
-import type { ReactElement } from "react";
 import { toast } from "@repo/design-system/components/sonner";
+import { cn } from "@repo/design-system/lib/utils";
+import type { ReactElement } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { DatePicker } from "@/components/date-picker";
 import { createSeason, createSeasonFromShell } from "../actions/season-actions";
 import {
@@ -17,11 +23,11 @@ import {
   defaultSeasonCycle,
   officialStartDate,
   roundedWeeks,
+  type SeasonCycleDates,
   seasonCycleLabel,
   seasonPersistedName,
   seasonRangeError,
   startYearOptions,
-  type SeasonCycleDates,
 } from "../lib/season-cycle";
 
 type ConfigureSeasonFormProps = {
@@ -120,7 +126,11 @@ export function ConfigureSeasonForm({
 
   const hiddenFields = (
     <>
-      <input name="name" type="hidden" value={seasonPersistedName(cycle.startYear)} />
+      <input
+        name="name"
+        type="hidden"
+        value={seasonPersistedName(cycle.startYear)}
+      />
       <input name="startDate" type="hidden" value={cycle.startDate} />
       <input name="preSeasonEnd" type="hidden" value={cycle.preSeasonEnd} />
       <input name="endDate" type="hidden" value={cycle.endDate} />
@@ -170,7 +180,9 @@ export function ConfigureSeasonForm({
             <Label htmlFor="configure-season-pre-end">Fin</Label>
             <DatePicker
               id="configure-season-pre-end"
-              onChange={(value) => applyCycle({ ...cycle, preSeasonEnd: value })}
+              onChange={(value) =>
+                applyCycle({ ...cycle, preSeasonEnd: value })
+              }
               required
               value={cycle.preSeasonEnd}
             />

@@ -15,11 +15,11 @@ export default async function EquipoSettingsPage() {
 
   return (
     <EquipoSettingsForm
+      initialCategory={staffContext.activeTeam.category ?? ""}
+      initialDefaultFormation={staffContext.activeTeam.defaultFormation}
+      initialTimezone={staffContext.activeTeam.timezone}
       key={staffContext.activeTeam.id}
       teamId={staffContext.activeTeam.id}
-      initialDefaultFormation={staffContext.activeTeam.defaultFormation}
-      initialCategory={staffContext.activeTeam.category ?? ""}
-      initialTimezone={staffContext.activeTeam.timezone}
     />
   );
 }

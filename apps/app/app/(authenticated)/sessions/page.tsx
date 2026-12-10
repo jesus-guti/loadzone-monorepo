@@ -1,13 +1,13 @@
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { database } from "@repo/database";
 import { Button } from "@repo/design-system/components/button";
-import { PlusIcon } from "@phosphor-icons/react/ssr";
-import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentStaffContext } from "@/lib/auth-context";
+import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
 import { SessionCalendar } from "@/features/sessions";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Sesiones | LoadZone",
@@ -17,7 +17,7 @@ const CALENDAR_RANGE_DAYS = 90;
 
 const SessionsPage = async (): Promise<ReactElement> => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     notFound();
   }
 
@@ -48,7 +48,15 @@ const SessionsPage = async (): Promise<ReactElement> => {
   return (
     <>
       <Header page="Sesiones" pages={["LoadZone"]}>
-        <Button size="sm" render={<Link aria-label="Añadir sesión" href="/sessions/new"><PlusIcon className="size-4 md:mr-1" /><span className="hidden md:inline">Añadir sesión</span></Link>} />
+        <Button
+          render={
+            <Link aria-label="Añadir sesión" href="/sessions/new">
+              <PlusIcon className="size-4 md:mr-1" />
+              <span className="hidden md:inline">Añadir sesión</span>
+            </Link>
+          }
+          size="sm"
+        />
       </Header>
       <div className="flex-1 p-4 md:p-6">
         <SessionCalendar

@@ -14,7 +14,11 @@ type ProfileActionResult = {
 };
 
 const profileSchema = z.object({
-  name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
+  name: z
+    .string()
+    .trim()
+    .min(2, "El nombre debe tener al menos 2 caracteres")
+    .max(100),
 });
 
 export async function updateCurrentUserProfile(
@@ -93,7 +97,10 @@ export async function updateCurrentUserProfile(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "No se pudo actualizar el perfil.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el perfil.",
     };
   }
 }

@@ -23,7 +23,9 @@ function isExplicitHeicBrand(bytes: Uint8Array): boolean {
   }
 
   const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
-  return brand === "heic" || brand === "heix" || brand === "hevc" || brand === "hevx";
+  return (
+    brand === "heic" || brand === "heix" || brand === "hevc" || brand === "hevx"
+  );
 }
 
 function containsFourCc(bytes: Uint8Array, marker: string): boolean {
@@ -47,7 +49,12 @@ function containsFourCc(bytes: Uint8Array, marker: string): boolean {
 }
 
 function isJpegMagic(bytes: Uint8Array): boolean {
-  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  );
 }
 
 function isPngMagic(bytes: Uint8Array): boolean {
@@ -73,9 +80,15 @@ function isWebpMagic(bytes: Uint8Array): boolean {
   }
 
   const riff =
-    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46;
   const webp =
-    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50;
 
   return riff && webp;
 }

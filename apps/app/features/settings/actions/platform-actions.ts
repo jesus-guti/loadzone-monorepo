@@ -6,14 +6,14 @@ import {
   DemoTeamCatchUpError,
 } from "@repo/database/demo-team-catchup";
 import {
-  StaffIdentityError,
   changeUserEmail,
   createClub,
   listOperableClubs,
   type StaffIdentityClient,
+  StaffIdentityError,
 } from "@repo/database/staff-identity";
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import {
   ACTIVE_CLUB_COOKIE_NAME,
   getCurrentStaffContext,
@@ -38,8 +38,7 @@ function asActionError(error: unknown): PlatformActionResult {
 }
 
 async function requirePlatformUser(): Promise<
-  | { userId: string }
-  | PlatformActionResult
+  { userId: string } | PlatformActionResult
 > {
   const staffContext = await getCurrentStaffContext();
   if (!staffContext || staffContext.platformRole !== "SUPER_ADMIN") {

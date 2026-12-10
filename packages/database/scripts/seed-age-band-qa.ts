@@ -20,13 +20,16 @@ import { hash } from "bcryptjs";
 import { config as loadEnv } from "dotenv";
 import ws from "ws";
 import {
+  type AgeBand,
   DEFAULT_AGE_BAND_POLICY,
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
-  type AgeBand,
 } from "../age-band-policy";
 import { ensureBaseFormTemplatesWithDb } from "../bootstrap/base-form-templates";
-import { PrismaClient, type PlayerReminderConsentState } from "../generated/client";
+import {
+  type PlayerReminderConsentState,
+  PrismaClient,
+} from "../generated/client";
 import { keys } from "../keys";
 import {
   DEFAULT_REMINDER_CONSENT_POLICY,
@@ -110,7 +113,8 @@ const PLAYER_SPECS: SeedPlayerSpec[] = [
     currentStreak: 3,
     longestStreak: 5,
     caseIds: ["A2", "C2", "B1", "B4"],
-    notes: "Guided default; opt-in required for player push. Cromo: dorsal 12 + Plata/plate (3d).",
+    notes:
+      "Guided default; opt-in required for player push. Cromo: dorsal 12 + Plata/plate (3d).",
   },
   {
     key: "guided-opted-in",
@@ -283,10 +287,9 @@ async function main(): Promise<void> {
 
   const membership = await database.membership.upsert({
     where: {
-      userId_clubId_role: {
+      userId_clubId: {
         userId: staffUser.id,
         clubId: club.id,
-        role: "COORDINATOR",
       },
     },
     create: {
@@ -375,8 +378,10 @@ async function main(): Promise<void> {
     }),
   ]);
 
-  if (!preTemplate || !postTemplate) {
-    throw new Error("System form templates missing after ensureBaseFormTemplatesWithDb");
+  if (!(preTemplate && postTemplate)) {
+    throw new Error(
+      "System form templates missing after ensureBaseFormTemplatesWithDb"
+    );
   }
 
   for (const fillMoment of ["PRE_SESSION", "POST_SESSION"] as const) {
@@ -485,7 +490,8 @@ async function main(): Promise<void> {
     const consent = resolvePushConsent({
       resolvedAge: resolved,
       reminderConsentPolicy: reminderPolicy,
-      playerConsentState: row.reminderConsentState as PlayerReminderConsentState,
+      playerConsentState:
+        row.reminderConsentState as PlayerReminderConsentState,
       hasActiveSubscription: false,
     });
 

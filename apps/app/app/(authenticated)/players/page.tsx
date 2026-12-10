@@ -1,11 +1,9 @@
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { database } from "@repo/database";
 import { effectiveCurrentStreak } from "@repo/database/recoverable-streak";
-import { resolveStorageUrl } from "@repo/storage/shared";
-import { PlusIcon } from "@phosphor-icons/react/ssr";
-import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
-import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
-import { Button } from "@repo/design-system/components/button";
 import { Badge } from "@repo/design-system/components/badge";
+import { Button } from "@repo/design-system/components/button";
+import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
 import {
   Table,
   TableBody,
@@ -14,16 +12,18 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/table";
+import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
+import { resolveStorageUrl } from "@repo/storage/shared";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getCurrentStaffContext } from "@/lib/auth-context";
+import { notFound } from "next/navigation";
 import { Header } from "@/components/layouts/header";
 import {
   ArchiveButton,
   CopyTokenButton,
   PlayerPhotoCell,
 } from "@/features/players";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Jugadores | LoadZone",
@@ -86,7 +86,15 @@ const PlayersPage = async () => {
     <>
       <Header page="Jugadores" pages={["LoadZone"]}>
         <div className="px-4">
-          <Button size="sm" render={<Link href="/players/new"><PlusIcon className="mr-1 size-4" />Añadir jugador</Link>} />
+          <Button
+            render={
+              <Link href="/players/new">
+                <PlusIcon className="mr-1 size-4" />
+                Añadir jugador
+              </Link>
+            }
+            size="sm"
+          />
         </div>
       </Header>
 
@@ -99,7 +107,16 @@ const PlayersPage = async () => {
             <p className="mt-1 text-sm text-text-secondary">
               Añade tu primer jugador para ver wellness y enlaces de check-in.
             </p>
-            <Button className="mt-4" size="sm" render={<Link href="/players/new"><PlusIcon className="mr-1 size-4" />Añadir jugador</Link>} />
+            <Button
+              className="mt-4"
+              render={
+                <Link href="/players/new">
+                  <PlusIcon className="mr-1 size-4" />
+                  Añadir jugador
+                </Link>
+              }
+              size="sm"
+            />
           </div>
         ) : (
           <Table>
@@ -137,8 +154,8 @@ const PlayersPage = async () => {
                   </TableCell>
                   <TableCell>
                     <Link
-                      href={`/players/${player.id}`}
                       className="font-medium text-text-primary hover:underline"
+                      href={`/players/${player.id}`}
                     >
                       {player.name}
                     </Link>
@@ -152,8 +169,8 @@ const PlayersPage = async () => {
                     {player.currentStreak > 0 && (
                       <span className="flex items-center gap-1 text-sm">
                         <StreakFireIcon
-                          className="size-3"
                           backColor={STREAK_FIRE_TONE.back}
+                          className="size-3"
                           frontColor={STREAK_FIRE_TONE.front}
                         />
                         {player.currentStreak}
@@ -162,15 +179,23 @@ const PlayersPage = async () => {
                   </TableCell>
                   <TableCell className="text-sm text-text-secondary">
                     {player.entries[0]
-                      ? new Date(
-                          player.entries[0].date
-                        ).toLocaleDateString("es-ES")
+                      ? new Date(player.entries[0].date).toLocaleDateString(
+                          "es-ES"
+                        )
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <CopyTokenButton token={player.token} />
-                      <Button variant="ghost" size="sm" render={<Link href={`/players/${player.id}/edit`}>Editar</Link>} />
+                      <Button
+                        render={
+                          <Link href={`/players/${player.id}/edit`}>
+                            Editar
+                          </Link>
+                        }
+                        size="sm"
+                        variant="ghost"
+                      />
                       <ArchiveButton
                         playerId={player.id}
                         playerName={player.name}
@@ -180,7 +205,7 @@ const PlayersPage = async () => {
                 </TableRow>
               ))}
             </TableBody>
-            </Table>
+          </Table>
         )}
       </div>
     </>

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import { database } from "@repo/database";
 import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WellnessSettingsForm } from "@/features/settings/components/wellness-settings-form";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -66,17 +66,17 @@ export default async function WellnessSettingsPage() {
   return (
     <WellnessSettingsForm
       key={staffContext.activeTeam.id}
-      teamId={staffContext.activeTeam.id}
-      preTemplates={preTemplates}
-      postTemplates={postTemplates}
-      selectedPreForm={selectedPreForm}
-      selectedPostForm={selectedPostForm}
-      preSessionReminderMinutes={
-        staffContext.activeTeam.preSessionReminderMinutes ?? 120
-      }
       postSessionReminderMinutes={
         staffContext.activeTeam.postSessionReminderMinutes ?? 30
       }
+      postTemplates={postTemplates}
+      preSessionReminderMinutes={
+        staffContext.activeTeam.preSessionReminderMinutes ?? 120
+      }
+      preTemplates={preTemplates}
+      selectedPostForm={selectedPostForm}
+      selectedPreForm={selectedPreForm}
+      teamId={staffContext.activeTeam.id}
       wellnessLimits={{
         soreness: limits?.soreness ?? null,
         recovery: limits?.recovery ?? null,

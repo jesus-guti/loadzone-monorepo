@@ -1,11 +1,11 @@
 import { database } from "@repo/database";
-import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCurrentStaffContext } from "@/lib/auth-context";
+import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
 import { EditSessionForm } from "@/features/sessions";
 import type { EditableSession } from "@/features/sessions/components/edit-session-form";
+import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Editar sesión | LoadZone",
@@ -84,7 +84,10 @@ const EditSessionPage = async ({
 
   return (
     <>
-      <Header page="Editar sesión" pages={["LoadZone", "Sesiones", session.title]} />
+      <Header
+        page="Editar sesión"
+        pages={["LoadZone", "Sesiones", session.title]}
+      />
       <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 max-w-3xl mx-auto w-full">
         <EditSessionForm locations={locations} session={editableSession} />
       </div>

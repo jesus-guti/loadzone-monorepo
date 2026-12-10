@@ -1,19 +1,19 @@
 "use server";
 
 import { database } from "@repo/database";
+import type { AgeBand } from "@repo/database/age-band-policy";
 import {
   evaluateAndEmitCareAlert,
   PLAYER_CARE_CONFIRM_MESSAGE,
 } from "@repo/database/care-alerts";
-import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
+import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
 import {
   evaluateImmediateWellnessFlags,
-  parseWellnessLimits,
   type ImmediateWellnessFlag,
+  parseWellnessLimits,
   type WellnessLimits,
 } from "@repo/database/wellness-limits";
-import type { AgeBand } from "@repo/database/age-band-policy";
 import { z } from "zod";
 
 const submissionSchema = z.object({
@@ -230,7 +230,10 @@ async function parseSubmission(
       continue;
     }
 
-    const parsedValue = parseQuestionValue(formData.get(question.key), question);
+    const parsedValue = parseQuestionValue(
+      formData.get(question.key),
+      question
+    );
     if (question.required && parsedValue == null) {
       return { ok: false, error: `Falta completar: ${question.label}.` };
     }

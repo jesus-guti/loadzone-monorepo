@@ -37,11 +37,15 @@ export async function setActiveWellnessDate(dateValue: string): Promise<void> {
 
   const todayCivilDay = teamCivilToday(staffContext.activeTeam.timezone);
   const cookieStore = await cookies();
-  cookieStore.set(ACTIVE_WELLNESS_DATE_COOKIE_NAME, serializeWellnessDateCookie(dateValue, todayCivilDay), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  cookieStore.set(
+    ACTIVE_WELLNESS_DATE_COOKIE_NAME,
+    serializeWellnessDateCookie(dateValue, todayCivilDay),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    }
+  );
 }

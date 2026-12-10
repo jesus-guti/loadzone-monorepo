@@ -1,5 +1,10 @@
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  MinusIcon,
+  PhoneCallIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
-import { CheckIcon, MinusIcon, ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { env } from "@/env";
 
@@ -29,12 +34,12 @@ const Pricing = () => (
             </p>
             <Button
               className="mt-8 gap-4"
-              variant="outline"
               render={
                 <Link href={env.NEXT_PUBLIC_APP_URL}>
                   Try it <ArrowRightIcon className="h-4 w-4" />
                 </Link>
               }
+              variant="outline"
             />
           </div>
           <div className="flex flex-col gap-2 px-3 py-1 md:px-6 md:py-4">
@@ -68,12 +73,12 @@ const Pricing = () => (
             </p>
             <Button
               className="mt-8 gap-4"
-              variant="outline"
               render={
                 <Link href="/contact">
                   Contact us <PhoneCallIcon className="h-4 w-4" />
                 </Link>
               }
+              variant="outline"
             />
           </div>
           <div className="col-span-3 px-3 py-4 lg:col-span-1 lg:px-6">

@@ -1,7 +1,4 @@
-import {
-  ArrowRightIcon,
-  MagnifyingGlassIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 

@@ -7,17 +7,17 @@
  * In-memory stubs only — no save-entry.
  */
 
-import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { useSearchParams } from "next/navigation";
+import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  type AgeBand,
   DEMO_PLAYER_NAME,
   DEMO_TEAM_NAME,
-  STUB_QUESTIONS,
+  type PrototypeVariant,
   parseBand,
   parseLabStreak,
   parseVariant,
-  type AgeBand,
-  type PrototypeVariant,
+  STUB_QUESTIONS,
 } from "./constants";
 import { PrototypeSwitcher } from "./switcher";
 import { VariantAFocus } from "./variant-a-focus";
@@ -53,13 +53,16 @@ export function PrototypeCheckinLab({
     setCompleted(false);
   }, [variant, band]);
 
-  const careTriggered = useMemo(() => {
-    return STUB_QUESTIONS.some((question) => {
-      if (!question.careRelevant || question.careThreshold == null) return false;
-      const value = answers[question.id];
-      return value !== undefined && value >= question.careThreshold;
-    });
-  }, [answers]);
+  const careTriggered = useMemo(
+    () =>
+      STUB_QUESTIONS.some((question) => {
+        if (!question.careRelevant || question.careThreshold == null)
+          return false;
+        const value = answers[question.id];
+        return value !== undefined && value >= question.careThreshold;
+      }),
+    [answers]
+  );
 
   const onAnswer = useCallback((questionId: string, value: number) => {
     setAnswers((prev) => {
@@ -69,7 +72,8 @@ export function PrototypeCheckinLab({
         setCompleted(true);
         setStep(STUB_QUESTIONS.length);
       } else {
-        const nextIndex = STUB_QUESTIONS.findIndex((q) => q.id === questionId) + 1;
+        const nextIndex =
+          STUB_QUESTIONS.findIndex((q) => q.id === questionId) + 1;
         setStep(nextIndex);
       }
       return next;
@@ -107,11 +111,11 @@ export function PrototypeCheckinLab({
       ) : null}
 
       <PrototypeSwitcher
-        variant={variant}
         band={band}
-        streakCount={streakCount}
-        simulateMiss={simulateMiss}
         onToggleMiss={() => setSimulateMiss((value) => !value)}
+        simulateMiss={simulateMiss}
+        streakCount={streakCount}
+        variant={variant}
       />
     </div>
   );

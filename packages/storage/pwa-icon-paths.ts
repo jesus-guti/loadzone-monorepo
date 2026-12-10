@@ -96,7 +96,7 @@ export function resolvePwaIconUrls(input: {
   const secret = input.secret?.trim();
   const publicBaseUrl = input.publicBaseUrl?.trim();
 
-  if (!secret || !publicBaseUrl) {
+  if (!(secret && publicBaseUrl)) {
     return { source: "loadzone", urls: LOADZONE_PWA_ICON_URLS };
   }
 

@@ -112,9 +112,9 @@ describe("evaluateImmediateWellnessFlags", () => {
       { recovery: 1, energy: 1, soreness: 5, sleepHours: 3, sleepQuality: 1 },
       limits
     );
-    expect(flags.filter((flag) => flag.careRelevant).map((f) => f.metric)).toEqual([
-      "soreness",
-    ]);
+    expect(
+      flags.filter((flag) => flag.careRelevant).map((f) => f.metric)
+    ).toEqual(["soreness"]);
   });
 
   it("never classifies ACWR — ACWR is not a wellnessLimits metric", () => {
@@ -123,7 +123,9 @@ describe("evaluateImmediateWellnessFlags", () => {
       limits
     );
     expect(flags).toEqual([]);
-    expect(flags.some((flag) => (flag.metric as string) === "acwr")).toBe(false);
+    expect(flags.some((flag) => (flag.metric as string) === "acwr")).toBe(
+      false
+    );
   });
 });
 

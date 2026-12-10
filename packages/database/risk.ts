@@ -1,4 +1,4 @@
-import { type RiskLevel } from "./generated/client";
+import type { RiskLevel } from "./generated/client";
 import { RISK_THRESHOLDS } from "./risk-thresholds";
 
 export { RISK_THRESHOLDS } from "./risk-thresholds";

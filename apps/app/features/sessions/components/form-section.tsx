@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { cn } from "@repo/design-system/lib/utils";
+import type { ReactNode } from "react";
 
 type FormSectionProps = {
   readonly title: string;
@@ -35,11 +35,7 @@ type FieldLabelProps = {
   readonly className?: string;
 };
 
-export function FieldLabel({
-  children,
-  htmlFor,
-  className,
-}: FieldLabelProps) {
+export function FieldLabel({ children, htmlFor, className }: FieldLabelProps) {
   return (
     <label
       className={cn(

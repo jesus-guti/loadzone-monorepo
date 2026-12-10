@@ -6,13 +6,7 @@ import { keys as storage } from "@repo/storage/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 
 export const env = createEnv({
-  extends: [
-    ai(),
-    auth(),
-    core(),
-    database(),
-    storage(),
-  ],
+  extends: [ai(), auth(), core(), database(), storage()],
   server: {},
   client: {},
   runtimeEnv: {},

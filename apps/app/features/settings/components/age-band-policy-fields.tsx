@@ -24,18 +24,20 @@ function CheckboxRow({
 }) {
   return (
     <label
-      htmlFor={id}
       className="flex cursor-pointer items-start gap-3 border-t border-border-secondary py-3 first:border-t-0"
+      htmlFor={id}
     >
       <input
+        className="mt-1 size-4 rounded border-border-secondary accent-brand"
+        defaultChecked={defaultChecked}
         id={id}
         name={name}
         type="checkbox"
-        defaultChecked={defaultChecked}
-        className="mt-1 size-4 rounded border-border-secondary accent-brand"
       />
       <span className="space-y-0.5">
-        <span className="block text-sm font-medium text-text-primary">{label}</span>
+        <span className="block text-sm font-medium text-text-primary">
+          {label}
+        </span>
         <span className="block text-xs text-text-secondary">{description}</span>
       </span>
     </label>
@@ -52,11 +54,11 @@ export function AgeBandPolicyFields({
     <div className="space-y-4">
       {showInheritToggle ? (
         <CheckboxRow
-          id={`${idPrefix}-use-club`}
-          name="age_useClubDefaults"
-          label="Usar valores del club"
-          description="Si está marcado, este equipo hereda la política del club (o los valores seguros por defecto)."
           defaultChecked={inheritChecked}
+          description="Si está marcado, este equipo hereda la política del club (o los valores seguros por defecto)."
+          id={`${idPrefix}-use-club`}
+          label="Usar valores del club"
+          name="age_useClubDefaults"
         />
       ) : null}
 
@@ -66,13 +68,13 @@ export function AgeBandPolicyFields({
             Asistida hasta (edad exclusiva)
           </Label>
           <Input
-            id={`${idPrefix}-assisted`}
-            name="age_assistedMaxAgeExclusive"
-            type="number"
-            min={0}
-            max={100}
             defaultValue={String(policy.assistedMaxAgeExclusive)}
+            id={`${idPrefix}-assisted`}
+            max={100}
+            min={0}
+            name="age_assistedMaxAgeExclusive"
             required
+            type="number"
           />
           <p className="text-xs text-text-secondary">
             Ejemplo: 10 → asistida de 0 a 9 años.
@@ -83,13 +85,13 @@ export function AgeBandPolicyFields({
             Guiada hasta (edad exclusiva)
           </Label>
           <Input
-            id={`${idPrefix}-guided`}
-            name="age_guidedMaxAgeExclusive"
-            type="number"
-            min={0}
-            max={100}
             defaultValue={String(policy.guidedMaxAgeExclusive)}
+            id={`${idPrefix}-guided`}
+            max={100}
+            min={0}
+            name="age_guidedMaxAgeExclusive"
             required
+            type="number"
           />
           <p className="text-xs text-text-secondary">
             Independiente empieza en este valor.
@@ -98,16 +100,17 @@ export function AgeBandPolicyFields({
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-majority`}>Mayoría de edad</Label>
           <Input
-            id={`${idPrefix}-majority`}
-            name="age_adultMajorityAge"
-            type="number"
-            min={0}
-            max={100}
             defaultValue={String(policy.adultMajorityAge)}
+            id={`${idPrefix}-majority`}
+            max={100}
+            min={0}
+            name="age_adultMajorityAge"
             required
+            type="number"
           />
           <p className="text-xs text-text-secondary">
-            Bajo este umbral, la supervisión independiente opcional puede aplicar.
+            Bajo este umbral, la supervisión independiente opcional puede
+            aplicar.
           </p>
         </div>
       </div>
@@ -117,25 +120,25 @@ export function AgeBandPolicyFields({
           Supervisión parental
         </p>
         <CheckboxRow
-          id={`${idPrefix}-youth-supervision`}
-          name="age_independentYouthSupervisionEnabled"
-          label="Supervisión en independiente juvenil"
-          description="Activa la capa parental para jugadores independientes por debajo de la mayoría de edad (p. ej. 14–15)."
           defaultChecked={policy.independentYouthSupervisionEnabled}
+          description="Activa la capa parental para jugadores independientes por debajo de la mayoría de edad (p. ej. 14–15)."
+          id={`${idPrefix}-youth-supervision`}
+          label="Supervisión en independiente juvenil"
+          name="age_independentYouthSupervisionEnabled"
         />
         <CheckboxRow
-          id={`${idPrefix}-miss`}
-          name="age_guardianMissReceiveEnabled"
-          label="Tutor recibe avisos de falta"
-          description="Cuando la capa parental está activa, el tutor puede recibir avisos de check-in no completado."
           defaultChecked={policy.guardianMissReceiveEnabled}
+          description="Cuando la capa parental está activa, el tutor puede recibir avisos de check-in no completado."
+          id={`${idPrefix}-miss`}
+          label="Tutor recibe avisos de falta"
+          name="age_guardianMissReceiveEnabled"
         />
         <CheckboxRow
-          id={`${idPrefix}-care`}
-          name="age_guardianCareAlertReceiveEnabled"
-          label="Tutor recibe alertas de cuidado"
-          description="Cuando la capa parental está activa, el tutor puede recibir alertas de cuidado relevantes."
           defaultChecked={policy.guardianCareAlertReceiveEnabled}
+          description="Cuando la capa parental está activa, el tutor puede recibir alertas de cuidado relevantes."
+          id={`${idPrefix}-care`}
+          label="Tutor recibe alertas de cuidado"
+          name="age_guardianCareAlertReceiveEnabled"
         />
       </div>
     </div>

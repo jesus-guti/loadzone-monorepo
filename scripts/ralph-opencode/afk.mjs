@@ -1,8 +1,8 @@
 import {
   buildPrompt,
-  getOrStartServer,
-  getModelConfig,
   getAgentName,
+  getModelConfig,
+  getOrStartServer,
   parseRalphArgs,
   printUsage,
 } from "./shared.mjs";
@@ -24,8 +24,10 @@ async function main() {
   const [featureSlug, iterationsRaw] = parseRalphArgs(process.argv);
   const iterations = parseIterations(iterationsRaw);
 
-  if (!featureSlug || !iterations) {
-    printUsage("Usage: node ./ralph-opencode/afk.mjs <feature-slug> <iterations>");
+  if (!(featureSlug && iterations)) {
+    printUsage(
+      "Usage: node ./ralph-opencode/afk.mjs <feature-slug> <iterations>"
+    );
     printUsage("       pnpm ralph-opencode:afk previewer-live-sync 5");
     process.exit(1);
   }
@@ -47,12 +49,14 @@ async function main() {
         });
 
         const sessionCreateResult = await client.session.create({
-          body: { title: `ralph-opencode: ${featureSlug} iteration ${iteration}` },
+          body: {
+            title: `ralph-opencode: ${featureSlug} iteration ${iteration}`,
+          },
         });
         session = sessionCreateResult.data;
 
         process.stderr.write(
-          `[opencode] iteration ${iteration}/${iterations} session=${session.id} agent=${agentName}\n`,
+          `[opencode] iteration ${iteration}/${iterations} session=${session.id} agent=${agentName}\n`
         );
 
         const result = await client.session.prompt({
@@ -82,12 +86,16 @@ async function main() {
         const fullText = collectText(parts);
 
         if (fullText.includes("<promise>NO MORE TASKS</promise>")) {
-          process.stderr.write(`[opencode] complete after ${iteration} iteration(s)\n`);
+          process.stderr.write(
+            `[opencode] complete after ${iteration} iteration(s)\n`
+          );
           return;
         }
       } finally {
         if (session) {
-          await client.session.delete({ path: { id: session.id } }).catch(() => {});
+          await client.session
+            .delete({ path: { id: session.id } })
+            .catch(() => {});
         }
       }
     }

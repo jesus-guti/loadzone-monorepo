@@ -16,7 +16,7 @@ export function WellnessBaselineEmptyStates({
   needsSeason,
   needsPlayers,
 }: WellnessBaselineEmptyStatesProps): React.JSX.Element | null {
-  if (!needsSeason && !needsPlayers) {
+  if (!(needsSeason || needsPlayers)) {
     return null;
   }
 
@@ -36,13 +36,13 @@ export function WellnessBaselineEmptyStates({
           </p>
           <Button
             className="mt-4"
-            size="sm"
             render={
               <Link href="/seasons/new">
                 <PlusIcon className="mr-1 size-4" />
                 Crear temporada
               </Link>
             }
+            size="sm"
           />
         </div>
       ) : null}
@@ -58,13 +58,13 @@ export function WellnessBaselineEmptyStates({
           </p>
           <Button
             className="mt-4"
-            size="sm"
             render={
               <Link href="/players/new">
                 <PlusIcon className="mr-1 size-4" />
                 Añadir jugador
               </Link>
             }
+            size="sm"
           />
         </div>
       ) : null}

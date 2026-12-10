@@ -92,7 +92,9 @@ function metricField(value: number | null): string {
   return value === null ? "" : String(value);
 }
 
-export function formatTeamWellnessCsv(rows: readonly TeamWellnessCsvRow[]): string {
+export function formatTeamWellnessCsv(
+  rows: readonly TeamWellnessCsvRow[]
+): string {
   const lines = [
     TEAM_WELLNESS_CSV_HEADERS.join(";"),
     ...rows.map((row) =>

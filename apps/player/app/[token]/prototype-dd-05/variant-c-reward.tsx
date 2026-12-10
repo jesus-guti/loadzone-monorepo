@@ -1,18 +1,12 @@
 "use client";
 
-import type { JSX } from "react";
-
 import { Button } from "@repo/design-system/components/button";
+import type { JSX } from "react";
+import { StreakCromo } from "../components/streak-cromo";
 import type { AgeBand } from "./constants";
 import { STUB_QUESTIONS } from "./constants";
 import { COPY, optionLabel, questionPrompt } from "./copy";
-import { StreakCromo } from "../components/streak-cromo";
-import {
-  AnswerGrid,
-  BandCaption,
-  ProgressDots,
-  PrototypeMark,
-} from "./shared";
+import { AnswerGrid, BandCaption, ProgressDots, PrototypeMark } from "./shared";
 
 type VariantCProperties = {
   readonly band: AgeBand;
@@ -40,18 +34,14 @@ export function VariantCReward({
   const cromoCount = simulateMiss ? 0 : streakCount;
   const question = STUB_QUESTIONS[step];
   const total = STUB_QUESTIONS.length;
-  const showDeferred =
-    band !== "independent" && !completed && step === 0;
+  const showDeferred = band !== "independent" && !completed && step === 0;
 
   if (completed) {
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 px-5 pb-36 pt-6">
         <PrototypeMark />
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
-          <StreakCromo
-            streakCount={cromoCount}
-            restarted={simulateMiss}
-          />
+          <StreakCromo restarted={simulateMiss} streakCount={cromoCount} />
           <p className="text-center text-xl font-semibold text-text-primary">
             {COPY.completionTitle[band]}
           </p>
@@ -70,10 +60,10 @@ export function VariantCReward({
           ) : null}
         </div>
         <Button
-          type="button"
-          size="lg"
           className="min-h-12 w-full rounded-2xl"
           onClick={onRestart}
+          size="lg"
+          type="button"
         >
           {COPY.restart}
         </Button>
@@ -95,10 +85,7 @@ export function VariantCReward({
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-36 pt-6">
       <PrototypeMark />
       <div className="mt-4">
-        <StreakCromo
-          streakCount={cromoCount}
-          restarted={simulateMiss}
-        />
+        <StreakCromo restarted={simulateMiss} streakCount={cromoCount} />
       </div>
 
       {showDeferred && COPY.deferredBanner ? (
@@ -108,7 +95,9 @@ export function VariantCReward({
       ) : null}
 
       {band === "assisted" && COPY.assistedPresence ? (
-        <p className="mt-3 text-sm text-text-secondary">{COPY.assistedPresence}</p>
+        <p className="mt-3 text-sm text-text-secondary">
+          {COPY.assistedPresence}
+        </p>
       ) : null}
 
       <div className="mt-4">
@@ -117,7 +106,7 @@ export function VariantCReward({
 
       <div className="mt-6 rounded-3xl bg-bg-tertiary/40 px-4 py-5">
         <div className="flex items-center justify-between gap-3">
-          <ProgressDots total={total} current={step} />
+          <ProgressDots current={step} total={total} />
           <span className="text-xs text-text-tertiary">
             {COPY.stepOf(step + 1, total)}
           </span>
@@ -127,8 +116,8 @@ export function VariantCReward({
         </h1>
         <div className="mt-4">
           <AnswerGrid
-            options={options}
             onSelect={(value) => onAnswer(question.id, value)}
+            options={options}
           />
         </div>
       </div>

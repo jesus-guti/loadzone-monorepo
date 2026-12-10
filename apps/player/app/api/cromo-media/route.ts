@@ -1,7 +1,7 @@
 import { database } from "@repo/database";
 import { getPrivateBlob } from "@repo/storage";
 import { toBlobDeleteTarget } from "@repo/storage/shared";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 /** Must match `middleware.ts` and `app/lib/token-storage.ts`. */
 const TOKEN_COOKIE = "lz_player_token";
@@ -23,7 +23,10 @@ function parseKind(raw: string | null): CromoMediaKind | null {
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const kind = parseKind(request.nextUrl.searchParams.get("kind"));
   if (!kind) {
-    return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Solicitud no válida." },
+      { status: 400 }
+    );
   }
 
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
@@ -49,8 +52,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const stored =
-    kind === "photo" ? player.imageUrl : player.team.club.logoUrl;
+  const stored = kind === "photo" ? player.imageUrl : player.team.club.logoUrl;
 
   if (!stored) {
     return new NextResponse("Not found", { status: 404 });

@@ -3,19 +3,19 @@
  * Never emits Care Alerts (JES-47 HITL C).
  */
 
-import type { InjurySeverity } from "./generated/client";
 import {
   BODY_REGION_IDS,
   type BodyRegionCatalogId,
 } from "./body-region-catalog";
+import type { InjurySeverity } from "./generated/client";
+import {
+  type InjuryStatusDbClient,
+  syncPlayerStatusFromInjuries,
+} from "./injury-status";
 import {
   civilDateToUtcMidnight,
   toCivilDateString,
 } from "./recoverable-streak";
-import {
-  syncPlayerStatusFromInjuries,
-  type InjuryStatusDbClient,
-} from "./injury-status";
 
 export type StaffInjuryCreateInput = {
   readonly playerId: string;

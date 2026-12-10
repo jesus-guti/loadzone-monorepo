@@ -8,22 +8,22 @@ import {
 import { mapInjuryRowsToIntervals } from "@repo/database/injury-status";
 import {
   civilDateToUtcMidnight,
-  shouldSkipWellnessReminderForInjury,
   type InjuryInterval,
+  shouldSkipWellnessReminderForInjury,
 } from "@repo/database/recoverable-streak";
 import {
-  resolveEffectiveReminderConsentPolicy,
   type PlayerReminderConsentState,
+  resolveEffectiveReminderConsentPolicy,
 } from "@repo/database/reminder-consent";
 import {
-  PLAYER_REMINDER_COPY,
-  STAFF_QUIET_HOURS_MESSAGE,
   assertCanSendReminder,
   isInQuietHours,
   isObligationComplete,
   mayDeliverPlayerReminder,
-  sendPushToPlayer,
+  PLAYER_REMINDER_COPY,
   type ReminderDispatchKind,
+  STAFF_QUIET_HOURS_MESSAGE,
+  sendPushToPlayer,
 } from "@repo/push-notifications";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
@@ -84,9 +84,7 @@ function resolveSessionForPlayer(
   }
 
   const matching = sessionsOnDate.filter((session) =>
-    session.appliesToAllPlayers
-      ? true
-      : session.playerLinkIds.has(playerId)
+    session.appliesToAllPlayers ? true : session.playerLinkIds.has(playerId)
   );
 
   if (matching.length === 0) {
@@ -164,14 +162,11 @@ export async function remindPendingWellnessPlayers(
       timezone: session.timezone || teamTimezone,
       startsAt: session.startsAt,
       appliesToAllPlayers: session.appliesToAllPlayers,
-      playerLinkIds: new Set(
-        session.playerLinks.map((link) => link.playerId)
-      ),
+      playerLinkIds: new Set(session.playerLinks.map((link) => link.playerId)),
     }));
 
   // Quiet hours: block the whole staff action (no silent send / no queue).
-  const quietSampleTz =
-    sessionsOnDate[0]?.timezone ?? teamTimezone;
+  const quietSampleTz = sessionsOnDate[0]?.timezone ?? teamTimezone;
   if (isInQuietHours(now, quietSampleTz)) {
     return {
       targetedPlayers: 0,
@@ -266,10 +261,12 @@ export async function remindPendingWellnessPlayers(
       return false;
     }
     const entry = player.entries[0];
-    return owedKinds({
-      preFilledAt: entry?.preFilledAt,
-      postFilledAt: entry?.postFilledAt,
-    }).length > 0;
+    return (
+      owedKinds({
+        preFilledAt: entry?.preFilledAt,
+        postFilledAt: entry?.postFilledAt,
+      }).length > 0
+    );
   });
 
   let sentNotifications = 0;

@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, useTransition } from "react";
+import { CalendarBlankIcon } from "@phosphor-icons/react/CalendarBlank";
+import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
+import type { PlayingPosition } from "@repo/database/playing-position";
+import { STREAK_APOLOGY_COPY } from "@repo/database/recoverable-streak";
 import { Button } from "@repo/design-system/components/button";
 import {
   Sheet,
@@ -16,38 +20,37 @@ import {
   TabsList,
   TabsTrigger,
 } from "@repo/design-system/components/tabs";
-import { CalendarBlankIcon } from "@phosphor-icons/react/CalendarBlank";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
 import { cn } from "@repo/design-system/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { DatePicker } from "@/components/date-picker";
-import { PreSessionForm } from "./pre-session-form";
-import { PostSessionForm } from "./post-session-form";
-import { PushPrompt } from "./push-prompt";
-import { PainAlertForm } from "./pain-alert-form";
-import type { PlayingPosition } from "@repo/database/playing-position";
-import { RachaSheet } from "./racha-sheet";
-import { StreakCromo } from "./streak-cromo";
+import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
+import { toFocusAgeBand } from "../lib/age-band";
 import {
   FOCUS_COPY,
   shouldShowAssistedPresence,
   shouldShowCareSilentNote,
-  type AgeBand,
 } from "../lib/focus-copy";
-import { toFocusAgeBand } from "../lib/age-band";
 import type { RachaWeekDay } from "../lib/racha-week";
 import {
   sessionPageBottomPaddingClass,
   sessionPageBottomStyle,
   shouldReserveFixedSaveClearance,
 } from "../lib/session-chrome";
-import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
-import { STREAK_APOLOGY_COPY } from "@repo/database/recoverable-streak";
-
+import { PainAlertForm } from "./pain-alert-form";
+import { PostSessionForm } from "./post-session-form";
+import { PreSessionForm } from "./pre-session-form";
+import { PushPrompt } from "./push-prompt";
+import { RachaSheet } from "./racha-sheet";
+import { StreakCromo } from "./streak-cromo";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
-
 
 type PlayerFormTemplate = {
   readonly id: string;
@@ -92,7 +95,12 @@ type SessionPageProperties = {
   readonly ageBand: PolicyAgeBand;
   readonly parentalSupervisionActive: boolean;
   readonly pushConsent: {
-    uiMode: "offer_opt_in" | "offer_assisted_adult" | "subscribed" |     "blocked" | "needs_guardian_consent";
+    uiMode:
+      | "offer_opt_in"
+      | "offer_assisted_adult"
+      | "subscribed"
+      | "blocked"
+      | "needs_guardian_consent";
     canSubscribe: boolean;
     canOptOut: boolean;
   };
@@ -117,7 +125,10 @@ function formatShortDate(value: Date): string {
   }).format(value);
 }
 
-function resolveInitialTab(preCompleted: boolean, postCompleted: boolean): string {
+function resolveInitialTab(
+  preCompleted: boolean,
+  postCompleted: boolean
+): string {
   return preCompleted && !postCompleted ? "post" : "pre";
 }
 
@@ -153,10 +164,17 @@ export function SessionPage({
   const [isPending, startTransition] = useTransition();
   const [date, setDate] = useState<string>(selectedDate);
   const [showDateEdit, setShowDateEdit] = useState(false);
-  const [preCompleted, setPreCompleted] = useState(!!selectedEntry?.preFilledAt);
-  const [postCompleted, setPostCompleted] = useState(!!selectedEntry?.postFilledAt);
+  const [preCompleted, setPreCompleted] = useState(
+    !!selectedEntry?.preFilledAt
+  );
+  const [postCompleted, setPostCompleted] = useState(
+    !!selectedEntry?.postFilledAt
+  );
   const [activeTab, setActiveTab] = useState<string>(
-    resolveInitialTab(!!selectedEntry?.preFilledAt, !!selectedEntry?.postFilledAt)
+    resolveInitialTab(
+      !!selectedEntry?.preFilledAt,
+      !!selectedEntry?.postFilledAt
+    )
   );
   const [editingPre, setEditingPre] = useState(false);
   const [editingPost, setEditingPost] = useState(false);
@@ -226,7 +244,9 @@ export function SessionPage({
     (nextDate: string) => {
       setDate(nextDate);
       startTransition(() => {
-        router.replace(nextDate === todayIso ? pathname : `${pathname}?date=${nextDate}`);
+        router.replace(
+          nextDate === todayIso ? pathname : `${pathname}?date=${nextDate}`
+        );
       });
     },
     [pathname, router, todayIso]
@@ -265,10 +285,10 @@ export function SessionPage({
         "mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-4 pt-5",
         sessionPageBottomPaddingClass(reserveFixedSaveClearance)
       )}
-      style={sessionPageBottomStyle(reserveFixedSaveClearance)}
       data-age-band={ageBand}
-      data-parental-supervision={parentalSupervisionActive ? "active" : "off"}
       data-fixed-save-clearance={reserveFixedSaveClearance ? "on" : "off"}
+      data-parental-supervision={parentalSupervisionActive ? "active" : "off"}
+      style={sessionPageBottomStyle(reserveFixedSaveClearance)}
     >
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
@@ -277,10 +297,10 @@ export function SessionPage({
               Hola, {firstName}
             </h1>
             <button
-              type="button"
-              onClick={() => setShowDateEdit((previous) => !previous)}
-              className="flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
               aria-label="Cambiar fecha"
+              className="flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
+              onClick={() => setShowDateEdit((previous) => !previous)}
+              type="button"
             >
               <CalendarBlankIcon className="h-3.5 w-3.5" weight="fill" />
               <span className="capitalize">
@@ -306,17 +326,17 @@ export function SessionPage({
 
           <div className="shrink-0">
             <RachaSheet
-              streakCount={streakCount}
+              clubCrestUrl={clubCrestUrl}
+              imageUrl={imageUrl}
+              playerName={playerName}
+              playingPosition={playingPosition}
               restarted={streakRestarted}
+              shirtNumber={shirtNumber}
+              streakCount={streakCount}
+              teammateStreaks={teammateStreaks}
+              teamName={teamName}
               weekDays={rachaWeekDays}
               weekSessionCount={rachaWeekSessionCount}
-              imageUrl={imageUrl}
-              clubCrestUrl={clubCrestUrl}
-              playingPosition={playingPosition}
-              playerName={playerName}
-              shirtNumber={shirtNumber}
-              teamName={teamName}
-              teammateStreaks={teammateStreaks}
             />
           </div>
         </div>
@@ -325,7 +345,6 @@ export function SessionPage({
           <div className="space-y-3 rounded-2xl bg-bg-secondary px-4 py-3">
             <p className="text-sm text-text-primary">{STREAK_APOLOGY_COPY}</p>
             <Button
-              type="button"
               className="min-h-12"
               onClick={() => {
                 setApologyVisible(false);
@@ -333,6 +352,7 @@ export function SessionPage({
                   void acknowledgeStreakApology(token);
                 });
               }}
+              type="button"
             >
               Entendido
             </Button>
@@ -356,10 +376,13 @@ export function SessionPage({
                 {selectedSession.title}
               </p>
               <p className="text-xs text-text-secondary">
-                {new Date(selectedSession.startsAt).toLocaleTimeString("es-ES", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {new Date(selectedSession.startsAt).toLocaleTimeString(
+                  "es-ES",
+                  {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }
+                )}
                 {" – "}
                 {new Date(selectedSession.endsAt).toLocaleTimeString("es-ES", {
                   hour: "2-digit",
@@ -385,15 +408,15 @@ export function SessionPage({
             </p>
             {isTodaySelected ? (
               <StreakCromo
-                streakCount={streakCount}
-                restarted={streakRestarted}
-                imageUrl={imageUrl}
                 clubCrestUrl={clubCrestUrl}
-                playingPosition={playingPosition}
+                imageUrl={imageUrl}
                 playerName={playerName}
+                playingPosition={playingPosition}
+                restarted={streakRestarted}
                 shirtNumber={shirtNumber}
-                teamName={teamName}
+                streakCount={streakCount}
                 teammateStreaks={teammateStreaks}
+                teamName={teamName}
               />
             ) : (
               <p className="text-sm text-text-tertiary">
@@ -407,18 +430,18 @@ export function SessionPage({
             ) : null}
             <div className="mt-2 flex w-full flex-col gap-2">
               <Button
+                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                onClick={handleEditPre}
                 type="button"
                 variant="secondary"
-                onClick={handleEditPre}
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
               >
                 {FOCUS_COPY.editPre}
               </Button>
               <Button
+                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                onClick={handleEditPost}
                 type="button"
                 variant="secondary"
-                onClick={handleEditPost}
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
               >
                 {FOCUS_COPY.editPost}
               </Button>
@@ -426,29 +449,29 @@ export function SessionPage({
           </div>
           {isTodaySelected ? (
             <PushPrompt
-              token={token}
               apiUrl={apiUrl}
-              uiMode={pushConsent.uiMode}
-              canSubscribe={pushConsent.canSubscribe}
               canOptOut={pushConsent.canOptOut}
+              canSubscribe={pushConsent.canSubscribe}
+              token={token}
+              uiMode={pushConsent.uiMode}
             />
           ) : null}
         </div>
       ) : (
         <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
           className="flex-1 w-full min-w-0 space-y-4"
+          onValueChange={setActiveTab}
+          value={activeTab}
         >
           <TabsList
-            variant="segmented"
             className="grid h-12 w-full grid-cols-2 rounded-full border-0 bg-bg-secondary p-1"
+            variant="segmented"
           >
             <TabsTrigger
-              value="pre"
               className={cn(
                 "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
               )}
+              value="pre"
             >
               {preCompleted ? (
                 <CheckCircleIcon className="h-4 w-4 text-brand" weight="fill" />
@@ -456,10 +479,10 @@ export function SessionPage({
               Pre-sesión
             </TabsTrigger>
             <TabsTrigger
-              value="post"
               className={cn(
                 "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
               )}
+              value="post"
             >
               {postCompleted ? (
                 <CheckCircleIcon className="h-4 w-4 text-brand" weight="fill" />
@@ -468,7 +491,7 @@ export function SessionPage({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="pre" className="mt-0">
+          <TabsContent className="mt-0" value="pre">
             {preCompleted && !editingPre ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
                 <p className="text-base font-semibold text-text-primary">
@@ -479,38 +502,38 @@ export function SessionPage({
                 </p>
                 <div className="mt-2 flex w-full flex-col gap-2">
                   <Button
+                    className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                    onClick={handleEditPre}
                     type="button"
                     variant="secondary"
-                    onClick={handleEditPre}
-                    className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
                   >
                     {FOCUS_COPY.editPre}
                   </Button>
-                  {!postCompleted ? (
+                  {postCompleted ? null : (
                     <Button
-                      type="button"
-                      onClick={() => setActiveTab("post")}
                       className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                      onClick={() => setActiveTab("post")}
+                      type="button"
                     >
                       {FOCUS_COPY.goPost}
                     </Button>
-                  ) : null}
+                  )}
                 </div>
               </div>
             ) : (
               <PreSessionForm
-                key={`${date}-pre`}
-                token={token}
-                date={date}
-                teamSessionId={selectedSession?.id ?? null}
                 ageBand={focusAgeBand}
-                template={preTemplate}
+                date={date}
+                key={`${date}-pre`}
                 onComplete={handlePreComplete}
+                teamSessionId={selectedSession?.id ?? null}
+                template={preTemplate}
+                token={token}
               />
             )}
           </TabsContent>
 
-          <TabsContent value="post" className="mt-0">
+          <TabsContent className="mt-0" value="post">
             {postCompleted && !editingPost ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
                 <p className="text-base font-semibold text-text-primary">
@@ -520,23 +543,23 @@ export function SessionPage({
                   {FOCUS_COPY.postDoneBody(firstName)}
                 </p>
                 <Button
+                  className="mt-2 h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                  onClick={handleEditPost}
                   type="button"
                   variant="secondary"
-                  onClick={handleEditPost}
-                  className="mt-2 h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
                 >
                   {FOCUS_COPY.editPost}
                 </Button>
               </div>
             ) : (
               <PostSessionForm
-                key={`${date}-post`}
-                token={token}
-                date={date}
-                teamSessionId={selectedSession?.id ?? null}
                 ageBand={focusAgeBand}
-                template={postTemplate}
+                date={date}
+                key={`${date}-post`}
                 onComplete={handlePostComplete}
+                teamSessionId={selectedSession?.id ?? null}
+                template={postTemplate}
+                token={token}
               />
             )}
           </TabsContent>
@@ -544,13 +567,13 @@ export function SessionPage({
       )}
 
       <footer className="mt-auto pt-4 text-center">
-        <Sheet open={painAlertOpen} onOpenChange={setPainAlertOpen}>
+        <Sheet onOpenChange={setPainAlertOpen} open={painAlertOpen}>
           <SheetTrigger
             render={
               <button
-                type="button"
-                data-injury-report-trigger
                 className="inline-flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-danger"
+                data-injury-report-trigger
+                type="button"
               >
                 <HeartbeatIcon className="h-3.5 w-3.5" weight="fill" />
                 ¿Tienes una molestia? Enviar aviso
@@ -558,8 +581,8 @@ export function SessionPage({
             }
           />
           <SheetContent
-            side="bottom"
             className="max-h-[90dvh] overflow-y-auto rounded-t-3xl"
+            side="bottom"
           >
             <SheetHeader className="space-y-1 pb-0">
               <SheetTitle className="text-lg">Aviso de molestia</SheetTitle>
@@ -570,8 +593,8 @@ export function SessionPage({
             </SheetHeader>
             <div className="px-4 pb-6">
               <PainAlertForm
-                token={token}
                 onSuccess={() => setPainAlertOpen(false)}
+                token={token}
               />
             </div>
           </SheetContent>

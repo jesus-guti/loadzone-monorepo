@@ -1,3 +1,5 @@
+import { DEFAULT_AGE_BAND_POLICY } from "@repo/database/age-band-policy";
+import { DEFAULT_REMINDER_CONSENT_POLICY } from "@repo/database/reminder-consent";
 import { describe, expect, it } from "vitest";
 import {
   assertCanSendReminder,
@@ -9,8 +11,6 @@ import {
   resolveDeferredInstant,
   utcInstantForLocalDateTime,
 } from "../anti-nag";
-import { DEFAULT_AGE_BAND_POLICY } from "@repo/database/age-band-policy";
-import { DEFAULT_REMINDER_CONSENT_POLICY } from "@repo/database/reminder-consent";
 
 const TZ = "Europe/Madrid";
 

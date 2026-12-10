@@ -18,7 +18,7 @@ import { Input } from "@repo/design-system/components/input";
 import { toast } from "@repo/design-system/components/sonner";
 import { z } from "zod";
 import { mapFormActionResultToRhf } from "./map-action-result";
-import { stubCreateTeam, type CreateTeamValues } from "./stub-store";
+import { type CreateTeamValues, stubCreateTeam } from "./stub-store";
 
 const createTeamSchema = z.object({
   clubName: z
@@ -72,7 +72,7 @@ export function CreateTeamPilot() {
 
   return (
     <Form {...form}>
-      <form className="space-y-4" onSubmit={onSubmit} noValidate>
+      <form className="space-y-4" noValidate onSubmit={onSubmit}>
         <FieldGroup>
           <FormField
             control={form.control}
@@ -115,8 +115,8 @@ export function CreateTeamPilot() {
                 <FormControl>
                   <Input
                     {...field}
-                    value={field.value ?? ""}
                     placeholder="Ej: Juvenil, Cadete, Senior"
+                    value={field.value ?? ""}
                   />
                 </FormControl>
                 <FormMessage />
@@ -132,9 +132,9 @@ export function CreateTeamPilot() {
         ) : null}
 
         <Button
-          type="submit"
           className="w-full"
           disabled={form.formState.isSubmitting}
+          type="submit"
         >
           {form.formState.isSubmitting ? "Creando..." : "Crear club y equipo"}
         </Button>

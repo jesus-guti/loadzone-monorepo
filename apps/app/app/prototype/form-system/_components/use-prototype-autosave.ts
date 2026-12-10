@@ -11,10 +11,7 @@ const TEXT_DEBOUNCE_MS = 300;
  */
 export function usePrototypeAutosave(options: {
   readonly scopeKey: string;
-  readonly onResult?: (
-    fieldKey: string,
-    result: SettingsFieldResult
-  ) => void;
+  readonly onResult?: (fieldKey: string, result: SettingsFieldResult) => void;
 }) {
   const { scopeKey, onResult } = options;
   const generationRef = useRef(0);
@@ -30,14 +27,15 @@ export function usePrototypeAutosave(options: {
     debounceTimers.current.clear();
   }, [scopeKey]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       for (const timer of debounceTimers.current.values()) {
         clearTimeout(timer);
       }
       debounceTimers.current.clear();
-    };
-  }, []);
+    },
+    []
+  );
 
   const runSave = useCallback(
     async (
@@ -55,10 +53,7 @@ export function usePrototypeAutosave(options: {
   );
 
   const saveImmediate = useCallback(
-    (
-      fieldKey: string,
-      save: () => Promise<SettingsFieldResult>
-    ): void => {
+    (fieldKey: string, save: () => Promise<SettingsFieldResult>): void => {
       const generation = generationRef.current;
       void runSave(fieldKey, save, generation);
     },
@@ -66,10 +61,7 @@ export function usePrototypeAutosave(options: {
   );
 
   const saveDebounced = useCallback(
-    (
-      fieldKey: string,
-      save: () => Promise<SettingsFieldResult>
-    ): void => {
+    (fieldKey: string, save: () => Promise<SettingsFieldResult>): void => {
       const existing = debounceTimers.current.get(fieldKey);
       if (existing) {
         clearTimeout(existing);
@@ -85,10 +77,7 @@ export function usePrototypeAutosave(options: {
   );
 
   const flushDebounced = useCallback(
-    (
-      fieldKey: string,
-      save: () => Promise<SettingsFieldResult>
-    ): void => {
+    (fieldKey: string, save: () => Promise<SettingsFieldResult>): void => {
       const existing = debounceTimers.current.get(fieldKey);
       if (existing) {
         clearTimeout(existing);

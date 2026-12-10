@@ -11,7 +11,10 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ACTIVE_TEAM_COOKIE_NAME, getCurrentStaffContext } from "@/lib/auth-context";
+import {
+  ACTIVE_TEAM_COOKIE_NAME,
+  getCurrentStaffContext,
+} from "@/lib/auth-context";
 import {
   DEFAULT_NEW_TEAM_WELLNESS_LIMITS,
   parseWellnessLimits,
@@ -33,7 +36,10 @@ const settingsSchema = z.object({
   wellness_sleepQuality: z.coerce.number().int().min(1).max(5).optional(),
 });
 const createTeamSchema = z.object({
-  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
+  name: z
+    .string()
+    .min(2, "El nombre debe tener al menos 2 caracteres")
+    .max(100),
   category: z.string().max(100).optional(),
   timezone: z.string().min(2).max(100),
 });
@@ -92,7 +98,8 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
     ageBandPolicyValue = ageBandParsed.policy as Prisma.InputJsonValue;
   }
 
-  const reminderConsentParsed = parseReminderConsentPolicyFromFormData(formData);
+  const reminderConsentParsed =
+    parseReminderConsentPolicyFromFormData(formData);
   if (!reminderConsentParsed.success) {
     throw new Error(reminderConsentParsed.error);
   }
@@ -166,9 +173,11 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
   redirect("/settings/equipo");
 }
 
-export async function createTeamFromSettings(formData: FormData): Promise<void> {
+export async function createTeamFromSettings(
+  formData: FormData
+): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.canCreateTeam || !staffContext.club) {
+  if (!(staffContext?.canCreateTeam && staffContext.club)) {
     throw new Error("No tienes permisos para crear equipos.");
   }
   const clubId = staffContext.club.id;
@@ -274,11 +283,17 @@ export async function updateClubBranding(
   try {
     const staffContext = await getCurrentStaffContext();
     if (!staffContext) {
-      return { success: false, error: "No tienes permisos para editar el club." };
+      return {
+        success: false,
+        error: "No tienes permisos para editar el club.",
+      };
     }
 
-    if (!staffContext.canCreateTeam || !staffContext.club) {
-      return { success: false, error: "No tienes permisos para editar el club." };
+    if (!(staffContext.canCreateTeam && staffContext.club)) {
+      return {
+        success: false,
+        error: "No tienes permisos para editar el club.",
+      };
     }
 
     const file = formData.get("file");
@@ -339,7 +354,9 @@ export async function updateClubBranding(
     return {
       success: false,
       error:
-        error instanceof Error ? error.message : "No se pudo actualizar el logo del club.",
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el logo del club.",
     };
   }
 }
@@ -348,11 +365,17 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
   try {
     const staffContext = await getCurrentStaffContext();
     if (!staffContext) {
-      return { success: false, error: "No tienes permisos para editar el club." };
+      return {
+        success: false,
+        error: "No tienes permisos para editar el club.",
+      };
     }
 
-    if (!staffContext.canCreateTeam || !staffContext.club) {
-      return { success: false, error: "No tienes permisos para editar el club." };
+    if (!(staffContext.canCreateTeam && staffContext.club)) {
+      return {
+        success: false,
+        error: "No tienes permisos para editar el club.",
+      };
     }
 
     const currentClub = await database.club.findUnique({
@@ -396,7 +419,9 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
     return {
       success: false,
       error:
-        error instanceof Error ? error.message : "No se pudo quitar el logo del club.",
+        error instanceof Error
+          ? error.message
+          : "No se pudo quitar el logo del club.",
     };
   }
 }

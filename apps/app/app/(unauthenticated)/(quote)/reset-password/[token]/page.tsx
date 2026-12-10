@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ResetPasswordForm } from "@/features/settings/components/reset-password-form";
 import { loadPasswordResetPreview } from "@/features/settings/actions/staff-password-actions";
+import { ResetPasswordForm } from "@/features/settings/components/reset-password-form";
 
 type ResetPasswordPageProperties = {
   readonly params: Promise<{ token: string }>;

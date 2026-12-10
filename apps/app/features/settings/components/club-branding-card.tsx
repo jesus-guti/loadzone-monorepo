@@ -16,7 +16,10 @@ import {
 import { toast } from "@repo/design-system/components/sonner";
 import { validateImageFile } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { clearClubBrandingLogo, updateClubBranding } from "../actions/team-settings";
+import {
+  clearClubBrandingLogo,
+  updateClubBranding,
+} from "../actions/team-settings";
 
 type ClubBrandingCardProperties = {
   readonly canEdit: boolean;
@@ -42,7 +45,9 @@ export function ClubBrandingCard({
 }: ClubBrandingCardProperties) {
   const inputReference = useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(clubLogoUrl);
+  const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(
+    clubLogoUrl
+  );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,7 +76,9 @@ export function ClubBrandingCard({
       try {
         await validateImageFile(file);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Imagen no válida.");
+        toast.error(
+          error instanceof Error ? error.message : "Imagen no válida."
+        );
         return;
       }
 
@@ -164,12 +171,9 @@ export function ClubBrandingCard({
               </AvatarFallback>
             </Avatar>
             {canEdit ? (
-              <>
-                {/* biome-ignore lint/nursery/useSortedClasses: badge apilado sobre el avatar */}
-                <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
-                  <CameraIcon className="size-4" />
-                </span>
-              </>
+              <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
+                <CameraIcon className="size-4" />
+              </span>
             ) : null}
           </button>
           <div className="min-w-0">

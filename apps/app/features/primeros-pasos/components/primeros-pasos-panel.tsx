@@ -9,11 +9,11 @@ import {
 import { Button } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
-import { useEffect, type ReactElement } from "react";
+import { type ReactElement, useEffect } from "react";
 import {
-  resolveRecommendedSetup,
   type RecommendedSetupActiveTeam,
   type RecommendedSetupClubFacts,
+  resolveRecommendedSetup,
 } from "@/lib/recommended-setup";
 import { usePrimerosPasosChrome } from "../hooks/use-primeros-pasos-chrome";
 import {
@@ -43,7 +43,10 @@ export function PrimerosPasosPanel({
   clubFacts,
   activeTeam,
 }: PrimerosPasosPanelProperties): ReactElement | null {
-  const { chrome, setChrome, hydrated } = usePrimerosPasosChrome(userId, clubId);
+  const { chrome, setChrome, hydrated } = usePrimerosPasosChrome(
+    userId,
+    clubId
+  );
 
   const result = resolveRecommendedSetup({
     clubFacts,
@@ -67,11 +70,7 @@ export function PrimerosPasosPanel({
     ) {
       setChrome("dismissed");
     }
-    writePrimerosPasosLastCompletedCount(
-      userId,
-      clubId,
-      result.completedCount,
-    );
+    writePrimerosPasosLastCompletedCount(userId, clubId, result.completedCount);
   }, [
     chrome,
     clubId,
@@ -144,7 +143,7 @@ export function PrimerosPasosPanel({
             "flex items-center gap-2 rounded-sm px-1.5 py-1.5 text-xs",
             step.done
               ? "text-text-secondary"
-              : "text-text-primary hover:bg-bg-secondary",
+              : "text-text-primary hover:bg-bg-secondary"
           );
 
           if (step.done) {

@@ -14,8 +14,8 @@ import { toast } from "@repo/design-system/components/sonner";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
-import { ChangePasswordForm } from "./change-password-form";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
+import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
 
@@ -65,13 +65,14 @@ export function CuentaSettingsForm({
     setCurrentImageUrl(imageUrl);
   }, [imageUrl]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
-    };
-  }, [previewUrl]);
+    },
+    [previewUrl]
+  );
 
   const saveName = async (nextName: string) => {
     const formData = new FormData();
@@ -174,7 +175,12 @@ export function CuentaSettingsForm({
         <SettingsRow htmlFor="settings-profile-name" label="Nombre">
           <Input
             id="settings-profile-name"
-            value={nameValue}
+            onBlur={() => {
+              if (nameValue.trim().length < 2) {
+                return;
+              }
+              flushDebounced("profile-name", () => saveName(nameValue));
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setNameValue(next);
@@ -183,12 +189,7 @@ export function CuentaSettingsForm({
               }
               saveDebounced("profile-name", () => saveName(next));
             }}
-            onBlur={() => {
-              if (nameValue.trim().length < 2) {
-                return;
-              }
-              flushDebounced("profile-name", () => saveName(nameValue));
-            }}
+            value={nameValue}
           />
         </SettingsRow>
         <SettingsRow htmlFor="settings-profile-email" label="Email">

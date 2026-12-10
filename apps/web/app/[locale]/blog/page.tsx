@@ -1,4 +1,3 @@
-import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization";
 import type { Blog, WithContext } from "@repo/seo/json-ld";
 import { JsonLd } from "@repo/seo/json-ld";
@@ -37,7 +36,9 @@ const BlogIndex = async ({ params }: BlogProps) => {
             </h4>
           </div>
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            <p className="text-muted-foreground">No blog posts yet. Add content when you add a CMS.</p>
+            <p className="text-muted-foreground">
+              No blog posts yet. Add content when you add a CMS.
+            </p>
           </div>
         </div>
       </div>

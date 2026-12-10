@@ -3,8 +3,8 @@
 import { hashPassword } from "@repo/auth/server";
 import { database } from "@repo/database";
 import {
-  StaffIdentityError,
   acceptStaffInvitation,
+  type ClubAccess,
   cancelStaffInvitation,
   changeMembershipRole,
   issueStaffInvitation,
@@ -12,11 +12,11 @@ import {
   peekStaffInvitation,
   resendStaffInvitation,
   revokeMembership,
-  staffCanInvite,
-  type ClubAccess,
   type StaffIdentityClient,
+  StaffIdentityError,
   type StaffInvitationEmailIntent,
   type StaffInviteRole,
+  staffCanInvite,
 } from "@repo/database/staff-identity";
 import { revalidatePath } from "next/cache";
 import { env } from "@/env";
@@ -51,10 +51,11 @@ function asActionError(error: unknown): StaffInviteActionResult {
   return { success: false, error: "No se pudo completar la acción." };
 }
 
-async function requireClubOperator(
-  clubId: string
-): Promise<
-  | { userId: string; actor: { kind: "coordinator"; userId: string } | { kind: "platform" } }
+async function requireClubOperator(clubId: string): Promise<
+  | {
+      userId: string;
+      actor: { kind: "coordinator"; userId: string } | { kind: "platform" };
+    }
   | StaffInviteActionResult
 > {
   const staffContext = await getCurrentStaffContext();

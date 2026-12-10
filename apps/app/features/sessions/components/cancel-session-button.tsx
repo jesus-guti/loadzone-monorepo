@@ -8,9 +8,7 @@ type CancelSessionButtonProps = {
   readonly sessionId: string;
 };
 
-export function CancelSessionButton({
-  sessionId,
-}: CancelSessionButtonProps) {
+export function CancelSessionButton({ sessionId }: CancelSessionButtonProps) {
   const [isPending, startTransition] = useTransition();
 
   return (

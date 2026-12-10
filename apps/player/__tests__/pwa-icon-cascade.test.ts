@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
 import {
   LOADZONE_PWA_ICON_URLS,
   resolvePwaIconUrls,
 } from "@repo/storage/pwa-icon-paths";
+import { describe, expect, it } from "vitest";
 
 describe("player PWA icon cascade contract", () => {
   it("keeps LoadZone as the fallback set used by the token session", () => {

@@ -81,8 +81,12 @@ export function WellnessSettingsForm({
   const [postMinutes, setPostMinutes] = useState(
     String(postSessionReminderMinutes)
   );
-  const [soreness, setSoreness] = useState(toInputValue(wellnessLimits.soreness));
-  const [recovery, setRecovery] = useState(toInputValue(wellnessLimits.recovery));
+  const [soreness, setSoreness] = useState(
+    toInputValue(wellnessLimits.soreness)
+  );
+  const [recovery, setRecovery] = useState(
+    toInputValue(wellnessLimits.recovery)
+  );
   const [energy, setEnergy] = useState(toInputValue(wellnessLimits.energy));
   const [sleepHours, setSleepHours] = useState(
     toInputValue(wellnessLimits.sleepHours)
@@ -105,7 +109,6 @@ export function WellnessSettingsForm({
                 label: template.name,
               })),
             ]}
-            value={toSelectValue(preForm)}
             onValueChange={(next) => {
               const value = fromSelectValue(next);
               setPreForm(value);
@@ -116,6 +119,7 @@ export function WellnessSettingsForm({
                 })
               );
             }}
+            value={toSelectValue(preForm)}
           >
             <SelectTrigger className="w-full" id="settings-pre-form">
               <SelectValue />
@@ -130,7 +134,10 @@ export function WellnessSettingsForm({
             </SelectContent>
           </Select>
         </SettingsRow>
-        <SettingsRow htmlFor="settings-post-form" label="Formulario post-sesión">
+        <SettingsRow
+          htmlFor="settings-post-form"
+          label="Formulario post-sesión"
+        >
           <Select
             items={[
               { value: NONE_VALUE, label: "Sin asignar" },
@@ -139,7 +146,6 @@ export function WellnessSettingsForm({
                 label: template.name,
               })),
             ]}
-            value={toSelectValue(postForm)}
             onValueChange={(next) => {
               const value = fromSelectValue(next);
               setPostForm(value);
@@ -150,6 +156,7 @@ export function WellnessSettingsForm({
                 })
               );
             }}
+            value={toSelectValue(postForm)}
           >
             <SelectTrigger className="w-full" id="settings-post-form">
               <SelectValue />
@@ -173,12 +180,13 @@ export function WellnessSettingsForm({
         <SettingsRow htmlFor="settings-soreness" label="Agujetas">
           <Input
             id="settings-soreness"
-            type="number"
-            min={1}
             max={5}
-            step={1}
-            value={soreness}
-            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.soreness}`}
+            min={1}
+            onBlur={() => {
+              flushDebounced("soreness", () =>
+                updateTeamWellnessLimit({ metric: "soreness", value: soreness })
+              );
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setSoreness(next);
@@ -186,22 +194,22 @@ export function WellnessSettingsForm({
                 updateTeamWellnessLimit({ metric: "soreness", value: next })
               );
             }}
-            onBlur={() => {
-              flushDebounced("soreness", () =>
-                updateTeamWellnessLimit({ metric: "soreness", value: soreness })
-              );
-            }}
+            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.soreness}`}
+            step={1}
+            type="number"
+            value={soreness}
           />
         </SettingsRow>
         <SettingsRow htmlFor="settings-recovery" label="Recuperación">
           <Input
             id="settings-recovery"
-            type="number"
-            min={0}
             max={10}
-            step={1}
-            value={recovery}
-            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.recovery}`}
+            min={0}
+            onBlur={() => {
+              flushDebounced("recovery", () =>
+                updateTeamWellnessLimit({ metric: "recovery", value: recovery })
+              );
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setRecovery(next);
@@ -209,22 +217,22 @@ export function WellnessSettingsForm({
                 updateTeamWellnessLimit({ metric: "recovery", value: next })
               );
             }}
-            onBlur={() => {
-              flushDebounced("recovery", () =>
-                updateTeamWellnessLimit({ metric: "recovery", value: recovery })
-              );
-            }}
+            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.recovery}`}
+            step={1}
+            type="number"
+            value={recovery}
           />
         </SettingsRow>
         <SettingsRow htmlFor="settings-energy" label="Energía">
           <Input
             id="settings-energy"
-            type="number"
-            min={1}
             max={5}
-            step={1}
-            value={energy}
-            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.energy}`}
+            min={1}
+            onBlur={() => {
+              flushDebounced("energy", () =>
+                updateTeamWellnessLimit({ metric: "energy", value: energy })
+              );
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setEnergy(next);
@@ -232,29 +240,17 @@ export function WellnessSettingsForm({
                 updateTeamWellnessLimit({ metric: "energy", value: next })
               );
             }}
-            onBlur={() => {
-              flushDebounced("energy", () =>
-                updateTeamWellnessLimit({ metric: "energy", value: energy })
-              );
-            }}
+            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.energy}`}
+            step={1}
+            type="number"
+            value={energy}
           />
         </SettingsRow>
         <SettingsRow htmlFor="settings-sleep-hours" label="Horas de sueño">
           <Input
             id="settings-sleep-hours"
-            type="number"
-            min={0}
             max={24}
-            step={1}
-            value={sleepHours}
-            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.sleepHours}`}
-            onChange={(event) => {
-              const next = event.target.value;
-              setSleepHours(next);
-              saveDebounced("sleepHours", () =>
-                updateTeamWellnessLimit({ metric: "sleepHours", value: next })
-              );
-            }}
+            min={0}
             onBlur={() => {
               flushDebounced("sleepHours", () =>
                 updateTeamWellnessLimit({
@@ -263,24 +259,24 @@ export function WellnessSettingsForm({
                 })
               );
             }}
+            onChange={(event) => {
+              const next = event.target.value;
+              setSleepHours(next);
+              saveDebounced("sleepHours", () =>
+                updateTeamWellnessLimit({ metric: "sleepHours", value: next })
+              );
+            }}
+            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.sleepHours}`}
+            step={1}
+            type="number"
+            value={sleepHours}
           />
         </SettingsRow>
         <SettingsRow htmlFor="settings-sleep-quality" label="Calidad del sueño">
           <Input
             id="settings-sleep-quality"
-            type="number"
-            min={1}
             max={5}
-            step={1}
-            value={sleepQuality}
-            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.sleepQuality}`}
-            onChange={(event) => {
-              const next = event.target.value;
-              setSleepQuality(next);
-              saveDebounced("sleepQuality", () =>
-                updateTeamWellnessLimit({ metric: "sleepQuality", value: next })
-              );
-            }}
+            min={1}
             onBlur={() => {
               flushDebounced("sleepQuality", () =>
                 updateTeamWellnessLimit({
@@ -289,6 +285,17 @@ export function WellnessSettingsForm({
                 })
               );
             }}
+            onChange={(event) => {
+              const next = event.target.value;
+              setSleepQuality(next);
+              saveDebounced("sleepQuality", () =>
+                updateTeamWellnessLimit({ metric: "sleepQuality", value: next })
+              );
+            }}
+            placeholder={`Ej: ${WELLNESS_LIMIT_PLACEHOLDERS.sleepQuality}`}
+            step={1}
+            type="number"
+            value={sleepQuality}
           />
         </SettingsRow>
       </SettingsSection>
@@ -300,10 +307,20 @@ export function WellnessSettingsForm({
         >
           <Input
             id="settings-pre-reminder"
-            type="number"
-            min={0}
             max={1440}
-            value={preMinutes}
+            min={0}
+            onBlur={() => {
+              const parsed = Number(preMinutes);
+              if (!Number.isFinite(parsed)) {
+                return;
+              }
+              flushDebounced("preMinutes", () =>
+                updateTeamReminderMinutes({
+                  field: "preSessionReminderMinutes",
+                  value: parsed,
+                })
+              );
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setPreMinutes(next);
@@ -318,18 +335,8 @@ export function WellnessSettingsForm({
                 })
               );
             }}
-            onBlur={() => {
-              const parsed = Number(preMinutes);
-              if (!Number.isFinite(parsed)) {
-                return;
-              }
-              flushDebounced("preMinutes", () =>
-                updateTeamReminderMinutes({
-                  field: "preSessionReminderMinutes",
-                  value: parsed,
-                })
-              );
-            }}
+            type="number"
+            value={preMinutes}
           />
         </SettingsRow>
         <SettingsRow
@@ -338,10 +345,20 @@ export function WellnessSettingsForm({
         >
           <Input
             id="settings-post-reminder"
-            type="number"
-            min={0}
             max={1440}
-            value={postMinutes}
+            min={0}
+            onBlur={() => {
+              const parsed = Number(postMinutes);
+              if (!Number.isFinite(parsed)) {
+                return;
+              }
+              flushDebounced("postMinutes", () =>
+                updateTeamReminderMinutes({
+                  field: "postSessionReminderMinutes",
+                  value: parsed,
+                })
+              );
+            }}
             onChange={(event) => {
               const next = event.target.value;
               setPostMinutes(next);
@@ -356,18 +373,8 @@ export function WellnessSettingsForm({
                 })
               );
             }}
-            onBlur={() => {
-              const parsed = Number(postMinutes);
-              if (!Number.isFinite(parsed)) {
-                return;
-              }
-              flushDebounced("postMinutes", () =>
-                updateTeamReminderMinutes({
-                  field: "postSessionReminderMinutes",
-                  value: parsed,
-                })
-              );
-            }}
+            type="number"
+            value={postMinutes}
           />
         </SettingsRow>
       </SettingsSection>

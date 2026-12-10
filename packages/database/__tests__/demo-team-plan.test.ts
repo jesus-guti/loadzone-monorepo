@@ -19,7 +19,8 @@ describe("planDemoSessions", () => {
     const minutes = planDemoSessions("2026-10-01")
       .filter((session) => session.type === "TRAINING")
       .map((session) => session.minutes);
-    const mean = minutes.reduce((sum, value) => sum + value, 0) / minutes.length;
+    const mean =
+      minutes.reduce((sum, value) => sum + value, 0) / minutes.length;
     expect(mean).toBe(80);
   });
 

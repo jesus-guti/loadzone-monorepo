@@ -3,10 +3,7 @@
 import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { useTransition } from "react";
-import {
-  dismissPainAlert,
-  restorePainAlert,
-} from "../actions/injury-actions";
+import { dismissPainAlert, restorePainAlert } from "../actions/injury-actions";
 
 type DismissPainAlertButtonProperties = {
   readonly painAlertId: string;
@@ -35,9 +32,7 @@ export function DismissPainAlertButton({
             void restorePainAlert({ success: false }, restoreData).then(
               (restoreResult) => {
                 if (!restoreResult.success) {
-                  toast.error(
-                    restoreResult.error ?? "No se pudo deshacer."
-                  );
+                  toast.error(restoreResult.error ?? "No se pudo deshacer.");
                 }
               }
             );

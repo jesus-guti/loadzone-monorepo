@@ -8,13 +8,13 @@
 
 import { cn } from "@repo/design-system/lib/utils";
 import {
+  type MotionValue,
   motion,
   useAnimationFrame,
   useMotionTemplate,
   useMotionValue,
   useSpring,
   useTransform,
-  MotionValue,
 } from "motion/react";
 import { useEffect, useRef } from "react";
 
@@ -126,7 +126,7 @@ export const NoiseBackground = ({
 
   // Animate using motion/react's useAnimationFrame
   useAnimationFrame((time) => {
-    if (!animating || !containerRef.current) return;
+    if (!(animating && containerRef.current)) return;
 
     const rect = containerRef.current.getBoundingClientRect();
     const maxX = rect.width;
@@ -176,15 +176,15 @@ export const NoiseBackground = ({
 
   return (
     <div
-      ref={containerRef}
       className={cn(
         "group relative overflow-hidden rounded-2xl bg-neutral-200 p-2 backdrop-blur-sm dark:bg-neutral-800",
         "shadow-[0px_0.5px_1px_0px_var(--color-neutral-400)_inset,0px_1px_0px_0px_var(--color-neutral-100)]",
         "dark:shadow-[0px_1px_0px_0px_var(--color-neutral-950)_inset,0px_1px_0px_0px_var(--color-neutral-800)]",
         backdropBlur &&
           "after:absolute after:inset-0 after:h-full after:w-full after:backdrop-blur-lg after:content-['']",
-        containerClassName,
+        containerClassName
       )}
+      ref={containerRef}
       style={
         {
           "--noise-opacity": noiseIntensity,
@@ -193,25 +193,25 @@ export const NoiseBackground = ({
     >
       {/* Moving gradient layers */}
       <GradientLayer
-        springX={springX}
-        springY={springY}
         gradientColor={gradientColors[0]}
-        opacity={0.4}
         multiplier={1}
-      />
-      <GradientLayer
+        opacity={0.4}
         springX={springX}
         springY={springY}
+      />
+      <GradientLayer
         gradientColor={gradientColors[1]}
-        opacity={0.3}
         multiplier={0.7}
-      />
-      <GradientLayer
+        opacity={0.3}
         springX={springX}
         springY={springY}
+      />
+      <GradientLayer
         gradientColor={gradientColors[2] || gradientColors[0]}
-        opacity={0.25}
         multiplier={1.2}
+        opacity={0.25}
+        springX={springX}
+        springY={springY}
       />
 
       {/* Top gradient strip */}
@@ -226,9 +226,9 @@ export const NoiseBackground = ({
       {/* Static Noise Pattern */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
-          src="https://assets.aceternity.com/noise.webp"
           alt=""
           className="h-full w-full object-cover opacity-[var(--noise-opacity)]"
+          src="https://assets.aceternity.com/noise.webp"
           style={{ mixBlendMode: "overlay" }}
         />
       </div>

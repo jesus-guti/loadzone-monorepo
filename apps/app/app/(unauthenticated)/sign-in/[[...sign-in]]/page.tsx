@@ -1,9 +1,9 @@
-import { ProductMark } from "@/components/brand/product-mark";
-import { env } from "@/env";
-import { SignInCollage } from "@/features/auth/sign-in-collage";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import { ProductMark } from "@/components/brand/product-mark";
+import { env } from "@/env";
+import { SignInCollage } from "@/features/auth/sign-in-collage";
 
 const title = "Welcome back";
 const description = "Enter your details to sign in.";

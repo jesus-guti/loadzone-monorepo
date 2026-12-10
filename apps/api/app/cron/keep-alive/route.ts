@@ -1,3 +1,1 @@
-export const GET = async () => {
-  return new Response("OK", { status: 200 });
-};
+export const GET = async () => new Response("OK", { status: 200 });

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { MembershipRole } from "@repo/database";
+import { describe, expect, it } from "vitest";
 import {
   formatSeasonLabel,
   pickDefaultSeasonForDate,
@@ -32,16 +32,16 @@ describe("staff-workspace-rules", () => {
 
     it("prefers coordinator when it appears before staff", () => {
       type Row = { role: MembershipRole };
-      const memberships: Row[] = [
-        { role: "COORDINATOR" },
-        { role: "STAFF" },
-      ];
+      const memberships: Row[] = [{ role: "COORDINATOR" }, { role: "STAFF" }];
       expect(pickPreferredStaffMembership(memberships)).toEqual(memberships[0]);
     });
   });
 
   describe("resolveActiveTeamSnapshot", () => {
-    const teams = [{ id: "t1", name: "A" }, { id: "t2", name: "B" }];
+    const teams = [
+      { id: "t1", name: "A" },
+      { id: "t2", name: "B" },
+    ];
 
     it("returns null for an empty club team list", () => {
       expect(resolveActiveTeamSnapshot([], null)).toBeNull();
@@ -87,16 +87,22 @@ describe("staff-workspace-rules", () => {
     const seasons = [{ id: "a" }, { id: "b" }];
 
     it("returns fallback when cookie absent", () => {
-      expect(resolveSeasonFromCookie(seasons, null, seasons[1])).toEqual(seasons[1]);
+      expect(resolveSeasonFromCookie(seasons, null, seasons[1])).toEqual(
+        seasons[1]
+      );
     });
 
     it("matches cookie id when row exists", () => {
-      expect(resolveSeasonFromCookie(seasons, "b", seasons[1])).toEqual(seasons[1]);
+      expect(resolveSeasonFromCookie(seasons, "b", seasons[1])).toEqual(
+        seasons[1]
+      );
     });
 
     it("returns fallback when cookie id not in team seasons", () => {
       const fallback = seasons[0];
-      expect(resolveSeasonFromCookie(seasons, "gone", fallback)).toEqual(fallback);
+      expect(resolveSeasonFromCookie(seasons, "gone", fallback)).toEqual(
+        fallback
+      );
     });
   });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stubs = vi.hoisted(() => ({
   currentUser: vi.fn(),
@@ -14,9 +14,11 @@ vi.mock("@repo/auth/server", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(() => Promise.resolve({
-    get: stubs.cookiesGet,
-  })),
+  cookies: vi.fn(() =>
+    Promise.resolve({
+      get: stubs.cookiesGet,
+    })
+  ),
 }));
 
 vi.mock("@/lib/staff-data-adapter", () => ({
@@ -144,7 +146,7 @@ describe("getCurrentStaffContext (orchestrator)", () => {
   it("honours the active team cookie when present", async () => {
     stubs.currentUser.mockResolvedValue(fakeCurrentUser());
     stubs.cookiesGet.mockImplementation((name: string) =>
-      name === "loadzone_active_team" ? { value: "tb" } : undefined,
+      name === "loadzone_active_team" ? { value: "tb" } : undefined
     );
     stubs.fetchClubAndTeams.mockResolvedValue({
       club: fakeClub(),
@@ -213,13 +215,18 @@ describe("getCurrentStaffContext (orchestrator)", () => {
       memberships: [],
     });
     stubs.cookiesGet.mockImplementation((name: string) =>
-      name === "loadzone_active_club" ? { value: "club-op" } : undefined,
+      name === "loadzone_active_club" ? { value: "club-op" } : undefined
     );
     stubs.listClubs.mockResolvedValue([
       { id: "club-op", name: "Club Operado" },
     ]);
     stubs.fetchClubWorkspace.mockResolvedValue({
-      club: { id: "club-op", name: "Club Operado", logoUrl: null, ageBandPolicy: null },
+      club: {
+        id: "club-op",
+        name: "Club Operado",
+        logoUrl: null,
+        ageBandPolicy: null,
+      },
       teams: [fakeTeam("ta")],
     });
     stubs.fetchSeasons.mockResolvedValue([]);
@@ -264,7 +271,7 @@ describe("getCurrentStaffContext (orchestrator)", () => {
       platformRole: "SUPER_ADMIN",
     });
     stubs.cookiesGet.mockImplementation((name: string) =>
-      name === "loadzone_active_club" ? { value: "club-1" } : undefined,
+      name === "loadzone_active_club" ? { value: "club-1" } : undefined
     );
     stubs.listClubs.mockResolvedValue([{ id: "club-1", name: "Club Test" }]);
     stubs.fetchClubAndTeams.mockResolvedValue({

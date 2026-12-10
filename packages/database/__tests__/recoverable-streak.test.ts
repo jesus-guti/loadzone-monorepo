@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  STREAK_APOLOGY_COPY,
   classifyExpectedDay,
   computeRecoverableStreak,
-  effectiveCurrentStreak,
   eachCivilDayInclusive,
+  effectiveCurrentStreak,
   graceNoteCopy,
   isDayObligationsComplete,
   isInjuryActiveOnDay,
   resolveDayObligations,
+  STREAK_APOLOGY_COPY,
   shouldShowStreakApology,
   shouldSkipWellnessReminderForInjury,
   toCivilDateString,
@@ -16,9 +16,9 @@ import {
 
 describe("toCivilDateString", () => {
   it("formats UTC midnight as the same civil day in Madrid winter", () => {
-    expect(toCivilDateString(new Date("2026-01-15T00:00:00.000Z"), "Europe/Madrid")).toBe(
-      "2026-01-15"
-    );
+    expect(
+      toCivilDateString(new Date("2026-01-15T00:00:00.000Z"), "Europe/Madrid")
+    ).toBe("2026-01-15");
   });
 });
 
@@ -35,12 +35,17 @@ describe("eachCivilDayInclusive", () => {
 describe("resolveDayObligations / completion", () => {
   it("unions session moments when present", () => {
     expect(
-      resolveDayObligations([["PRE_SESSION"], ["POST_SESSION"]], ["PRE_SESSION"])
+      resolveDayObligations(
+        [["PRE_SESSION"], ["POST_SESSION"]],
+        ["PRE_SESSION"]
+      )
     ).toEqual({ requirePre: true, requirePost: true });
   });
 
   it("falls back to team moments when sessions have none", () => {
-    expect(resolveDayObligations([[], []], ["PRE_SESSION", "POST_SESSION"])).toEqual({
+    expect(
+      resolveDayObligations([[], []], ["PRE_SESSION", "POST_SESSION"])
+    ).toEqual({
       requirePre: true,
       requirePost: true,
     });

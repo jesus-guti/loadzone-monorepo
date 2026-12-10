@@ -27,7 +27,7 @@ function parseWellnessDateCookie(
   }
 
   const [viewed, anchor] = cookieValue.split("|");
-  if (!viewed || !isCivilDay(viewed)) {
+  if (!(viewed && isCivilDay(viewed))) {
     return null;
   }
 

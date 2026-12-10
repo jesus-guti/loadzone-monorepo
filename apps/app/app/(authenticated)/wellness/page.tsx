@@ -13,8 +13,10 @@ import {
   resolveWellnessCivilDay,
   teamCivilToday,
 } from "@/features/wellness/resolve-wellness-civil-day";
-import { getCurrentStaffContext } from "@/lib/auth-context";
-import { ACTIVE_WELLNESS_DATE_COOKIE_NAME } from "@/lib/auth-context";
+import {
+  ACTIVE_WELLNESS_DATE_COOKIE_NAME,
+  getCurrentStaffContext,
+} from "@/lib/auth-context";
 import { resolveRecommendedSetup } from "@/lib/recommended-setup";
 import { getTeamWellnessWorkspaceData } from "@/lib/team-wellness";
 
@@ -32,7 +34,7 @@ const BASELINE_GATE_CLUB_FACTS = {
 } as const;
 
 function parseWellnessDateValue(dateValue: string | null): Date | null {
-  if (!dateValue || !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+  if (!(dateValue && /^\d{4}-\d{2}-\d{2}$/.test(dateValue))) {
     return null;
   }
 
@@ -105,8 +107,8 @@ const WellnessPage = async () => {
       <div className="flex flex-1 flex-col gap-6 px-4 pb-6 pt-2 md:gap-8 md:px-6">
         {showBaselineEmpty ? (
           <WellnessBaselineEmptyStates
-            needsSeason={needsSeason}
             needsPlayers={needsPlayers}
+            needsSeason={needsSeason}
           />
         ) : (
           <TeamWellnessWorkspace

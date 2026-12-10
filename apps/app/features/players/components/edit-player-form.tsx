@@ -1,5 +1,12 @@
 "use client";
 
+import type { PlayerStatus } from "@repo/database";
+import type { PlayingPosition } from "@repo/database/playing-position";
+import {
+  PLAYING_POSITION_STAFF_LABEL,
+  PLAYING_POSITIONS,
+} from "@repo/database/playing-position";
+import type { PlayerReminderConsentState } from "@repo/database/reminder-consent";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
@@ -11,13 +18,6 @@ import {
   SelectValue,
 } from "@repo/design-system/components/select";
 import { toast } from "@repo/design-system/components/sonner";
-import type { PlayerStatus } from "@repo/database";
-import type { PlayingPosition } from "@repo/database/playing-position";
-import {
-  PLAYING_POSITIONS,
-  PLAYING_POSITION_STAFF_LABEL,
-} from "@repo/database/playing-position";
-import type { PlayerReminderConsentState } from "@repo/database/reminder-consent";
 import { useActionState, useEffect } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { updatePlayer } from "../actions/player-actions";
@@ -95,17 +95,17 @@ export function EditPlayerForm({
 
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="id" value={player.id} />
+      <input name="id" type="hidden" value={player.id} />
 
       <div className="space-y-2">
         <Label htmlFor="name">Nombre</Label>
         <Input
+          autoFocus
+          defaultValue={player.name}
           id="name"
           name="name"
-          defaultValue={player.name}
           placeholder="Ej: Carlos García"
           required
-          autoFocus
         />
       </div>
 
@@ -113,8 +113,12 @@ export function EditPlayerForm({
         <Label htmlFor="status">Estado</Label>
         {hasActiveInjury ? (
           <>
-            <input type="hidden" name="status" value="INJURED" />
-            <Select disabled defaultValue="INJURED" items={INJURED_STATUS_OPTIONS}>
+            <input name="status" type="hidden" value="INJURED" />
+            <Select
+              defaultValue="INJURED"
+              disabled
+              items={INJURED_STATUS_OPTIONS}
+            >
               <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
@@ -224,7 +228,7 @@ export function EditPlayerForm({
         </Select>
       </div>
 
-      <Button type="submit" disabled={isPending} className="w-full">
+      <Button className="w-full" disabled={isPending} type="submit">
         {isPending ? "Guardando..." : "Guardar cambios"}
       </Button>
     </form>

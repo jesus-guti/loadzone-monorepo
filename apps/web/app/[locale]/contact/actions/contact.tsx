@@ -12,7 +12,10 @@ export const contact = async (
   _message: string
 ): Promise<{ error?: string }> => {
   try {
-    return { error: "Contact form is not configured. Add Resend and configure RESEND_FROM / RESEND_TOKEN to enable." };
+    return {
+      error:
+        "Contact form is not configured. Add Resend and configure RESEND_FROM / RESEND_TOKEN to enable.",
+    };
   } catch (error) {
     return { error: getErrorMessage(error) };
   }

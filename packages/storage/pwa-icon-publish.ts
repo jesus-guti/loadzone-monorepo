@@ -3,8 +3,8 @@ import "server-only";
 import { keys } from "./keys";
 import { generateOrgPwaIcons } from "./pwa-icon-generate";
 import {
-  type PwaIconKind,
   PWA_ICON_FILENAMES,
+  type PwaIconKind,
   pwaIconObjectPath,
   pwaIconOpaqueHash,
 } from "./pwa-icon-paths";

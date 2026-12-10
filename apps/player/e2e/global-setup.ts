@@ -21,7 +21,9 @@ async function globalSetup(_config: FullConfig): Promise<void> {
   console.log(`📍 Staff app:  ${staffUrl}`);
   console.log("");
   console.log("⚠️  Make sure you've seeded data first:");
-  console.log(`   pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --output apps/player/e2e/seed-context.json`);
+  console.log(
+    "   pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --output apps/player/e2e/seed-context.json"
+  );
   console.log("");
 }
 

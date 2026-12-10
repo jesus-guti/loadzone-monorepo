@@ -13,7 +13,7 @@ type PushPayload = {
 function getWebPush(): typeof webPush {
   const env = keys();
 
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+  if (!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT)) {
     throw new Error("VAPID keys not configured");
   }
 

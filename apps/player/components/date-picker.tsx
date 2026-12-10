@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  DatePicker as DesignSystemDatePicker,
   type DatePickerProps,
+  DatePicker as DesignSystemDatePicker,
 } from "@repo/design-system/components/date-picker";
 
 export type { DatePickerProps };

@@ -1,7 +1,6 @@
 "use client";
 
 import { ArchiveIcon } from "@phosphor-icons/react/ssr";
-import { Button } from "@repo/design-system/components/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@repo/design-system/components/alert-dialog";
+import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { archivePlayer } from "../actions/player-actions";
 
@@ -40,7 +40,7 @@ export function ArchiveButton({
     <AlertDialog>
       <AlertDialogTrigger
         render={
-          <Button variant="ghost" size="sm">
+          <Button size="sm" variant="ghost">
             <ArchiveIcon className="size-4 text-text-secondary" />
             <span className="sr-only">Archivar</span>
           </Button>

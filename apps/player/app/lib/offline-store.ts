@@ -42,7 +42,11 @@ export async function savePendingEntry(entry: PendingEntry): Promise<void> {
 export async function requestBackgroundSync(): Promise<void> {
   if ("serviceWorker" in navigator && "SyncManager" in window) {
     const registration = await navigator.serviceWorker.ready;
-    await (registration as unknown as { sync: { register: (tag: string) => Promise<void> } }).sync.register("sync-entries");
+    await (
+      registration as unknown as {
+        sync: { register: (tag: string) => Promise<void> };
+      }
+    ).sync.register("sync-entries");
   }
 }
 

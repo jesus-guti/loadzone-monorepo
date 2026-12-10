@@ -158,19 +158,17 @@ export async function getTeamWellnessWorkspaceData(
     team.seasons[0] ??
     (seasonId
       ? null
-      : (
-          await database.season.findFirst({
-            where: {
-              teamId: team.id,
-              startDate: { lte: today },
-              endDate: { gte: today },
-            },
-            orderBy: {
-              startDate: "desc",
-            },
-            select: { id: true, name: true },
-          })
-        )) ??
+      : await database.season.findFirst({
+          where: {
+            teamId: team.id,
+            startDate: { lte: today },
+            endDate: { gte: today },
+          },
+          orderBy: {
+            startDate: "desc",
+          },
+          select: { id: true, name: true },
+        })) ??
     null;
 
   const [rawPlayers, injuries] = await Promise.all([

@@ -1,8 +1,8 @@
 import {
   DEFAULT_REMINDER_CONSENT_POLICY,
-  reminderConsentPolicySchema,
   type PlayerReminderMode,
   type ReminderConsentPolicy,
+  reminderConsentPolicySchema,
 } from "@repo/database/reminder-consent";
 
 const BAND_KEYS = [
@@ -26,9 +26,10 @@ function readMode(
   if (typeof raw !== "string" || raw.length === 0) {
     return fallback;
   }
-  const parsed = reminderConsentPolicySchema.shape.assisted.shape.playerRemindersMode.safeParse(
-    raw
-  );
+  const parsed =
+    reminderConsentPolicySchema.shape.assisted.shape.playerRemindersMode.safeParse(
+      raw
+    );
   return parsed.success ? parsed.data : fallback;
 }
 

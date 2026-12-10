@@ -1,11 +1,11 @@
 "use client";
 
 import { CheckIcon, ClipboardTextIcon } from "@phosphor-icons/react/ssr";
+import type { StaffInviteRole } from "@repo/database/staff-identity";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { toast } from "@repo/design-system/components/sonner";
 import { useState, useTransition } from "react";
-import type { StaffInviteRole } from "@repo/database/staff-identity";
 import { UI_FEEDBACK_TIMEOUT_MS } from "@/lib/durations";
 import {
   cancelClubStaffInvitation,
@@ -109,9 +109,7 @@ export function StaffInvitesSection({
         <select
           className="h-8 w-full rounded-lg border border-border-secondary bg-bg-tertiary px-2.5 text-sm text-text-primary"
           id="staff-invite-role"
-          onChange={(event) =>
-            setRole(event.target.value as StaffInviteRole)
-          }
+          onChange={(event) => setRole(event.target.value as StaffInviteRole)}
           value={role}
         >
           <option value="STAFF">Staff</option>
@@ -172,7 +170,9 @@ export function StaffInvitesSection({
               key={invite.id}
             >
               <div className="min-w-0">
-                <p className="truncate text-sm text-text-primary">{invite.email}</p>
+                <p className="truncate text-sm text-text-primary">
+                  {invite.email}
+                </p>
                 <p className="text-xs text-text-secondary">
                   {roleLabel(invite.role)} · caduca{" "}
                   {new Date(invite.expiresAt).toLocaleDateString("es")}

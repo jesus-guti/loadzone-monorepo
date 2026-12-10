@@ -33,7 +33,6 @@ export function ActiveTeamSwitcher() {
     <div className="flex min-w-0 items-center gap-2 ">
       <Select
         disabled={isPending || teams.length === 0}
-        value={activeValue}
         onValueChange={(teamId: string | null) => {
           if (!teamId) {
             return;
@@ -48,11 +47,11 @@ export function ActiveTeamSwitcher() {
             router.refresh();
           });
         }}
+        value={activeValue}
       >
         <SelectTrigger
           aria-label="Equipo activo"
           className={cn(
-            // biome-ignore lint/nursery/useSortedClasses: composición ghost + motion del trigger de equipo
             "group h-auto min-h-9 data-[size=default]:h-auto data-[size=default]:min-h-9 w-auto min-w-0 max-w-[min(65vw,20rem)] md:max-w-[24rem] border-0 bg-transparent px-3 py-1.5 shadow-none transition-transform duration-200 ease-out active:scale-[0.98] hover:-translate-y-0.5 hover:bg-transparent data-[state=open]:bg-transparent focus-visible:bg-transparent focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:ring-ring/45 motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:hover:translate-y-0 [&_svg]:shrink-0 [&_svg]:duration-200 [&_svg]:ease-out [&_svg]:transition-transform [&_svg]:group-hover:translate-y-px motion-reduce:[&_svg]:transition-none motion-reduce:[&_svg]:group-hover:translate-y-0"
           )}
         >
@@ -78,10 +77,7 @@ export function ActiveTeamSwitcher() {
                 <span className="flex min-w-0 items-center gap-2 pr-4">
                   <span className="truncate">{team.name}</span>
                   {team.category ? (
-                    <span
-                      // biome-ignore lint/nursery/useSortedClasses: chip categoría en SelectItem
-                      className="border border-border-secondary px-1.5 py-0 rounded-sm text-[10px] text-text-secondary uppercase tracking-[0.12em]"
-                    >
+                    <span className="border border-border-secondary px-1.5 py-0 rounded-sm text-[10px] text-text-secondary uppercase tracking-[0.12em]">
                       {team.category}
                     </span>
                   ) : null}

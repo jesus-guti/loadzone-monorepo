@@ -1,8 +1,8 @@
+import { database } from "@repo/database";
+import type { StaffIdentityClient } from "@repo/database/staff-identity";
+import { listOperableClubs } from "@repo/database/staff-identity";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { listOperableClubs } from "@repo/database/staff-identity";
-import type { StaffIdentityClient } from "@repo/database/staff-identity";
-import { database } from "@repo/database";
 import { PlatformSettingsForm } from "@/features/settings/components/platform-settings-form";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
@@ -23,7 +23,5 @@ export default async function PlatformSettingsPage() {
 
   const operatingClubId = staffContext.club?.id ?? "";
 
-  return (
-    <PlatformSettingsForm activeClubId={operatingClubId} clubs={clubs} />
-  );
+  return <PlatformSettingsForm activeClubId={operatingClubId} clubs={clubs} />;
 }

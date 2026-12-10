@@ -1,9 +1,8 @@
 "use server";
 
-import { database } from "@repo/database";
 import type { AttendanceStatus } from "@repo/database";
+import { database } from "@repo/database";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
@@ -35,7 +34,7 @@ export async function createSession(
 ): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
@@ -44,7 +43,7 @@ export async function createSession(
       startsAt: formData.get("startsAt"),
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
-    if (!parsed.success || !startsAt) {
+    if (!(parsed.success && startsAt)) {
       return { success: false, error: "Elige el tipo y la hora." };
     }
 
@@ -81,13 +80,13 @@ export async function moveSession(input: {
 }): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
     const parsed = moveSessionSchema.safeParse(input);
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
-    if (!parsed.success || !startsAt) {
+    if (!(parsed.success && startsAt)) {
       return { success: false, error: "Datos no válidos" };
     }
 
@@ -119,7 +118,6 @@ export async function moveSession(input: {
   }
 }
 
-
 const updateSessionSchema = z
   .object({
     sessionId: z.string().min(1),
@@ -149,7 +147,7 @@ export async function updateSession(
 ): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 
@@ -204,10 +202,7 @@ export async function updateSession(
       postReminderMinutes: parsed.data.postReminderMinutes,
     };
 
-    if (
-      parsed.data.scope === "futureAndCurrent" &&
-      session.seriesId
-    ) {
+    if (parsed.data.scope === "futureAndCurrent" && session.seriesId) {
       const offsetMs = startsAt.getTime() - session.startsAt.getTime();
       const durationMs = endsAt.getTime() - startsAt.getTime();
       const futureSessions = await database.teamSession.findMany({
@@ -256,7 +251,7 @@ export async function deleteSession(
   scope: "instance" | "futureAndCurrent" = "instance"
 ): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -288,7 +283,7 @@ export async function deleteSession(
 
 export async function cancelSession(sessionId: string): Promise<void> {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam || !staffContext.club) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     throw new Error("Equipo no encontrado");
   }
 
@@ -338,7 +333,7 @@ export async function setAttendance(input: {
 }): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam || !staffContext.club) {
+    if (!(staffContext?.activeTeam && staffContext.club)) {
       return { success: false, error: "Equipo no encontrado" };
     }
 

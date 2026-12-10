@@ -4,12 +4,12 @@
  * Never emits Care Alerts (JES-47 HITL C).
  */
 
-import type { InjurySeverity } from "./generated/client";
 import type { BodyRegionCatalogId } from "./body-region-catalog";
 import {
   createStaffInjury,
   type StaffInjuryWriteClient,
 } from "./create-injury";
+import type { InjurySeverity } from "./generated/client";
 
 export type PromotePainAlertInput = {
   readonly painAlertId: string;
@@ -134,7 +134,7 @@ export async function promotePainAlertToInjury(
     },
   });
 
-  if (!alert || !isOpenPainAlert(alert)) {
+  if (!(alert && isOpenPainAlert(alert))) {
     throw new Error("Aviso de dolor no encontrado o ya promovido.");
   }
 

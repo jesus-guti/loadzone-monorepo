@@ -105,7 +105,10 @@ export function compareCivilDates(a: string, b: string): number {
   return 0;
 }
 
-export function eachCivilDayInclusive(startIso: string, endIso: string): string[] {
+export function eachCivilDayInclusive(
+  startIso: string,
+  endIso: string
+): string[] {
   if (compareCivilDates(startIso, endIso) > 0) {
     return [];
   }
@@ -181,7 +184,7 @@ export function isDayObligationsComplete(
   obligations: DayObligations,
   entry: { preFilledAt: Date | null; postFilledAt: Date | null } | null
 ): boolean {
-  if (!obligations.requirePre && !obligations.requirePost) {
+  if (!(obligations.requirePre || obligations.requirePost)) {
     return false;
   }
 

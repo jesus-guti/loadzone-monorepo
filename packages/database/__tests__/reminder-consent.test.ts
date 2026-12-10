@@ -4,15 +4,15 @@ import {
   type ResolvedAgeBandPolicy,
 } from "../age-band-policy";
 import {
-  DEFAULT_REMINDER_CONSENT_POLICY,
   consentStateAfterOptOut,
   consentStateAfterSubscribe,
+  DEFAULT_REMINDER_CONSENT_POLICY,
   parseReminderConsentPolicy,
+  type ReminderConsentPolicy,
   reminderConsentBandKeyFor,
   reminderConsentPolicySchema,
   resolveEffectiveReminderConsentPolicy,
   resolvePushConsent,
-  type ReminderConsentPolicy,
 } from "../reminder-consent";
 
 function resolvedAge(
@@ -38,7 +38,9 @@ describe("reminderConsentPolicySchema / parse", () => {
   });
 
   it("rejects incomplete policy", () => {
-    expect(parseReminderConsentPolicy({ assisted: { playerRemindersMode: "OFF" } })).toBeNull();
+    expect(
+      parseReminderConsentPolicy({ assisted: { playerRemindersMode: "OFF" } })
+    ).toBeNull();
   });
 
   it("rejects invalid mode", () => {
@@ -68,12 +70,12 @@ describe("resolveEffectiveReminderConsentPolicy", () => {
   });
 
   it("falls back to defaults", () => {
-    expect(
-      resolveEffectiveReminderConsentPolicy({ teamPolicy: null })
-    ).toEqual({
-      policy: DEFAULT_REMINDER_CONSENT_POLICY,
-      source: "defaults",
-    });
+    expect(resolveEffectiveReminderConsentPolicy({ teamPolicy: null })).toEqual(
+      {
+        policy: DEFAULT_REMINDER_CONSENT_POLICY,
+        source: "defaults",
+      }
+    );
   });
 });
 
@@ -316,9 +318,9 @@ describe("consent transitions", () => {
   });
 
   it("opt-out keeps Assisted grant; Player modes → OPTED_OUT", () => {
-    expect(
-      consentStateAfterOptOut("OPTED_IN", "GUARDIAN_CONSENTS")
-    ).toBe("ASSISTED_GUARDIAN_GRANTED");
+    expect(consentStateAfterOptOut("OPTED_IN", "GUARDIAN_CONSENTS")).toBe(
+      "ASSISTED_GUARDIAN_GRANTED"
+    );
     expect(consentStateAfterOptOut("OPTED_IN", "PLAYER_OPT_IN")).toBe(
       "OPTED_OUT"
     );

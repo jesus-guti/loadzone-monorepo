@@ -43,7 +43,6 @@ export function ActiveSeasonSwitcher({
     <div className="flex min-w-0 items-center gap-2">
       <Select
         disabled={isPending}
-        value={activeValue}
         onValueChange={(seasonId: string | null) => {
           if (!seasonId) {
             return;
@@ -58,6 +57,7 @@ export function ActiveSeasonSwitcher({
             router.refresh();
           });
         }}
+        value={activeValue}
       >
         <SelectTrigger
           aria-label={

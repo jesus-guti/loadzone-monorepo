@@ -71,13 +71,12 @@ describe("moveSession", () => {
       activeTeam: { id: "team-1" },
       membershipId: "mem-1",
     });
-    stubs.findFirst.mockImplementation((args: SessionWhere) => {
-      return (
+    stubs.findFirst.mockImplementation(
+      (args: SessionWhere) =>
         rows.find(
           (row) => row.id === args.where.id && row.teamId === args.where.teamId
         ) ?? null
-      );
-    });
+    );
     stubs.update.mockImplementation((args: SessionUpdate) => {
       const row = rows.find((entry) => entry.id === args.where.id);
       if (!row) {

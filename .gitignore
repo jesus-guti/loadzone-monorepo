@@ -154,6 +154,10 @@ web_modules/
 .next
 out
 
+# Playwright HTML reporter output
+**/playwright-report/
+**/test-results/
+
 # Nuxt.js build / generate output
 .nuxt
 dist

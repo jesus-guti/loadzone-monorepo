@@ -1,10 +1,10 @@
 "use client";
 
-import type { JSX } from "react";
+import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 
 import { Button } from "@repo/design-system/components/button";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { cn } from "@repo/design-system/lib/utils";
+import type { JSX } from "react";
 import type { AgeBand } from "./constants";
 import { DEMO_STREAK, STUB_QUESTIONS } from "./constants";
 import { COPY, optionLabel, questionPrompt } from "./copy";
@@ -61,10 +61,10 @@ export function VariantBTimeline({
           </p>
         ) : null}
         <Button
-          type="button"
-          size="lg"
           className="mt-auto min-h-12 w-full rounded-2xl"
           onClick={onRestart}
+          size="lg"
+          type="button"
         >
           {COPY.restart}
         </Button>
@@ -97,29 +97,27 @@ export function VariantBTimeline({
           const isActive = index === step;
           const isDone = answered !== undefined;
 
-          if (!isActive && !isDone && band === "assisted") {
+          if (!(isActive || isDone) && band === "assisted") {
             return null;
           }
 
-          if (!isActive && !isDone && !showPeek) {
+          if (!(isActive || isDone || showPeek)) {
             return null;
           }
 
           if (isDone && !isActive) {
             const selected = item.options.find((o) => o.value === answered);
             const showCare =
-              item.careRelevant &&
-              careTriggered &&
-              band !== "independent";
+              item.careRelevant && careTriggered && band !== "independent";
             return (
               <li
-                key={item.id}
                 className="border-t border-border-secondary py-3 first:border-t-0"
+                key={item.id}
               >
                 <div className="flex items-center gap-3">
                   <CheckCircleIcon
-                    weight="fill"
                     className="size-5 shrink-0 text-brand"
+                    weight="fill"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-text-secondary">
@@ -144,8 +142,8 @@ export function VariantBTimeline({
           if (!isActive && showPeek && !isDone) {
             return (
               <li
-                key={item.id}
                 className="border-t border-border-secondary py-3 text-sm text-text-tertiary first:border-t-0"
+                key={item.id}
               >
                 {questionPrompt(item.key, band)}
               </li>
@@ -154,11 +152,11 @@ export function VariantBTimeline({
 
           return (
             <li
-              key={item.id}
               className={cn(
                 "border-t border-border-secondary py-5 first:border-t-0",
                 "rounded-3xl bg-bg-tertiary/50 px-4"
               )}
+              key={item.id}
             >
               <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
                 {COPY.stepOf(step + 1, total)}
@@ -168,8 +166,8 @@ export function VariantBTimeline({
               </h2>
               <div className="mt-4">
                 <AnswerGrid
-                  options={options}
                   onSelect={(value) => onAnswer(item.id, value)}
+                  options={options}
                 />
               </div>
             </li>

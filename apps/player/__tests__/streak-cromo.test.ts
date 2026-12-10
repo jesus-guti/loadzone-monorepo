@@ -61,7 +61,9 @@ describe("Streak Cromo Spanish copy", () => {
       expect(CROMO_TIER_SHELL[tier]["--cromo-top"]).toBe(
         `var(--cromo-${tier}-top)`
       );
-      expect(CROMO_TIER_SHELL[tier]["--cromo-top"]).not.toContain("var(--brand)");
+      expect(CROMO_TIER_SHELL[tier]["--cromo-top"]).not.toContain(
+        "var(--brand)"
+      );
       expect(CROMO_TIER_SHELL[tier]["--cromo-bottom"]).not.toContain(
         "var(--brand)"
       );
@@ -75,10 +77,7 @@ describe("Streak Cromo Spanish copy", () => {
       new URL("../app/globals.css", import.meta.url)
     );
     const foilPath = fileURLToPath(
-      new URL(
-        "../app/[token]/components/streak-cromo.css",
-        import.meta.url
-      )
+      new URL("../app/[token]/components/streak-cromo.css", import.meta.url)
     );
     const globals = await readFile(globalsPath, "utf8");
     const foil = await readFile(foilPath, "utf8");

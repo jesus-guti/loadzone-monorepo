@@ -8,7 +8,12 @@ import {
   type BodyRegionCatalogId,
 } from "./body-region-catalog";
 
-export type LegacyInjurySide = "LEFT" | "RIGHT" | "BILATERAL" | "CENTRAL" | null;
+export type LegacyInjurySide =
+  | "LEFT"
+  | "RIGHT"
+  | "BILATERAL"
+  | "CENTRAL"
+  | null;
 
 type LateralBase =
   | "SHOULDER"
@@ -34,11 +39,7 @@ type CentralBase =
   | "LOWER_BACK";
 
 function normalizeBodyPart(bodyPart: string): string {
-  return bodyPart
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return bodyPart.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function resolveBase(normalized: string): CentralBase | LateralBase | null {
@@ -55,10 +56,18 @@ function resolveBase(normalized: string): CentralBase | LateralBase | null {
   if (/(espalda|back)/.test(normalized)) return "UPPER_BACK";
   if (/(cadera|hip|ingle|groin|adductor)/.test(normalized)) return "HIP_GROIN";
   if (/(gluteo|glute|nalga|buttock)/.test(normalized)) return "GLUTE";
-  if (/(isquio|hamstring|muslo posterior|thigh.?back|posterior.?thigh)/.test(normalized)) {
+  if (
+    /(isquio|hamstring|muslo posterior|thigh.?back|posterior.?thigh)/.test(
+      normalized
+    )
+  ) {
     return "THIGH_BACK";
   }
-  if (/(cuadricep|quad|muslo anterior|thigh.?front|anterior.?thigh)/.test(normalized)) {
+  if (
+    /(cuadricep|quad|muslo anterior|thigh.?front|anterior.?thigh)/.test(
+      normalized
+    )
+  ) {
     return "THIGH_FRONT";
   }
   if (/(muslo|thigh)/.test(normalized)) return "THIGH_FRONT";

@@ -77,7 +77,10 @@ export function ForgotPasswordForm() {
         Enviar enlace
       </Button>
       <p className="text-sm text-text-secondary">
-        <Link className="font-medium text-text-primary underline" href="/sign-in">
+        <Link
+          className="font-medium text-text-primary underline"
+          href="/sign-in"
+        >
           Volver a iniciar sesión
         </Link>
       </p>

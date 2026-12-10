@@ -1,5 +1,5 @@
-import { tool } from "ai";
 import { database } from "@repo/database";
+import { tool } from "ai";
 import { z } from "zod";
 
 export const getPlayerRiskProfile = tool({

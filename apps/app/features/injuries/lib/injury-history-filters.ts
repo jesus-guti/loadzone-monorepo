@@ -27,9 +27,7 @@ const MONTHS_ES = [
 ] as const;
 
 /** Calendar year of an episode's startDate (YYYY-MM-DD). */
-export function episodeYear(injury: {
-  readonly startDate: string;
-}): number {
+export function episodeYear(injury: { readonly startDate: string }): number {
   return Number(injury.startDate.slice(0, 4));
 }
 
@@ -91,9 +89,11 @@ export function formatDateEs(isoDate: string): string {
   const month = Number(monthRaw);
   const day = Number(dayRaw);
   if (
-    !Number.isFinite(year) ||
-    !Number.isFinite(month) ||
-    !Number.isFinite(day) ||
+    !(
+      Number.isFinite(year) &&
+      Number.isFinite(month) &&
+      Number.isFinite(day)
+    ) ||
     month < 1 ||
     month > 12
   ) {

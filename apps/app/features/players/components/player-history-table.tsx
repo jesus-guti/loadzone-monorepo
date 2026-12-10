@@ -1,5 +1,6 @@
 "use client";
 
+import type { RiskLevel } from "@repo/database";
 import { Badge } from "@repo/design-system/components/badge";
 import {
   Table,
@@ -9,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/table";
-import type { RiskLevel } from "@repo/database";
 import {
   EnergyScale,
   RecoveryScale,
@@ -116,9 +116,7 @@ function PlayerHistoryTableRow({ row }: HistoryRowProps) {
   );
 }
 
-export function PlayerHistoryTable({
-  rows,
-}: PlayerHistoryTableProperties) {
+export function PlayerHistoryTable({ rows }: PlayerHistoryTableProperties) {
   return (
     <section className="space-y-3">
       <h2 className="font-medium text-text-secondary text-xs uppercase tracking-wide">

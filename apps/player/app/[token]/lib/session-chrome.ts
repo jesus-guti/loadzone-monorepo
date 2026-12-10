@@ -62,9 +62,7 @@ export function shouldReserveFixedSaveClearance(
 export function sessionPageBottomPaddingClass(
   reserveFixedSaveClearance: boolean
 ): string {
-  return reserveFixedSaveClearance
-    ? ""
-    : SESSION_DEFAULT_BOTTOM_PADDING_CLASS;
+  return reserveFixedSaveClearance ? "" : SESSION_DEFAULT_BOTTOM_PADDING_CLASS;
 }
 
 export function sessionPageBottomStyle(

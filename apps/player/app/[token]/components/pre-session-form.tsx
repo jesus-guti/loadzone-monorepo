@@ -1,7 +1,11 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/button";
-import { Badge } from "@repo/design-system/components/badge";
+import { BatteryFullIcon } from "@phosphor-icons/react/BatteryFull";
+import { BatteryHighIcon } from "@phosphor-icons/react/BatteryHigh";
+import { BatteryLowIcon } from "@phosphor-icons/react/BatteryLow";
+import { BatteryMediumIcon } from "@phosphor-icons/react/BatteryMedium";
+import { BatteryWarningIcon } from "@phosphor-icons/react/BatteryWarning";
+import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,37 +16,33 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@repo/design-system/components/alert-dialog";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { Badge } from "@repo/design-system/components/badge";
+import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
+import type { ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { savePreSession } from "../actions/save-entry";
-import { ScaleInput } from "./scale-input";
-import { SliderInput } from "./slider-input";
-import { ChipInput } from "./chip-input";
-import { QuestionCard, type QuestionState } from "./question-card";
-import { FocusStepList } from "./focus-step-list";
-import { FocusProgress } from "./focus-progress";
+import { createFocusAdvanceScheduler } from "../lib/focus-advance";
 import {
+  type AgeBand,
   DEFAULT_AGE_BAND,
   FOCUS_COPY,
   isCareRelevantAnswer,
   resolveQuestionLabel,
   shouldShowAssistedPresence,
-  type AgeBand,
 } from "../lib/focus-copy";
-import { createFocusAdvanceScheduler } from "../lib/focus-advance";
 import { nextFocusStepIndex } from "../lib/focus-step";
 import {
   FIXED_SAVE_CTA_INNER_CLASS,
   FIXED_SAVE_CTA_INNER_STYLE,
   FOCUS_FORM_SCROLL_PADDING_STYLE,
 } from "../lib/session-chrome";
-import { BatteryFullIcon } from "@phosphor-icons/react/BatteryFull";
-import { BatteryHighIcon } from "@phosphor-icons/react/BatteryHigh";
-import { BatteryLowIcon } from "@phosphor-icons/react/BatteryLow";
-import { BatteryMediumIcon } from "@phosphor-icons/react/BatteryMedium";
-import { BatteryWarningIcon } from "@phosphor-icons/react/BatteryWarning";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import type { ReactNode } from "react";
+import { ChipInput } from "./chip-input";
+import { FocusProgress } from "./focus-progress";
+import { FocusStepList } from "./focus-step-list";
+import { QuestionCard, type QuestionState } from "./question-card";
+import { ScaleInput } from "./scale-input";
+import { SliderInput } from "./slider-input";
 
 type PreSessionFormProperties = {
   readonly token: string;
@@ -188,10 +188,13 @@ export function PreSessionForm({
 
   const steps = useMemo(() => {
     const list: Array<{ key: StepKey; hasValue: boolean }> = [];
-    if (recoveryQuestion) list.push({ key: "recovery", hasValue: recovery !== null });
+    if (recoveryQuestion)
+      list.push({ key: "recovery", hasValue: recovery !== null });
     if (energyQuestion) list.push({ key: "energy", hasValue: energy !== null });
-    if (sorenessQuestion) list.push({ key: "soreness", hasValue: soreness !== null });
-    if (sleepHoursQuestion) list.push({ key: "sleepHours", hasValue: sleepHours !== null });
+    if (sorenessQuestion)
+      list.push({ key: "soreness", hasValue: soreness !== null });
+    if (sleepHoursQuestion)
+      list.push({ key: "sleepHours", hasValue: sleepHours !== null });
     if (sleepQualityQuestion) {
       list.push({ key: "sleepQuality", hasValue: sleepQuality !== null });
     }
@@ -307,42 +310,42 @@ export function PreSessionForm({
   return (
     <>
       <form
-        ref={formRef}
         action={action}
+        ref={formRef}
         style={FOCUS_FORM_SCROLL_PADDING_STYLE}
       >
-        <input type="hidden" name="token" value={token} />
-        <input type="hidden" name="date" value={date} />
-        <input type="hidden" name="templateId" value={template.id} />
-        <input type="hidden" name="teamSessionId" value={teamSessionId ?? ""} />
+        <input name="token" type="hidden" value={token} />
+        <input name="date" type="hidden" value={date} />
+        <input name="templateId" type="hidden" value={template.id} />
+        <input name="teamSessionId" type="hidden" value={teamSessionId ?? ""} />
         {recoveryQuestion ? (
           <input
-            type="hidden"
             name={recoveryQuestion.key}
+            type="hidden"
             value={recovery ?? ""}
           />
         ) : null}
         {energyQuestion ? (
-          <input type="hidden" name={energyQuestion.key} value={energy ?? ""} />
+          <input name={energyQuestion.key} type="hidden" value={energy ?? ""} />
         ) : null}
         {sorenessQuestion ? (
           <input
-            type="hidden"
             name={sorenessQuestion.key}
+            type="hidden"
             value={soreness ?? ""}
           />
         ) : null}
         {sleepHoursQuestion ? (
           <input
-            type="hidden"
             name={sleepHoursQuestion.key}
+            type="hidden"
             value={sleepHours ?? ""}
           />
         ) : null}
         {sleepQualityQuestion ? (
           <input
-            type="hidden"
             name={sleepQualityQuestion.key}
+            type="hidden"
             value={sleepQuality ?? ""}
           />
         ) : null}
@@ -356,9 +359,9 @@ export function PreSessionForm({
 
           {totalSteps > 0 ? (
             <FocusProgress
-              total={totalSteps}
               current={progressCurrent}
               label={progressLabel}
+              total={totalSteps}
             />
           ) : null}
 
@@ -372,27 +375,25 @@ export function PreSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={labelFor("recovery")}
-                      summary={
-                        recovery !== null ? `${recovery}/10` : undefined
-                      }
                       onEdit={() => handleEdit(index)}
+                      state={questionState}
                       style={{ order }}
+                      summary={recovery !== null ? `${recovery}/10` : undefined}
                     >
                       <SliderInput
-                        name={recoveryQuestion.key}
-                        min={recoveryQuestion.minValue ?? 0}
-                        max={recoveryQuestion.maxValue ?? 10}
-                        value={recovery}
-                        onChange={setRecovery}
-                        onCommit={() => advanceFrom(index, index)}
                         anchorLabels={["Nada recuperado", "Al 100%"]}
-                        labelForValue={recoveryCaption}
                         colorForValue={recoveryNumberColor}
                         gradientClassName="from-danger via-premium to-brand"
+                        labelForValue={recoveryCaption}
+                        max={recoveryQuestion.maxValue ?? 10}
+                        min={recoveryQuestion.minValue ?? 0}
+                        name={recoveryQuestion.key}
+                        onChange={setRecovery}
+                        onCommit={() => advanceFrom(index, index)}
+                        value={recovery}
                       />
                     </QuestionCard>
                   ),
@@ -405,23 +406,24 @@ export function PreSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={labelFor("energy")}
+                      onEdit={() => handleEdit(index)}
+                      state={questionState}
+                      style={{ order }}
                       summary={
                         energy !== null
                           ? `${ENERGY_LABELS[energy]} · ${energy}/5`
                           : undefined
                       }
-                      onEdit={() => handleEdit(index)}
-                      style={{ order }}
                     >
                       <ScaleInput
-                        name={energyQuestion.key}
-                        min={energyQuestion.minValue ?? 1}
+                        anchorLabels={["Sin gasolina", "A tope"]}
+                        getColor={(n) => energyColor(n)}
                         max={energyQuestion.maxValue ?? 5}
-                        value={energy}
+                        min={energyQuestion.minValue ?? 1}
+                        name={energyQuestion.key}
                         onChange={(next) =>
                           handleAnswer(index, () => setEnergy(next))
                         }
@@ -431,9 +433,8 @@ export function PreSessionForm({
                             <span className="text-xs">{n}</span>
                           </span>
                         )}
-                        getColor={(n) => energyColor(n)}
+                        value={energy}
                         valueLabels={ENERGY_LABELS}
-                        anchorLabels={["Sin gasolina", "A tope"]}
                       />
                     </QuestionCard>
                   ),
@@ -446,23 +447,24 @@ export function PreSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={labelFor("soreness")}
+                      onEdit={() => handleEdit(index)}
+                      state={questionState}
+                      style={{ order }}
                       summary={
                         soreness !== null
                           ? `${SORENESS_LABELS[soreness]} · ${soreness}/5`
                           : undefined
                       }
-                      onEdit={() => handleEdit(index)}
-                      style={{ order }}
                     >
                       <ScaleInput
-                        name={sorenessQuestion.key}
-                        min={sorenessQuestion.minValue ?? 1}
+                        anchorLabels={["Nada", "Sobrecarga"]}
+                        getColor={(n) => sorenessColor(n)}
                         max={sorenessQuestion.maxValue ?? 5}
-                        value={soreness}
+                        min={sorenessQuestion.minValue ?? 1}
+                        name={sorenessQuestion.key}
                         onChange={(next) =>
                           handleAnswer(index, () => setSoreness(next))
                         }
@@ -476,9 +478,8 @@ export function PreSessionForm({
                             ) : null}
                           </span>
                         )}
-                        getColor={(n) => sorenessColor(n)}
+                        value={soreness}
                         valueLabels={SORENESS_LABELS}
-                        anchorLabels={["Nada", "Sobrecarga"]}
                       />
                     </QuestionCard>
                   ),
@@ -491,18 +492,23 @@ export function PreSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={labelFor("sleepHours")}
+                      onEdit={() => handleEdit(index)}
+                      state={questionState}
+                      style={{ order }}
                       summary={
                         sleepHours !== null ? `${sleepHours} h` : undefined
                       }
-                      onEdit={() => handleEdit(index)}
-                      style={{ order }}
                     >
                       <ChipInput
+                        max={sleepHoursQuestion.maxValue ?? 24}
+                        min={sleepHoursQuestion.minValue ?? 0}
                         name={sleepHoursQuestion.key}
+                        onChange={(next) =>
+                          handleAnswer(index, () => setSleepHours(next))
+                        }
                         options={[
                           { value: 5, label: "5 h" },
                           { value: 6, label: "6 h" },
@@ -511,13 +517,8 @@ export function PreSessionForm({
                           { value: 8, label: "8 h" },
                           { value: 9, label: "9 h" },
                         ]}
-                        value={sleepHours}
-                        onChange={(next) =>
-                          handleAnswer(index, () => setSleepHours(next))
-                        }
-                        min={sleepHoursQuestion.minValue ?? 0}
-                        max={sleepHoursQuestion.maxValue ?? 24}
                         step={sleepHoursQuestion.step ?? 0.5}
+                        value={sleepHours}
                       />
                     </QuestionCard>
                   ),
@@ -530,29 +531,29 @@ export function PreSessionForm({
                   state: questionState,
                   render: (order: number) => (
                     <QuestionCard
-                      key={step.key}
-                      state={questionState}
                       index={index}
+                      key={step.key}
                       label={labelFor("sleepQuality")}
+                      onEdit={() => handleEdit(index)}
+                      state={questionState}
+                      style={{ order }}
                       summary={
                         sleepQuality !== null
                           ? `${SLEEP_QUALITY_LABELS[sleepQuality]} · ${sleepQuality}/5`
                           : undefined
                       }
-                      onEdit={() => handleEdit(index)}
-                      style={{ order }}
                     >
                       <ScaleInput
-                        name={sleepQualityQuestion.key}
-                        min={sleepQualityQuestion.minValue ?? 1}
+                        anchorLabels={["Muy mal", "Reparador"]}
+                        getColor={(n) => sleepQualityColor(n)}
                         max={sleepQualityQuestion.maxValue ?? 5}
-                        value={sleepQuality}
+                        min={sleepQualityQuestion.minValue ?? 1}
+                        name={sleepQualityQuestion.key}
                         onChange={(next) =>
                           handleAnswer(index, () => setSleepQuality(next))
                         }
-                        getColor={(n) => sleepQualityColor(n)}
+                        value={sleepQuality}
                         valueLabels={SLEEP_QUALITY_LABELS}
-                        anchorLabels={["Muy mal", "Reparador"]}
                       />
                     </QuestionCard>
                   ),
@@ -582,17 +583,17 @@ export function PreSessionForm({
               {answeredCount} / {totalSteps}
             </span>
             {sorenessQuestion && soreness === 5 ? (
-              <Badge variant="secondary" className="bg-danger/15 text-danger">
+              <Badge className="bg-danger/15 text-danger" variant="secondary">
                 Aviso fisio
               </Badge>
             ) : null}
           </div>
           <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!isValid || isPending}
             className="h-14 min-h-12 w-full rounded-full text-base font-semibold"
+            disabled={!isValid || isPending}
+            onClick={handleSubmit}
             size="lg"
+            type="button"
           >
             {isPending ? (
               FOCUS_COPY.saving
@@ -610,7 +611,7 @@ export function PreSessionForm({
         </div>
       </div>
 
-      <AlertDialog open={showPhysioAlert} onOpenChange={setShowPhysioAlert}>
+      <AlertDialog onOpenChange={setShowPhysioAlert} open={showPhysioAlert}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Aviso a fisioterapia</AlertDialogTitle>

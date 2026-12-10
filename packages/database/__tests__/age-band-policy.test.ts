@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  type AgeBandPolicy,
+  ageBandPolicySchema,
+  computeResolvedAgeBandPolicy,
   DEFAULT_AGE_BAND_POLICY,
   getAgeYearsComplete,
   parseAgeBandPolicy,
-  computeResolvedAgeBandPolicy,
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
-  ageBandPolicySchema,
-  type AgeBandPolicy,
 } from "../age-band-policy";
 
 const customPolicy: AgeBandPolicy = {

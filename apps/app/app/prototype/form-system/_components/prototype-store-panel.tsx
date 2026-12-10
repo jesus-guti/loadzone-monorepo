@@ -1,10 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import {
-  getPrototypeStore,
-  subscribePrototypeStore,
-} from "./stub-store";
+import { getPrototypeStore, subscribePrototypeStore } from "./stub-store";
 
 function snapshot(): string {
   return JSON.stringify(getPrototypeStore(), null, 2);

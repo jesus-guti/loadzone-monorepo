@@ -1,7 +1,7 @@
-import { defineConfig } from "prisma/config";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
+import { defineConfig } from "prisma/config";
 import { keys } from "./keys";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,7 +26,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: keys().DATABASE_URL,
-    directUrl: process.env.DIRECT_DATABASE_URL,
+    url: process.env.DIRECT_DATABASE_URL ?? keys().DATABASE_URL,
   },
 });

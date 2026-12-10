@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@repo/design-system/lib/utils";
-import { useEffect, useRef, type ChangeEvent, type CSSProperties } from "react";
+import { type ChangeEvent, type CSSProperties, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import {
   sliderReadoutDigit,
@@ -83,13 +83,14 @@ export function SliderInput({
     latestRef.current = value;
   }, [value]);
 
-  useEffect(() => {
-    return (): void => {
+  useEffect(
+    () => (): void => {
       if (commitTimerRef.current !== null) {
         clearTimeout(commitTimerRef.current);
       }
-    };
-  }, []);
+    },
+    []
+  );
 
   function clearCommitTimer(): void {
     if (commitTimerRef.current !== null) {
@@ -155,9 +156,7 @@ export function SliderInput({
     scheduleCommitFromIdle();
   }
 
-  function handlePointerUp(
-    event: React.PointerEvent<HTMLInputElement>
-  ): void {
+  function handlePointerUp(event: React.PointerEvent<HTMLInputElement>): void {
     scheduleCommitFromRelease(event.currentTarget);
   }
 
@@ -176,7 +175,7 @@ export function SliderInput({
 
   return (
     <div className="space-y-5">
-      <input type="hidden" name={name} value={value ?? ""} />
+      <input name={name} type="hidden" value={value ?? ""} />
 
       <div className="flex flex-col items-center gap-2">
         <span
@@ -208,9 +207,9 @@ export function SliderInput({
         />
         <div
           aria-hidden
+          className="player-slider-thumb"
           data-slider-thumb=""
           data-unset={isUnset ? "true" : undefined}
-          className="player-slider-thumb"
           style={{
             left: `calc(${thumbPercent / 100} * (100% - ${THUMB_SIZE}))`,
             width: THUMB_SIZE,
@@ -232,19 +231,19 @@ export function SliderInput({
           }}
         />
         <input
-          type="range"
-          min={min}
+          aria-label={`Valor de ${min} a ${max}`}
+          className="player-slider-range relative z-10 h-12 w-full cursor-pointer"
           max={max}
-          step={step}
-          value={readoutDigit}
+          min={min}
           onChange={handleChange}
+          onKeyUp={handleKeyUp}
+          onMouseUp={handleMouseUp}
           onPointerUp={handlePointerUp}
           onTouchEnd={handleTouchEnd}
-          onMouseUp={handleMouseUp}
-          onKeyUp={handleKeyUp}
+          step={step}
           style={RANGE_APPEARANCE_STYLE}
-          className="player-slider-range relative z-10 h-12 w-full cursor-pointer"
-          aria-label={`Valor de ${min} a ${max}`}
+          type="range"
+          value={readoutDigit}
         />
       </div>
 

@@ -84,7 +84,12 @@ export function usePointerTilt(reducedMotion: boolean): TiltVars {
   const leaveRest = useRef(false);
 
   useEffect(() => {
-    const paint = (x: number, y: number, o: number, interactingFlag: 0 | 1): void => {
+    const paint = (
+      x: number,
+      y: number,
+      o: number,
+      interactingFlag: 0 | 1
+    ): void => {
       const fromCenter = clamp(Math.hypot(x - 50, y - 50) / 50, 0, 1);
       setStyle({
         ["--lz-pointer-x" as string]: `${x}%`,
@@ -107,7 +112,7 @@ export function usePointerTilt(reducedMotion: boolean): TiltVars {
     }
 
     const tick = (time: number): void => {
-      const idleAmbient = !interactingRef.current && !leaveRest.current;
+      const idleAmbient = !(interactingRef.current || leaveRest.current);
       if (idleAmbient) {
         const t = time / 1000;
         targetPx.current = 50 + Math.sin(t * 0.55) * 14;
@@ -117,8 +122,18 @@ export function usePointerTilt(reducedMotion: boolean): TiltVars {
         damping.current = INTERACT_DAMPING;
       }
 
-      stepSpring(px.current, targetPx.current, stiffness.current, damping.current);
-      stepSpring(py.current, targetPy.current, stiffness.current, damping.current);
+      stepSpring(
+        px.current,
+        targetPx.current,
+        stiffness.current,
+        damping.current
+      );
+      stepSpring(
+        py.current,
+        targetPy.current,
+        stiffness.current,
+        damping.current
+      );
       stepSpring(
         opacity.current,
         targetOpacity.current,
@@ -126,7 +141,10 @@ export function usePointerTilt(reducedMotion: boolean): TiltVars {
         damping.current
       );
 
-      if (leaveRest.current && isSettled(px.current, py.current, opacity.current)) {
+      if (
+        leaveRest.current &&
+        isSettled(px.current, py.current, opacity.current)
+      ) {
         leaveRest.current = false;
       }
 

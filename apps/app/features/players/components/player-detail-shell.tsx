@@ -1,8 +1,6 @@
 "use client";
 
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
-import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import {
   Avatar,
   AvatarFallback,
@@ -14,12 +12,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@repo/design-system/components/collapsible";
+import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@repo/design-system/components/tabs";
+import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { InfoHint } from "@/components/info-hint";
@@ -40,8 +40,7 @@ type PlayerDetailTab = (typeof PLAYER_DETAIL_TABS)[number];
 
 function isPlayerDetailTab(value: string | null): value is PlayerDetailTab {
   return (
-    value !== null &&
-    (PLAYER_DETAIL_TABS as readonly string[]).includes(value)
+    value !== null && (PLAYER_DETAIL_TABS as readonly string[]).includes(value)
   );
 }
 
@@ -126,8 +125,8 @@ export function PlayerDetailShell(
 
         <span className="flex items-center gap-1 text-sm text-text-secondary">
           <StreakFireIcon
-            className="size-3"
             backColor={STREAK_FIRE_TONE.back}
+            className="size-3"
             frontColor={STREAK_FIRE_TONE.front}
           />
           Racha {properties.displayStreak} días (máx. {properties.longestStreak}

@@ -81,14 +81,16 @@ function staffFixture(): StaffContext {
   } as StaffContext;
 }
 
-function createForm(overrides: {
-  playerId?: string;
-  startDate?: string;
-  cause?: string;
-  regionDetail?: string;
-  regionIds?: string[];
-  painAlertId?: string;
-} = {}): FormData {
+function createForm(
+  overrides: {
+    playerId?: string;
+    startDate?: string;
+    cause?: string;
+    regionDetail?: string;
+    regionIds?: string[];
+    painAlertId?: string;
+  } = {}
+): FormData {
   const fd = new FormData();
   fd.set("playerId", overrides.playerId ?? "player-1");
   fd.set("startDate", overrides.startDate ?? "2026-08-01");
@@ -116,10 +118,10 @@ describe("injury actions (JES-51)", () => {
     stubs.findActiveSeasonIdForTeam.mockResolvedValue("season-1");
     stubs.recomputeAndPersistPlayerStreak.mockResolvedValue(undefined);
     stubs.transaction.mockResolvedValue([]);
-  // updateInjury uses interactive array $transaction — stub returns resolved array
-  stubs.injuryBodyRegionDeleteMany.mockResolvedValue({});
-  stubs.injuryBodyRegionCreateMany.mockResolvedValue({});
-  stubs.injuryUpdate.mockResolvedValue({});
+    // updateInjury uses interactive array $transaction — stub returns resolved array
+    stubs.injuryBodyRegionDeleteMany.mockResolvedValue({});
+    stubs.injuryBodyRegionCreateMany.mockResolvedValue({});
+    stubs.injuryUpdate.mockResolvedValue({});
     stubs.painAlertUpdateMany.mockResolvedValue({ count: 1 });
     stubs.painAlertFindFirst.mockResolvedValue({ playerId: "player-1" });
   });
@@ -151,10 +153,7 @@ describe("injury actions (JES-51)", () => {
   });
 
   it("createInjury rejects zero regions", async () => {
-    const result = await createInjury(
-      noopPrev,
-      createForm({ regionIds: [] })
-    );
+    const result = await createInjury(noopPrev, createForm({ regionIds: [] }));
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/zona/i);
     expect(stubs.injuryCreate).not.toHaveBeenCalled();
@@ -239,7 +238,9 @@ describe("injury actions (JES-51)", () => {
         }),
       })
     );
-    expect(stubs.injuryUpdate.mock.calls[0]?.[0]?.data?.endDate).toBeUndefined();
+    expect(
+      stubs.injuryUpdate.mock.calls[0]?.[0]?.data?.endDate
+    ).toBeUndefined();
     expect(stubs.syncPlayerStatusFromInjuries).toHaveBeenCalled();
   });
 

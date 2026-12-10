@@ -35,10 +35,7 @@ export function CloseInjuryDialog({
   onOpenChange,
 }: CloseInjuryDialogProperties) {
   const [endDate, setEndDate] = useState(todayCivil);
-  const [state, formAction, pending] = useActionState(
-    closeInjury,
-    emptyResult
-  );
+  const [state, formAction, pending] = useActionState(closeInjury, emptyResult);
 
   useEffect(() => {
     if (open) {
@@ -63,7 +60,7 @@ export function CloseInjuryDialog({
   const labels = injury.regionLabels.join(", ");
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="bg-bg-primary text-text-primary sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Dar de alta</DialogTitle>
@@ -73,7 +70,7 @@ export function CloseInjuryDialog({
         </DialogHeader>
 
         <form action={formAction} className="space-y-3">
-          <input type="hidden" name="injuryId" value={injury.id} />
+          <input name="injuryId" type="hidden" value={injury.id} />
           <div className="space-y-1.5">
             <Label htmlFor="injury-end-date">
               Fecha de fin <span className="text-danger">*</span>
@@ -90,14 +87,14 @@ export function CloseInjuryDialog({
 
           <DialogFooter className="border-border-secondary bg-bg-secondary">
             <Button
+              disabled={pending}
+              onClick={() => onOpenChange(false)}
               type="button"
               variant="secondary"
-              onClick={() => onOpenChange(false)}
-              disabled={pending}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button disabled={pending} type="submit">
               {pending ? "Confirmando…" : "Confirmar"}
             </Button>
           </DialogFooter>

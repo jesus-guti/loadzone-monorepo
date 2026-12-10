@@ -1,8 +1,8 @@
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { config as loadEnv } from "dotenv";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import ws from "ws";
 import { PrismaClient } from "../generated/client";
 import { keys } from "../keys";
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
         sentAt: true,
       },
     }),
-    database.injuryReport.count({ where: { playerId: player.id } }),
+    database.injury.count({ where: { playerId: player.id } }),
   ]);
   console.log(
     JSON.stringify({ player, entry, alerts, pushes, injuryCount }, null, 2)

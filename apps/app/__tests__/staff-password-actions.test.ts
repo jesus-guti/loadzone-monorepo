@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StaffIdentityError } from "@repo/database/staff-identity";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stubs = vi.hoisted(() => ({
   getCurrentUserState: vi.fn(),

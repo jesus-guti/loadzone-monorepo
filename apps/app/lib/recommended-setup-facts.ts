@@ -6,7 +6,7 @@ import type { RecommendedSetupClubFacts } from "@/lib/recommended-setup";
  * Cheap findFirst / select-id queries — not full lists.
  */
 export async function loadClubRecommendedSetupFacts(
-  clubId: string,
+  clubId: string
 ): Promise<RecommendedSetupClubFacts> {
   const teamInClub = { team: { clubId } } as const;
 

@@ -1,11 +1,11 @@
-import type { PrismaClient } from "./generated/client";
 import {
+  civilDateInTimeZone,
   DEMO_TEAM_NAME,
   DEMO_TIMEZONE,
-  civilDateInTimeZone,
-  scriptDemoSeason,
   type ScriptedDemoSession,
+  scriptDemoSeason,
 } from "./demo-team-plan";
+import type { PrismaClient } from "./generated/client";
 
 export type DemoCatchUpResult = {
   readonly createdSessions: number;
@@ -150,9 +150,7 @@ export async function catchUpDemoTeam(
   }
   const season = team.seasons[0];
   if (!season) {
-    throw new DemoTeamCatchUpError(
-      "El equipo de demo no tiene temporada."
-    );
+    throw new DemoTeamCatchUpError("El equipo de demo no tiene temporada.");
   }
 
   const through = civilDateInTimeZone(input.now, DEMO_TIMEZONE);
@@ -169,7 +167,10 @@ export async function catchUpDemoTeam(
   });
   const sessionIdByDate = new Map<string, string>();
   for (const session of existingSessions) {
-    sessionIdByDate.set(civilDateInTimeZone(session.startsAt, DEMO_TIMEZONE), session.id);
+    sessionIdByDate.set(
+      civilDateInTimeZone(session.startsAt, DEMO_TIMEZONE),
+      session.id
+    );
   }
 
   const existingEntryDates = new Set(
@@ -202,7 +203,9 @@ export async function catchUpDemoTeam(
 
   if (entries.length > 0) {
     for (let offset = 0; offset < entries.length; offset += 400) {
-      await db.dailyEntry.createMany({ data: entries.slice(offset, offset + 400) });
+      await db.dailyEntry.createMany({
+        data: entries.slice(offset, offset + 400),
+      });
     }
   }
   if (attendance.length > 0) {

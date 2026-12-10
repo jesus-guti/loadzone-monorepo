@@ -1,3 +1,16 @@
+export {
+  clampScaleLevel,
+  EmptyScale,
+  EnergyScale,
+  RecoveryScale,
+  RiskScale,
+  RpeScale,
+  riskLevelToThermometerLevel,
+  rpeLabel,
+  rpeTrafficTone,
+  SleepQualityScale,
+  SorenessScale,
+} from "./metric-scales";
 export type { ScalePolarity, ScaleSize } from "./scale-primitives";
 export {
   ScaleBattery,
@@ -8,16 +21,3 @@ export {
   ScaleStars,
   ScaleThermometer,
 } from "./scale-primitives";
-export {
-  EmptyScale,
-  EnergyScale,
-  RecoveryScale,
-  RiskScale,
-  RpeScale,
-  SleepQualityScale,
-  SorenessScale,
-  clampScaleLevel,
-  riskLevelToThermometerLevel,
-  rpeLabel,
-  rpeTrafficTone,
-} from "./metric-scales";

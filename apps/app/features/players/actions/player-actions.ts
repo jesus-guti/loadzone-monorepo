@@ -1,16 +1,16 @@
 "use server";
 
-import { database } from "@repo/database";
 import type { PlayerStatus } from "@repo/database";
+import { database } from "@repo/database";
 import {
   isPlayerStatusOverrideBlocked,
   playerHasActiveInjury,
 } from "@repo/database/injury-status";
-import { optionalPlayingPositionSchema } from "@repo/database/playing-position";
 import type { PlayingPosition } from "@repo/database/playing-position";
-import { optionalShirtNumberSchema } from "@repo/database/shirt-number";
-import type { PlayerReminderConsentState } from "@repo/database/reminder-consent";
+import { optionalPlayingPositionSchema } from "@repo/database/playing-position";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
+import type { PlayerReminderConsentState } from "@repo/database/reminder-consent";
+import { optionalShirtNumberSchema } from "@repo/database/shirt-number";
 import { buildObjectKey, uploadImage } from "@repo/storage";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -114,7 +114,10 @@ export async function createPlayer(
 
     revalidatePath("/players");
   } catch {
-    return { success: false, error: "No se pudo crear el jugador. Inténtalo de nuevo." };
+    return {
+      success: false,
+      error: "No se pudo crear el jugador. Inténtalo de nuevo.",
+    };
   }
 
   redirect("/players");
@@ -194,7 +197,8 @@ export async function updatePlayer(
           name: parsed.data.name,
           status: parsed.data.status as PlayerStatus,
           dateOfBirth: parsed.data.dateOfBirth,
-          playingPosition: parsed.data.playingPosition as PlayingPosition | null,
+          playingPosition: parsed.data
+            .playingPosition as PlayingPosition | null,
           shirtNumber: parsed.data.shirtNumber,
           ...(nextConsentState
             ? { reminderConsentState: nextConsentState }
@@ -212,7 +216,10 @@ export async function updatePlayer(
     revalidatePath("/players");
     revalidatePath(`/players/${parsed.data.id}`);
   } catch {
-    return { success: false, error: "No se pudo guardar el jugador. Inténtalo de nuevo." };
+    return {
+      success: false,
+      error: "No se pudo guardar el jugador. Inténtalo de nuevo.",
+    };
   }
 
   redirect("/players");

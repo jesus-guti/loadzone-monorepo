@@ -5,22 +5,23 @@
  * Usage: `pnpm --filter @repo/storage backfill-org-media`
  * Loads `packages/database/.env*` then `apps/app/.env.local` (PWA + Blob tokens).
  */
+
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { get, put } from "@vercel/blob";
 import { config as loadEnv } from "dotenv";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import ws from "ws";
-import { PrismaClient } from "../../database/generated/client.ts";
-import { keys } from "../../database/keys.ts";
-import { generateOrgPwaIcons } from "../pwa-icon-generate.ts";
+import { PrismaClient } from "../../database/generated/client";
+import { keys } from "../../database/keys";
+import { generateOrgPwaIcons } from "../pwa-icon-generate";
 import {
   type PwaIconKind,
   pwaIconObjectPath,
   pwaIconOpaqueHash,
-} from "../pwa-icon-paths.ts";
-import { toBlobDeleteTarget } from "../shared.ts";
+} from "../pwa-icon-paths";
+import { toBlobDeleteTarget } from "../shared";
 
 const storageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = join(storageRoot, "../..");
@@ -70,8 +71,9 @@ async function readStream(
 async function loadPrivateBytes(stored: string): Promise<Buffer> {
   const pathname = toBlobDeleteTarget(stored);
   const result = await get(pathname, { access: "private" });
-  if (result.statusCode !== 200 || !result.stream) {
-    throw new Error(`blob ${result.statusCode} for ${pathname}`);
+  if (result?.statusCode !== 200 || !result.stream) {
+    const status = result?.statusCode ?? "missing";
+    throw new Error(`blob ${status} for ${pathname}`);
   }
   return readStream(result.stream);
 }
@@ -104,7 +106,7 @@ async function publishPwaIcons(
 ): Promise<void> {
   const secret = process.env.PWA_ICON_PATH_SECRET;
   const token = process.env.PWA_BLOB_READ_WRITE_TOKEN;
-  if (!secret || !token) {
+  if (!(secret && token)) {
     throw new Error("PWA public blob env is not configured.");
   }
 

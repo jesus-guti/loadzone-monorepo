@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  PLAYING_POSITION_STAFF_LABEL,
+  PLAYING_POSITIONS,
+} from "@repo/database/playing-position";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
@@ -11,10 +15,6 @@ import {
   SelectValue,
 } from "@repo/design-system/components/select";
 import { toast } from "@repo/design-system/components/sonner";
-import {
-  PLAYING_POSITIONS,
-  PLAYING_POSITION_STAFF_LABEL,
-} from "@repo/database/playing-position";
 import { useActionState, useEffect } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { createPlayer } from "../actions/player-actions";
@@ -43,11 +43,11 @@ export function CreatePlayerForm() {
       <div className="space-y-2">
         <Label htmlFor="name">Nombre del jugador</Label>
         <Input
+          autoFocus
           id="name"
           name="name"
           placeholder="Ej: Carlos García"
           required
-          autoFocus
         />
       </div>
 
@@ -58,9 +58,7 @@ export function CreatePlayerForm() {
           max={new Date().toISOString().slice(0, 10)}
           name="dateOfBirth"
         />
-        <p className="text-xs text-text-secondary">
-          Opcional.
-        </p>
+        <p className="text-xs text-text-secondary">Opcional.</p>
       </div>
 
       <div className="space-y-2">
@@ -102,7 +100,7 @@ export function CreatePlayerForm() {
         </p>
       </div>
 
-      <Button type="submit" disabled={isPending} className="w-full">
+      <Button className="w-full" disabled={isPending} type="submit">
         {isPending ? "Creando..." : "Crear jugador"}
       </Button>
     </form>

@@ -12,8 +12,8 @@
  */
 
 import {
-  resolvePushConsent,
   type ResolvePushConsentInput,
+  resolvePushConsent,
 } from "@repo/database/reminder-consent";
 
 export type ReminderDispatchKind = "PRE_SESSION" | "POST_SESSION";
@@ -135,13 +135,7 @@ export function resolveDeferredInstant(
   const day =
     dayOffset === 0
       ? { year: local.year, month: local.month, day: local.day }
-      : addLocalCalendarDays(
-          timeZone,
-          local.year,
-          local.month,
-          local.day,
-          1
-        );
+      : addLocalCalendarDays(timeZone, local.year, local.month, local.day, 1);
 
   return utcInstantForLocalDateTime(
     timeZone,
@@ -227,10 +221,7 @@ export function mayDeliverPlayerReminder(
   if (decision.mode === "OFF") {
     return false;
   }
-  if (
-    decision.state === "GUARDIAN_BLOCKED" ||
-    decision.state === "OPTED_OUT"
-  ) {
+  if (decision.state === "GUARDIAN_BLOCKED" || decision.state === "OPTED_OUT") {
     return false;
   }
   return true;

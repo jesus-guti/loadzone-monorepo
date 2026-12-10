@@ -27,7 +27,8 @@ export const settingsNavigation: SettingsNavItem[] = [
     href: `${SETTINGS_BASE}/equipo`,
     icon: UsersThreeIcon,
     label: "Equipo",
-    match: (pathname: string) => matchesPath(pathname, `${SETTINGS_BASE}/equipo`),
+    match: (pathname: string) =>
+      matchesPath(pathname, `${SETTINGS_BASE}/equipo`),
   },
   {
     href: `${SETTINGS_BASE}/wellness`,

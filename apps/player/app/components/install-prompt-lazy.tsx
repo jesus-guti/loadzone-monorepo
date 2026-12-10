@@ -7,7 +7,6 @@ import dynamic from "next/dynamic";
  * graph via the token layout. `ssr: false` requires a Client Component host.
  */
 export const InstallPromptLazy = dynamic(
-  () =>
-    import("./install-prompt").then((module) => module.InstallPrompt),
+  () => import("./install-prompt").then((module) => module.InstallPrompt),
   { ssr: false }
 );

@@ -13,12 +13,7 @@ import {
 import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import { cn } from "@repo/design-system/lib/utils";
-import {
-  useRef,
-  useState,
-  type JSX,
-  type PointerEvent,
-} from "react";
+import { type JSX, type PointerEvent, useRef, useState } from "react";
 import { FOCUS_COPY } from "../lib/focus-copy";
 import type { RachaWeekDay } from "../lib/racha-week";
 import { StreakCromo } from "./streak-cromo";
@@ -61,8 +56,6 @@ function HeaderPhotoDisc({
 
   return (
     <span className="relative block size-7 overflow-hidden rounded-full">
-      {/* biome-ignore lint/performance/noImgElement: cookie-authed private blob proxy */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: photo load fallback to silhouette */}
       <img
         alt=""
         className="size-full object-cover object-[50%_18%]"

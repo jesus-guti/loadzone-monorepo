@@ -6,7 +6,7 @@
  * Local `Button` here is not `components/ui/button`.
  */
 "use client";
-import React from "react";
+import { cn } from "@repo/design-system/lib/utils";
 import {
   motion,
   useAnimationFrame,
@@ -14,8 +14,8 @@ import {
   useMotionValue,
   useTransform,
 } from "motion/react";
+import type React from "react";
 import { useRef } from "react";
-import { cn } from "@repo/design-system/lib/utils";
 
 /**
  * @deprecated Quarantined decorative export — no-new-usage. Prefer primitives/tokens or app-local décor.
@@ -43,10 +43,10 @@ export function Button({
     <Component
       className={cn(
         "relative h-16 w-40 overflow-hidden bg-transparent p-px text-xl",
-        containerClassName,
+        containerClassName
       )}
       style={{
-        borderRadius: borderRadius,
+        borderRadius,
       }}
       {...otherProps}
     >
@@ -58,7 +58,7 @@ export function Button({
           <div
             className={cn(
               "h-20 w-20 bg-[radial-gradient(#0ea5e9_40%,transparent_60%)] opacity-[0.8]",
-              borderClassName,
+              borderClassName
             )}
           />
         </MovingBorder>
@@ -67,7 +67,7 @@ export function Button({
       <div
         className={cn(
           "relative flex h-full w-full items-center justify-center border border-slate-800 bg-slate-900/80 text-sm text-white antialiased backdrop-blur-xl",
-          className,
+          className
         )}
         style={{
           borderRadius: `calc(${borderRadius} * 0.96)`,
@@ -132,20 +132,20 @@ export const MovingBorder = ({
   return (
     <>
       <svg
-        xmlns="http://www.w3.org/2000/svg"
-        preserveAspectRatio="none"
         className="absolute h-full w-full"
-        width="100%"
         height="100%"
+        preserveAspectRatio="none"
+        width="100%"
+        xmlns="http://www.w3.org/2000/svg"
         {...otherProps}
       >
         <rect
           fill="none"
-          width="100%"
           height="100%"
+          ref={pathRef}
           rx={rx}
           ry={ry}
-          ref={pathRef}
+          width="100%"
         />
       </svg>
       <motion.div

@@ -1,15 +1,16 @@
 "use client";
 
-import { DownloadSimpleIcon, TextAaIcon, UserMinusIcon } from "@phosphor-icons/react";
-import { cn } from "@repo/design-system/lib/utils";
 import {
-  type ReactNode,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+  DownloadSimpleIcon,
+  TextAaIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react";
+import { cn } from "@repo/design-system/lib/utils";
+import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 import { wellnessValueClass } from "@/features/wellness/components/team-wellness-workspace.utils";
 import { rpeTrafficTone } from "@/features/wellness/components/wellness-scales/metric-scales";
+import { buildCargaCsvFilename, formatCargaMicrocycleCsv } from "./carga-csv";
+import { MicrocycleChart } from "./microcycle-chart";
 import {
   type AcBand,
   abbreviatePlayerName,
@@ -19,8 +20,6 @@ import {
   type Microcycle,
   type MicrocycleSheet,
 } from "./microcycles";
-import { buildCargaCsvFilename, formatCargaMicrocycleCsv } from "./carga-csv";
-import { MicrocycleChart } from "./microcycle-chart";
 import { CargaSheetScroll, scrollSheetToDay } from "./sheet-scroll";
 
 type NameMode = "full" | "short" | "hidden";
@@ -392,7 +391,9 @@ export function MicrocycleSheetView({
             </NameModeButton>
             <NameModeButton
               label="Ocultar nombres"
-              onClick={() => setOverride(names === "hidden" ? "full" : "hidden")}
+              onClick={() =>
+                setOverride(names === "hidden" ? "full" : "hidden")
+              }
               pressed={names === "hidden"}
             >
               <UserMinusIcon className="size-3.5" weight="bold" />
@@ -403,7 +404,10 @@ export function MicrocycleSheetView({
         <button
           className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-border-secondary bg-bg-primary px-2 text-xs text-text-secondary"
           onClick={() =>
-            downloadCsvFile(buildCargaCsvFilename(sheet), formatCargaMicrocycleCsv(sheet))
+            downloadCsvFile(
+              buildCargaCsvFilename(sheet),
+              formatCargaMicrocycleCsv(sheet)
+            )
           }
           type="button"
         >
@@ -416,141 +420,143 @@ export function MicrocycleSheetView({
           Añade jugadores al equipo para ver la carga del microciclo.
         </p>
       ) : (
-      <>
-        <CargaSheetScroll
-          anchorDay={anchorDayKey(sheet.days, today)}
-          ref={sheetRef}
-        >
-          <table
-            className={cn(
-              "border-separate border-spacing-0 text-sm",
-              names === "hidden" ? "w-full" : "w-max"
-            )}
+        <>
+          <CargaSheetScroll
+            anchorDay={anchorDayKey(sheet.days, today)}
+            ref={sheetRef}
           >
-            <thead>
-              <tr>
-                {names === "hidden" ? null : (
-                  <th
-                    className={cn(
-                      STICKY_NAME,
-                      STICKY_HEAD,
-                      nameColumnClass(names),
-                      "z-30 truncate bg-bg-primary py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
-                    )}
-                    data-carga-name=""
-                  >
-                    Jugador
-                  </th>
-                )}
-                {sheet.microcycles.map((microcycle) => (
-                  <th
-                    className={cn(
-                      STICKY_HEAD,
-                      "px-3 py-2 text-center",
-                      microcycle.index % 2 === 0 ? WEEK_STRIPE : "bg-bg-primary",
-                      microcycle.index > 1 && "border-l border-border-primary"
-                    )}
-                    colSpan={7}
-                    key={microcycle.index}
-                  >
-                    <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
-                      Microciclo {microcycle.index}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-              <tr>
-                {names === "hidden" ? null : (
-                  <th
-                    className={cn(
-                      STICKY_NAME,
-                      STICKY_HEAD,
-                      nameColumnClass(names),
-                      "z-30 bg-bg-primary py-2"
-                    )}
-                  />
-                )}
-                {sheet.days.map((day) => (
-                  <th
-                    className={cn(
-                      STICKY_HEAD,
-                      COL,
-                      "border-b border-border-secondary py-2 text-center font-normal",
-                      day.key === today
-                        ? TODAY_COL
-                        : marks.striped.has(day.key)
-                          ? WEEK_STRIPE
-                          : "bg-bg-primary",
-                      marks.starts.has(day.key) &&
-                        "border-l border-border-primary"
-                    )}
-                    data-carga-day={day.key}
-                    key={day.key}
-                  >
-                    <DayHead day={day} />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sheet.players.map((player) => (
-                <tr key={player.id}>
+            <table
+              className={cn(
+                "border-separate border-spacing-0 text-sm",
+                names === "hidden" ? "w-full" : "w-max"
+              )}
+            >
+              <thead>
+                <tr>
                   {names === "hidden" ? null : (
                     <th
                       className={cn(
                         STICKY_NAME,
+                        STICKY_HEAD,
                         nameColumnClass(names),
-                        "truncate border-t border-border-secondary py-2"
+                        "z-30 truncate bg-bg-primary py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
                       )}
-                      title={player.name}
+                      data-carga-name=""
                     >
-                      {names === "short"
-                        ? abbreviatePlayerName(player.name)
-                        : player.name}
+                      Jugador
                     </th>
                   )}
-                  {player.rpe.map((value, index) => (
-                    <td
+                  {sheet.microcycles.map((microcycle) => (
+                    <th
                       className={cn(
-                        COL,
-                        "border-t border-border-secondary py-2 text-text-primary",
-                        sheet.days[index]
-                          ? daySurface(sheet.days[index].key, today, marks)
-                          : false
+                        STICKY_HEAD,
+                        "px-3 py-2 text-center",
+                        microcycle.index % 2 === 0
+                          ? WEEK_STRIPE
+                          : "bg-bg-primary",
+                        microcycle.index > 1 && "border-l border-border-primary"
                       )}
-                      key={sheet.days[index]?.key ?? index}
+                      colSpan={7}
+                      key={microcycle.index}
                     >
-                      <RpeCell value={value} />
-                    </td>
+                      <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+                        Microciclo {microcycle.index}
+                      </span>
+                    </th>
                   ))}
                 </tr>
-              ))}
-              <SummaryRows
-                days={sheet.days}
-                marks={marks}
-                microcycles={sheet.microcycles}
-                names={names}
-                today={today}
-              />
-              <DayHistogram
-                days={sheet.days}
-                marks={marks}
-                names={names}
-                today={today}
-              />
-            </tbody>
-          </table>
-        </CargaSheetScroll>
-        <MicrocycleChart
-          microcycles={sheet.microcycles}
-          onSelect={(monday) => {
-            if (sheetRef.current) {
-              scrollSheetToDay(sheetRef.current, monday, "start");
-            }
-          }}
-          today={today}
-        />
-      </>
+                <tr>
+                  {names === "hidden" ? null : (
+                    <th
+                      className={cn(
+                        STICKY_NAME,
+                        STICKY_HEAD,
+                        nameColumnClass(names),
+                        "z-30 bg-bg-primary py-2"
+                      )}
+                    />
+                  )}
+                  {sheet.days.map((day) => (
+                    <th
+                      className={cn(
+                        STICKY_HEAD,
+                        COL,
+                        "border-b border-border-secondary py-2 text-center font-normal",
+                        day.key === today
+                          ? TODAY_COL
+                          : marks.striped.has(day.key)
+                            ? WEEK_STRIPE
+                            : "bg-bg-primary",
+                        marks.starts.has(day.key) &&
+                          "border-l border-border-primary"
+                      )}
+                      data-carga-day={day.key}
+                      key={day.key}
+                    >
+                      <DayHead day={day} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.players.map((player) => (
+                  <tr key={player.id}>
+                    {names === "hidden" ? null : (
+                      <th
+                        className={cn(
+                          STICKY_NAME,
+                          nameColumnClass(names),
+                          "truncate border-t border-border-secondary py-2"
+                        )}
+                        title={player.name}
+                      >
+                        {names === "short"
+                          ? abbreviatePlayerName(player.name)
+                          : player.name}
+                      </th>
+                    )}
+                    {player.rpe.map((value, index) => (
+                      <td
+                        className={cn(
+                          COL,
+                          "border-t border-border-secondary py-2 text-text-primary",
+                          sheet.days[index]
+                            ? daySurface(sheet.days[index].key, today, marks)
+                            : false
+                        )}
+                        key={sheet.days[index]?.key ?? index}
+                      >
+                        <RpeCell value={value} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <SummaryRows
+                  days={sheet.days}
+                  marks={marks}
+                  microcycles={sheet.microcycles}
+                  names={names}
+                  today={today}
+                />
+                <DayHistogram
+                  days={sheet.days}
+                  marks={marks}
+                  names={names}
+                  today={today}
+                />
+              </tbody>
+            </table>
+          </CargaSheetScroll>
+          <MicrocycleChart
+            microcycles={sheet.microcycles}
+            onSelect={(monday) => {
+              if (sheetRef.current) {
+                scrollSheetToDay(sheetRef.current, monday, "start");
+              }
+            }}
+            today={today}
+          />
+        </>
       )}
     </div>
   );

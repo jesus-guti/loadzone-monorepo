@@ -1,10 +1,10 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/button";
 import { BellIcon } from "@phosphor-icons/react/Bell";
 import { BellSlashIcon } from "@phosphor-icons/react/BellSlash";
-import { useState, useEffect } from "react";
 import type { PushConsentUiMode } from "@repo/database/reminder-consent";
+import { Button } from "@repo/design-system/components/button";
+import { useEffect, useState } from "react";
 import { env } from "@/env";
 
 type PushPromptProperties = {
@@ -45,7 +45,10 @@ function CalmNote({
     <div className="rounded-3xl bg-bg-secondary p-4">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-primary">
-          <BellSlashIcon className="h-5 w-5 text-text-secondary" weight="regular" />
+          <BellSlashIcon
+            className="h-5 w-5 text-text-secondary"
+            weight="regular"
+          />
         </div>
         <div className="flex-1">
           <p className="text-sm font-medium text-text-primary">{title}</p>
@@ -69,7 +72,7 @@ export function PushPrompt({
 
   useEffect(() => {
     const checkSupport = async () => {
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      if (!("serviceWorker" in navigator && "PushManager" in window)) {
         setSurface("unsupported");
         return;
       }
@@ -79,7 +82,10 @@ export function PushPrompt({
         return;
       }
 
-      if (typeof Notification !== "undefined" && Notification.permission === "denied") {
+      if (
+        typeof Notification !== "undefined" &&
+        Notification.permission === "denied"
+      ) {
         setSurface("denied");
         return;
       }
@@ -109,8 +115,8 @@ export function PushPrompt({
   if (surface === "unsupported" || surface === "missing_vapid") {
     return (
       <CalmNote
-        title="Notificaciones no disponibles"
         body="En este dispositivo no se pueden activar recordatorios por ahora. Puedes seguir registrando tu bienestar aquí."
+        title="Notificaciones no disponibles"
       />
     );
   }
@@ -118,8 +124,8 @@ export function PushPrompt({
   if (surface === "denied") {
     return (
       <CalmNote
-        title="Permiso de notificaciones desactivado"
         body="Si quieres recordatorios más adelante, actívalos en los ajustes del navegador. No pasa nada por dejarlo así."
+        title="Permiso de notificaciones desactivado"
       />
     );
   }
@@ -127,12 +133,12 @@ export function PushPrompt({
   if (uiMode === "needs_guardian_consent" || uiMode === "blocked") {
     return (
       <CalmNote
-        title="Recordatorios gestionados por el club"
         body={
           uiMode === "needs_guardian_consent"
             ? "Cuando el tutor haya dado su consentimiento, un adulto podrá activar los recordatorios en este dispositivo."
             : "Los recordatorios push no están disponibles para este jugador en este momento."
         }
+        title="Recordatorios gestionados por el club"
       />
     );
   }
@@ -187,7 +193,7 @@ export function PushPrompt({
       });
 
       if (!response.ok) {
-        await subscription.unsubscribe().catch(() => undefined);
+        await subscription.unsubscribe().catch(() => {});
         setLoading(false);
         return;
       }
@@ -212,7 +218,7 @@ export function PushPrompt({
       }
 
       const endpoint = existing.endpoint;
-      await existing.unsubscribe().catch(() => undefined);
+      await existing.unsubscribe().catch(() => {});
 
       await fetch(`${apiUrl}/api/push/unsubscribe`, {
         method: "POST",
@@ -254,21 +260,21 @@ export function PushPrompt({
         </div>
         {showOptOut ? (
           <Button
+            className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
+            disabled={loading}
+            onClick={handleUnsubscribe}
             size="sm"
             variant="outline"
-            className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
-            onClick={handleUnsubscribe}
-            disabled={loading}
           >
             {loading ? "..." : "Desactivar"}
           </Button>
         ) : (
           <Button
+            className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
+            disabled={loading}
+            onClick={handleSubscribe}
             size="sm"
             variant="outline"
-            className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
-            onClick={handleSubscribe}
-            disabled={loading}
           >
             {loading ? "..." : "Activar"}
           </Button>

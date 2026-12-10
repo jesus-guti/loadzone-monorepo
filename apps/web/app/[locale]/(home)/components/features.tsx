@@ -1,5 +1,5 @@
-import type { Dictionary } from "@repo/internationalization";
 import { UserIcon } from "@phosphor-icons/react/ssr";
+import type { Dictionary } from "@repo/internationalization";
 
 type FeaturesProps = {
   dictionary: Dictionary;

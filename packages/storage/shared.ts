@@ -18,7 +18,9 @@ function getPathnameFromUrl(value: string): string | null {
   }
 }
 
-export function resolveStorageUrl(value: string | null | undefined): string | null {
+export function resolveStorageUrl(
+  value: string | null | undefined
+): string | null {
   if (!value) {
     return null;
   }
@@ -41,7 +43,9 @@ export function resolveStorageUrl(value: string | null | undefined): string | nu
   return `${PRIVATE_BLOB_ROUTE}?pathname=${encodeURIComponent(value)}`;
 }
 
-export function isPrivateImagePathname(value: string | null | undefined): boolean {
+export function isPrivateImagePathname(
+  value: string | null | undefined
+): boolean {
   if (!value || isAbsoluteUrl(value)) {
     return false;
   }
@@ -56,7 +60,9 @@ export function isPrivateImagePathname(value: string | null | undefined): boolea
 /** Normalize DB/proxy/absolute blob refs to a pathname or absolute URL `del()` accepts. */
 export function toBlobDeleteTarget(value: string): string {
   if (value.startsWith(`${PRIVATE_BLOB_ROUTE}?pathname=`)) {
-    return decodeURIComponent(value.slice(`${PRIVATE_BLOB_ROUTE}?pathname=`.length));
+    return decodeURIComponent(
+      value.slice(`${PRIVATE_BLOB_ROUTE}?pathname=`.length)
+    );
   }
 
   if (value.includes(".private.blob.vercel-storage.com/")) {

@@ -5,16 +5,16 @@ import {
   classifyExpectedDay,
   compareCivilDates,
   computeRecoverableStreak,
-  STREAK_RULES_START,
+  type DayObligations,
+  type ExpectedDayRecord,
   isDayObligationsComplete,
   isGraceOpen,
   isInjuryActiveOnDay,
   isLifesaverSessionDate,
-  resolveDayObligations,
-  toCivilDateString,
-  type DayObligations,
-  type ExpectedDayRecord,
   type RecoverableStreakResult,
+  resolveDayObligations,
+  STREAK_RULES_START,
+  toCivilDateString,
 } from "./recoverable-streak";
 
 type RecomputeArgs = {
@@ -174,7 +174,9 @@ export async function recomputeAndPersistPlayerStreak(
       continue;
     }
 
-    const moments = session.formAssignments.map((assignment) => assignment.fillMoment);
+    const moments = session.formAssignments.map(
+      (assignment) => assignment.fillMoment
+    );
     const existing = dayBuckets.get(civil);
     if (existing) {
       existing.sessionMoments.push(moments);
@@ -191,7 +193,7 @@ export async function recomputeAndPersistPlayerStreak(
       bucket.sessionMoments,
       teamMoments
     );
-    if (!bucket.obligations.requirePre && !bucket.obligations.requirePost) {
+    if (!(bucket.obligations.requirePre || bucket.obligations.requirePost)) {
       dayBuckets.delete(civil);
     }
   }
@@ -214,10 +216,7 @@ export async function recomputeAndPersistPlayerStreak(
   });
 
   const entryByDate = new Map(
-    entries.map((entry) => [
-      toCivilDateString(entry.date, "UTC"),
-      entry,
-    ])
+    entries.map((entry) => [toCivilDateString(entry.date, "UTC"), entry])
   );
 
   const excuses = await database.excusedAbsence.findMany({

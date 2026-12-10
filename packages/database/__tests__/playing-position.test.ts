@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatPlayingPositionCromoLine,
   optionalPlayingPositionSchema,
-  PLAYING_POSITIONS,
   PLAYING_POSITION_STAFF_LABEL,
+  PLAYING_POSITIONS,
   playingPositionSchema,
 } from "../playing-position";
 

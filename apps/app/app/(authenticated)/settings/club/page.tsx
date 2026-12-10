@@ -27,12 +27,12 @@ export default async function ClubSettingsPage({
 
   return (
     <ClubSettingsForm
+      canEdit={staffContext.canCreateTeam}
+      clubId={staffContext.club.id}
+      clubLogoUrl={staffContext.club.logoUrl}
+      clubName={staffContext.club.name}
       key={staffContext.activeTeam?.id ?? staffContext.club.id}
       userId={staffContext.user.id}
-      clubId={staffContext.club.id}
-      canEdit={staffContext.canCreateTeam}
-      clubName={staffContext.club.name}
-      clubLogoUrl={staffContext.club.logoUrl}
     />
   );
 }

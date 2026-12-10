@@ -334,13 +334,13 @@ async function main(): Promise<void> {
     rpe: number;
     duration: number;
   } => {
-    const base = (seed * 9301 + 49297) % 233280;
-    const recovery =
-      kind === "MATCH" ? 4 + (base % 4) : 5 + ((base >> 3) % 5);
+    const base = (seed * 9301 + 49_297) % 233_280;
+    const recovery = kind === "MATCH" ? 4 + (base % 4) : 5 + ((base >> 3) % 5);
     const energy = 2 + ((base >> 5) % 4);
     const soreness = 1 + ((base >> 7) % 4);
     const sleepQuality = 2 + ((base >> 9) % 4);
-    const sleepH = kind === "MATCH" ? 6.5 + (base % 5) * 0.25 : 7 + (base % 8) * 0.25;
+    const sleepH =
+      kind === "MATCH" ? 6.5 + (base % 5) * 0.25 : 7 + (base % 8) * 0.25;
     const rpe = kind === "MATCH" ? 7 + (base % 4) : 5 + ((base >> 11) % 4);
     const duration = kind === "MATCH" ? 95 + (base % 25) : 110 + (base % 40);
     return {
@@ -474,8 +474,8 @@ async function seedTodayScenario(input: {
 
   for (let i = 0; i < 8; i += 1) {
     await upsertEntry(i, {
-      preFilledAt: new Date(today.getTime() + 8 * 3600_000 + i * 120_000),
-      postFilledAt: new Date(today.getTime() + 20 * 3600_000 + i * 60_000),
+      preFilledAt: new Date(today.getTime() + 8 * 3_600_000 + i * 120_000),
+      postFilledAt: new Date(today.getTime() + 20 * 3_600_000 + i * 60_000),
       recovery: 6 + (i % 3),
       energy: 3 + (i % 3),
       soreness: 2,
@@ -489,7 +489,7 @@ async function seedTodayScenario(input: {
 
   for (let i = 8; i < 12; i += 1) {
     await upsertEntry(i, {
-      preFilledAt: new Date(today.getTime() + 7 * 3600_000 + i * 90_000),
+      preFilledAt: new Date(today.getTime() + 7 * 3_600_000 + i * 90_000),
       postFilledAt: null,
       recovery: 5,
       energy: 3,
@@ -505,8 +505,8 @@ async function seedTodayScenario(input: {
   // 12–13: sin fila de hoy (índices 12 y 13 → jugadores 13 y 14)
   // 14: pre+post + alerta
   await upsertEntry(14, {
-    preFilledAt: new Date(today.getTime() + 6 * 3600_000),
-    postFilledAt: new Date(today.getTime() + 19 * 3600_000),
+    preFilledAt: new Date(today.getTime() + 6 * 3_600_000),
+    postFilledAt: new Date(today.getTime() + 19 * 3_600_000),
     recovery: 3,
     energy: 2,
     soreness: 5,
@@ -518,8 +518,8 @@ async function seedTodayScenario(input: {
   });
 
   await upsertEntry(15, {
-    preFilledAt: new Date(today.getTime() + 8 * 3600_000),
-    postFilledAt: new Date(today.getTime() + 21 * 3600_000),
+    preFilledAt: new Date(today.getTime() + 8 * 3_600_000),
+    postFilledAt: new Date(today.getTime() + 21 * 3_600_000),
     recovery: 7,
     energy: 4,
     soreness: 2,
