@@ -28,7 +28,8 @@
     "./keys": "./keys.ts",
     "./e2e-client": "./e2e-client.ts",
     "./demo-team-catchup": "./demo-team-catchup.ts",
-    "./session-minutes": "./session-minutes.ts"
+    "./session-minutes": "./session-minutes.ts",
+    "./trained-rpe": "./trained-rpe.ts"
   },
   "scripts": {
     "analyze": "prisma generate --no-hints --schema=./prisma/schema.prisma",

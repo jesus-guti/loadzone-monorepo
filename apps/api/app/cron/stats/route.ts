@@ -1,5 +1,6 @@
 import { database, determineRiskLevel } from "@repo/database";
 import { resolveLoadMinutes } from "@repo/database/session-minutes";
+import { meanTrainedRpe } from "@repo/database/trained-rpe";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -173,14 +174,9 @@ export async function GET(request: Request): Promise<NextResponse> {
               tqrEntries.length
             : null;
 
-        // A reported 0 means the player did not train.
-        const trainedRpe = rpeOnlyEntries.flatMap((e) =>
-          e.rpe ? [e.rpe] : []
+        const rpeAvg7d = meanTrainedRpe(
+          rpeOnlyEntries.map((entry) => entry.rpe)
         );
-        const rpeAvg7d =
-          trainedRpe.length > 0
-            ? trainedRpe.reduce((sum, rpe) => sum + rpe, 0) / trainedRpe.length
-            : null;
 
         const riskLevel = determineRiskLevel(acwr);
 

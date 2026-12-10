@@ -42,12 +42,16 @@ export function buildQuickSessionDraft(
   return withDefaultEnd(type, QUICK_TITLES[type], startsAt);
 }
 
-/** Duplicating by drag copies only type, title and time. Everything else stays default. */
-export function buildDuplicateDraft(
-  source: { readonly type: SessionDurationType; readonly title: string },
+/** Dragging keeps the start the caller chose and the session's existing length. */
+export function movedSessionWindow(
+  source: { readonly startsAt: Date; readonly endsAt: Date },
   startsAt: Date
-): SessionDraft {
-  return withDefaultEnd(source.type, source.title, startsAt);
+): { readonly startsAt: Date; readonly endsAt: Date } {
+  const durationMs = source.endsAt.getTime() - source.startsAt.getTime();
+  return {
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + durationMs),
+  };
 }
 
 /** The same clock time on another calendar day. */

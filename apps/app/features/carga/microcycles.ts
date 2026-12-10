@@ -1,10 +1,9 @@
 import { addCivilDays } from "@repo/database/recoverable-streak";
-
-/** Training and other non-match sessions until staff can edit duration. */
-export const SESSION_MINUTES = 80;
-
-/** Match sessions until staff can edit duration. */
-export const MATCH_MINUTES = 95;
+import {
+  FULL_MATCH_LENGTH_DEFAULT,
+  SHARED_SESSION_MINUTES_DEFAULT,
+} from "@repo/database/session-minutes";
+import { isTrainedRpe } from "@repo/database/trained-rpe";
 
 export type AcBand = "bajo" | "optimo" | "transicion" | "peligro";
 
@@ -32,7 +31,6 @@ export type DayColumn = {
   /** Null on a Monday–Sunday week with no match. */
   readonly matchDay: string | null;
   readonly minutes: number;
-  /** Mean personal load of players who reported RPE above 0. Rest days are 0. */
   readonly teamLoad: number;
   readonly jump: boolean;
   readonly acute: number;
@@ -77,10 +75,6 @@ export type MicrocycleSheetInput = {
   /** Civil dates with at least one non-cancelled session, including matches. */
   readonly sessionDates: readonly string[];
   readonly players: readonly MicrocyclePlayerInput[];
-  /**
-   * Team day minutes keyed by civil date. When a date is omitted, training
-   * days use 80 and match days use 95.
-   */
   readonly minutesByDate?: Readonly<Record<string, number>>;
 };
 
@@ -229,10 +223,10 @@ function dayMinutes(
     return logged;
   }
   if (matches.has(date)) {
-    return MATCH_MINUTES;
+    return FULL_MATCH_LENGTH_DEFAULT;
   }
   if (sessions.has(date)) {
-    return SESSION_MINUTES;
+    return SHARED_SESSION_MINUTES_DEFAULT;
   }
   return 0;
 }
@@ -279,7 +273,7 @@ export function buildMicrocycleSheet(
   const teamLoads = dates.map((date, dayIndex) => {
     const reported = players.flatMap((player, playerIndex) => {
       const rpe = input.players[playerIndex]?.rpeByDate[date];
-      if (rpe === undefined || rpe === 0) {
+      if (!isTrainedRpe(rpe)) {
         return [];
       }
       return [player.loads[dayIndex] ?? 0];
