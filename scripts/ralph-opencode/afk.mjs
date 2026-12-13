@@ -9,7 +9,9 @@ import {
 
 function parseIterations(value) {
   const parsed = Number.parseInt(value ?? "", 10);
-  if (!Number.isFinite(parsed) || parsed < 1) { return null; }
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return null;
+  }
   return parsed;
 }
 
@@ -95,7 +97,7 @@ async function main() {
         if (session) {
           await client.session
             .delete({ path: { id: session.id } })
-            .catch(() => {});
+            .catch(() => null);
         }
       }
     }

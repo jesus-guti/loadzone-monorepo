@@ -33,7 +33,9 @@ function isActive(season: { startDate: Date; endDate: Date }): boolean {
 
 const SeasonsPage = async () => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) { notFound(); }
+  if (!staffContext?.activeTeam) {
+    notFound();
+  }
 
   const seasons = await database.season.findMany({
     where: { teamId: staffContext.activeTeam.id },
@@ -91,11 +93,11 @@ const SeasonsPage = async () => {
                     {formatDate(season.startDate)} —{" "}
                     {formatDate(season.endDate)}
                   </p>
-                  {season.preSeasonEnd && (
+                  {season.preSeasonEnd ? (
                     <p>
                       Pre-temporada hasta: {formatDate(season.preSeasonEnd)}
                     </p>
-                  )}
+                  ) : null}
                   <p>{season._count.entries} registros</p>
                 </CardContent>
               </Card>

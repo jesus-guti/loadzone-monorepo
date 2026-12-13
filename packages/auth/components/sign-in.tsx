@@ -53,12 +53,14 @@ function persistRememberedSignInState(
 ): void {
   if (rememberMe) {
     window.localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, email);
+    // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
     document.cookie = `${REMEMBER_ME_COOKIE_NAME}=true; ${getCookieAttributes(REMEMBER_ME_COOKIE_MAX_AGE_SECONDS)}`;
 
     return;
   }
 
   window.localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
   document.cookie = `${REMEMBER_ME_COOKIE_NAME}=; ${getCookieAttributes(0)}`;
 }
 
@@ -261,6 +263,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
 function PasswordVisibilityIcon({ hidden }: { readonly hidden: boolean }) {
   return (
+    // biome-ignore lint/a11y/noSvgWithoutTitle: decorative icon hidden from assistive tech; the parent button carries the label
     <svg aria-hidden className="size-5" fill="none" viewBox="0 0 24 24">
       <path
         d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"

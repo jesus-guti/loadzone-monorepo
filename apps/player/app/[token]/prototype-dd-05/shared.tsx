@@ -5,6 +5,16 @@ import type { JSX } from "react";
 import { type AgeBand, BAND_META } from "./constants";
 import { COPY } from "./copy";
 
+function stepDotClass(index: number, current: number): string {
+  if (index < current) {
+    return "bg-brand";
+  }
+  if (index === current) {
+    return "scale-125 bg-text-primary";
+  }
+  return "bg-bg-quaternary";
+}
+
 export function PrototypeMark(): JSX.Element {
   return (
     <p className="font-bold text-[10px] text-premium uppercase tracking-[0.18em]">
@@ -53,7 +63,7 @@ export function FootballTeaser({
     <div
       className={cn(
         "relative overflow-hidden rounded-3xl bg-bg-tertiary p-5",
-        prominent && "p-6"
+        prominent ? "p-6" : null
       )}
     >
       <div
@@ -102,12 +112,14 @@ export function AnswerGrid({
           className={cn(
             "flex min-h-12 w-full items-center gap-3 rounded-2xl bg-bg-primary px-4 text-left font-semibold text-base text-text-primary transition active:scale-[0.98]",
             "hover:bg-bg-tertiary",
-            large && "min-h-14 text-lg"
+            large ? "min-h-14 text-lg" : null
           )}
           key={option.value}
           onClick={() => {
             onSelect(option.value);
-            if (navigator.vibrate) { navigator.vibrate(8); }
+            if (navigator.vibrate) {
+              navigator.vibrate(8);
+            }
           }}
           type="button"
         >
@@ -136,12 +148,9 @@ export function ProgressDots({
         <span
           className={cn(
             "size-2 rounded-full transition",
-            index < current
-              ? "bg-brand"
-              : index === current
-                ? "scale-125 bg-text-primary"
-                : "bg-bg-quaternary"
+            stepDotClass(index, current)
           )}
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length decorative dots that are never reordered
           key={index}
         />
       ))}

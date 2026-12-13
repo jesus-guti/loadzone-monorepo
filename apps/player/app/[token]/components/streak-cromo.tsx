@@ -173,6 +173,8 @@ function CromoPortrait({
   return (
     <div className="cromo-window w-full">
       {showPhoto ? (
+        // biome-ignore lint/performance/noImgElement: player photo is an arbitrary remote URL, not a configured next/image host
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad/onError only drive the photo reveal and fallback, not user interaction
         <img
           alt=""
           className={cn(
@@ -266,6 +268,7 @@ function CromoCardFooter({
         )}
         {clubCrestUrl ? (
           <div className="ml-auto size-11 shrink-0 overflow-hidden rounded-full border border-border-secondary bg-bg-secondary p-1">
+            {/* biome-ignore lint/performance/noImgElement: club crest is an arbitrary remote URL, not a configured next/image host */}
             <img
               alt=""
               className="size-full object-contain"

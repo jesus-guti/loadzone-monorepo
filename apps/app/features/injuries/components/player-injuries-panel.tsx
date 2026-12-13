@@ -83,8 +83,12 @@ function ReopenButton({
   );
 
   useEffect(() => {
-    if (state.success) { toast.success("Lesión reabierta"); }
-    if (state.error) { toast.error(state.error); }
+    if (state.success) {
+      toast.success("Lesión reabierta");
+    }
+    if (state.error) {
+      toast.error(state.error);
+    }
   }, [state]);
 
   return (
@@ -207,7 +211,9 @@ export function PlayerInjuriesPanel({
             <div className="absolute inset-0">
               {viewRegions.map((region) => {
                 const count = regionCounts.get(region.id) ?? 0;
-                if (count === 0) { return null; }
+                if (count === 0) {
+                  return null;
+                }
                 const active = regionFilter === region.id;
                 return (
                   <button
@@ -450,7 +456,9 @@ export function PlayerInjuriesPanel({
       <CloseInjuryDialog
         injury={closing}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) { setClosing(null); }
+          if (!nextOpen) {
+            setClosing(null);
+          }
         }}
         open={closing !== null}
         todayCivil={todayCivil}

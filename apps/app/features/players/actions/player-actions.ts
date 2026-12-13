@@ -17,6 +17,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 type ActionResult = {
   success: boolean;
   error?: string;
@@ -52,7 +54,7 @@ const optionalDateOfBirth = z
     if (!value || value.trim().length === 0) {
       return null;
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (!ISO_DATE_PATTERN.test(value)) {
       ctx.addIssue({
         code: "custom",
         message: "La fecha de nacimiento debe tener formato AAAA-MM-DD.",

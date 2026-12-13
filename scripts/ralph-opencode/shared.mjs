@@ -1,5 +1,7 @@
 import { createOpencode, createOpencodeClient } from "@opencode-ai/sdk";
-import {
+import { repoRoot } from "../ralph/shared.mjs";
+
+export {
   buildPrompt,
   formatCursorSdkImportError,
   getRecentCommits,
@@ -7,15 +9,6 @@ import {
   printUsage,
   repoRoot,
 } from "../ralph/shared.mjs";
-
-export {
-  buildPrompt,
-  parseRalphArgs,
-  printUsage,
-  repoRoot,
-  getRecentCommits,
-  formatCursorSdkImportError,
-};
 
 const DEFAULT_SERVER_PORT = 4096;
 
@@ -27,7 +20,9 @@ function getRequestedModelRaw() {
 
 export async function getModelConfig(client) {
   const raw = getRequestedModelRaw();
-  if (!raw) { return; }
+  if (!raw) {
+    return;
+  }
 
   const parts = raw.split("/");
   const requestedProviderID = parts.length === 2 ? parts[0] : undefined;
@@ -95,15 +90,15 @@ export async function getOrStartServer() {
   const port = Number(process.env.OPENCODE_SERVER_PORT) || DEFAULT_SERVER_PORT;
 
   try {
-    const client = createOpencodeClient({
+    const existingClient = createOpencodeClient({
       baseUrl: `http://127.0.0.1:${port}`,
       directory: repoRoot,
     });
-    await client.session.list();
+    await existingClient.session.list();
     process.stderr.write(
       `[opencode] connected to existing server at 127.0.0.1:${port}\n`
     );
-    return { client, close: () => {} };
+    return { client: existingClient, close: () => null };
   } catch {
     process.stderr.write("[opencode] starting server...\n");
   }
@@ -120,10 +115,7 @@ export async function getOrStartServer() {
 
 export async function sendPrompt(
   client,
-  sessionId,
-  prompt,
-  agentName,
-  modelConfig
+  { sessionId, prompt, agentName, modelConfig }
 ) {
   const result = await client.session.prompt({
     throwOnError: true,

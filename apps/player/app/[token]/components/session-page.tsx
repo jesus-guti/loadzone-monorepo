@@ -267,6 +267,8 @@ export function SessionPage({
   const firstName = useMemo(() => playerName.split(" ")[0], [playerName]);
   const allDone = preCompleted && postCompleted;
   const showCelebration = allDone && !editingPre && !editingPost;
+  const showPreDone = preCompleted && !editingPre;
+  const showPostDone = postCompleted && !editingPost;
   const showCareNote = shouldShowCareSilentNote(focusAgeBand, careTriggered);
   const reserveFixedSaveClearance = shouldReserveFixedSaveClearance({
     showCelebration,
@@ -492,7 +494,7 @@ export function SessionPage({
           </TabsList>
 
           <TabsContent className="mt-0" value="pre">
-            {preCompleted && !editingPre ? (
+            {showPreDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
                 <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.preDoneTitle}
@@ -534,7 +536,7 @@ export function SessionPage({
           </TabsContent>
 
           <TabsContent className="mt-0" value="post">
-            {postCompleted && !editingPost ? (
+            {showPostDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
                 <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.postDoneTitle}

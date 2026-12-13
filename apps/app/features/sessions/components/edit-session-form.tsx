@@ -249,16 +249,22 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
           title="Opciones de repetición"
         >
           <div className="space-y-4">
-            <input name="scope" type="hidden" value={scope} />
             <div className="grid gap-3 sm:grid-cols-2">
               <label
                 className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-4 transition-colors ${
                   scope === "instance"
                     ? "border-brand/30 bg-brand/5"
                     : "border-border-secondary hover:bg-bg-secondary/50"
-                }`}
-                onClick={() => setScope("instance")}
+                } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40`}
               >
+                <input
+                  checked={scope === "instance"}
+                  className="sr-only"
+                  name="scope"
+                  onChange={() => setScope("instance")}
+                  type="radio"
+                  value="instance"
+                />
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-sm text-text-primary">
                     Solo esta sesión
@@ -266,9 +272,9 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                   <div
                     className={`flex h-4 w-4 items-center justify-center rounded-full border ${scope === "instance" ? "border-brand" : "border-border-tertiary"}`}
                   >
-                    {scope === "instance" && (
+                    {scope === "instance" ? (
                       <div className="h-2 w-2 rounded-full bg-brand" />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 <span className="text-text-secondary text-xs">
@@ -281,9 +287,16 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                   scope === "futureAndCurrent"
                     ? "border-brand/30 bg-brand/5"
                     : "border-border-secondary hover:bg-bg-secondary/50"
-                }`}
-                onClick={() => setScope("futureAndCurrent")}
+                } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40`}
               >
+                <input
+                  checked={scope === "futureAndCurrent"}
+                  className="sr-only"
+                  name="scope"
+                  onChange={() => setScope("futureAndCurrent")}
+                  type="radio"
+                  value="futureAndCurrent"
+                />
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-sm text-text-primary">
                     Esta y siguientes
@@ -291,9 +304,9 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                   <div
                     className={`flex h-4 w-4 items-center justify-center rounded-full border ${scope === "futureAndCurrent" ? "border-brand" : "border-border-tertiary"}`}
                   >
-                    {scope === "futureAndCurrent" && (
+                    {scope === "futureAndCurrent" ? (
                       <div className="h-2 w-2 rounded-full bg-brand" />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 <span className="text-text-secondary text-xs">

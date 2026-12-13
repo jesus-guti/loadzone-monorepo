@@ -19,6 +19,8 @@ import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type CuentaSettingsFormProps = {
   readonly teamId: string;
   readonly email: string;
@@ -30,7 +32,7 @@ function getInitials(name: string | null, email: string): string {
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");

@@ -29,6 +29,8 @@ import { ExcusedAbsenceForm } from "./excused-absence-form";
 import { PlayerCharts } from "./player-charts";
 import { getRiskLabel, PlayerHistoryTable } from "./player-history-table";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type ChartEntry = React.ComponentProps<typeof PlayerCharts>["entries"][number];
 type ChartStat = React.ComponentProps<typeof PlayerCharts>["stats"][number];
 type HistoryRow = React.ComponentProps<
@@ -47,7 +49,7 @@ function isPlayerDetailTab(value: string | null): value is PlayerDetailTab {
 function getInitials(name: string): string {
   return name
     .trim()
-    .split(/\s+/)
+    .split(WHITESPACE_PATTERN)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");

@@ -78,7 +78,11 @@ function createMemoryDb(seed?: {
   const passwordResetTokens = [...(seed?.passwordResetTokens ?? [])];
   const players = [...(seed?.players ?? [])];
   let seq = 1;
-  const nextId = (prefix: string): string => `${prefix}_${seq++}`;
+  const nextId = (prefix: string): string => {
+    const id = `${prefix}_${seq}`;
+    seq += 1;
+    return id;
+  };
 
   const matches = (
     row: Record<string, unknown>,

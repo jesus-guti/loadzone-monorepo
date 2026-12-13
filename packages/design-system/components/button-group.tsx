@@ -28,6 +28,7 @@ function ButtonGroup({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would add native border/padding/min-width styles; div with role=group keeps the layout
     <div
       className={cn(buttonGroupVariants({ orientation }), className)}
       data-orientation={orientation}

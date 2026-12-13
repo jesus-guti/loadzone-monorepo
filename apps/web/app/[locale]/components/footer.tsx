@@ -31,17 +31,14 @@ export const Footer = () => (
                     className="flex items-center justify-between text-xl"
                     href={item.href}
                     key={item.title}
-                    rel={
-                      item.href.startsWith("http")
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    target={item.href.startsWith("http") ? "_blank" : undefined}
+                    {...(item.href.startsWith("http")
+                      ? { rel: "noopener noreferrer", target: "_blank" }
+                      : {})}
                   >
                     {item.title}
                   </Link>
                 ))}
-                {env.NEXT_PUBLIC_DOCS_URL && (
+                {env.NEXT_PUBLIC_DOCS_URL ? (
                   <Link
                     className="flex items-center justify-between text-foreground/75"
                     href={env.NEXT_PUBLIC_DOCS_URL}
@@ -50,7 +47,7 @@ export const Footer = () => (
                   >
                     Docs
                   </Link>
-                )}
+                ) : null}
               </div>
             </div>
           </div>

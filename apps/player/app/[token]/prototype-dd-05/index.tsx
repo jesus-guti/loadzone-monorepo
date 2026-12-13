@@ -47,6 +47,7 @@ export function PrototypeCheckinLab({
   const [simulateMiss, setSimulateMiss] = useState(false);
 
   // Reset flow when variant or band changes so comparisons stay fair.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: variant and band are intentional reset triggers, not values read in the effect
   useEffect(() => {
     setStep(0);
     setAnswers({});

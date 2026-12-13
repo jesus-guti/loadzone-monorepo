@@ -166,8 +166,9 @@ export async function seedTestData(playerCount = 3): Promise<SeedContext> {
     let hStart = 18,
       hEnd = 20;
 
-    if (dow === 1 || dow === 3) { type = "TRAINING"; }
-    else if (dow === 6) {
+    if (dow === 1 || dow === 3) {
+      type = "TRAINING";
+    } else if (dow === 6) {
       type = "MATCH";
       hStart = 11;
       hEnd = 13;

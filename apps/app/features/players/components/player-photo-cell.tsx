@@ -11,6 +11,8 @@ import { cn } from "@repo/design-system/lib/utils";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updatePlayerPhoto } from "../actions/player-actions";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type PlayerPhotoCellProperties = {
   readonly imageUrl: string | null;
   readonly playerId: string;
@@ -20,7 +22,7 @@ type PlayerPhotoCellProperties = {
 function getInitials(name: string): string {
   return name
     .trim()
-    .split(/\s+/)
+    .split(WHITESPACE_PATTERN)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
@@ -100,7 +102,7 @@ export function PlayerPhotoCell({
       <button
         className={cn(
           "group relative transition-opacity",
-          isPending && "pointer-events-none opacity-70"
+          isPending ? "pointer-events-none opacity-70" : null
         )}
         onClick={() => inputReference.current?.click()}
         onDragOver={(event) => {

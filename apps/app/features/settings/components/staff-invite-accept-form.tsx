@@ -41,6 +41,10 @@ export function StaffInviteAcceptForm({
     );
   }
 
+  const credentials = existingUser
+    ? { password: undefined, name: undefined }
+    : { password, name };
+
   return (
     <form
       className="space-y-4"
@@ -50,8 +54,8 @@ export function StaffInviteAcceptForm({
         startTransition(async () => {
           const result = await acceptClubStaffInvitation({
             rawToken,
-            password: existingUser ? undefined : password,
-            name: existingUser ? undefined : name,
+            password: credentials.password,
+            name: credentials.name,
           });
           if (!result.success) {
             setError(result.error ?? "No se pudo aceptar la invitación.");

@@ -9,8 +9,12 @@ export const metadata: Metadata = {
 
 const OnboardingPage = async () => {
   const user = await getCurrentUserState();
-  if (!user) { redirect("/sign-in"); }
-  if (user.memberships.length > 0) { redirect("/"); }
+  if (!user) {
+    redirect("/sign-in");
+  }
+  if (user.memberships.length > 0) {
+    redirect("/");
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">

@@ -48,9 +48,9 @@ export async function sendPushToPlayer(
         },
         JSON.stringify(payload)
       );
-      sent++;
+      sent += 1;
     } catch (error) {
-      failed++;
+      failed += 1;
       if (
         error instanceof webPush.WebPushError &&
         (error.statusCode === 404 || error.statusCode === 410)

@@ -284,12 +284,12 @@ export function TeamOverview({
               >
                 {getStatusLabel(player.status)}
               </Badge>
-              {latestEntry?.physioAlert && (
+              {latestEntry?.physioAlert ? (
                 <Badge className="gap-1 rounded-sm" variant="destructive">
                   <ShieldWarningIcon className="size-3" />
                   Fisio
                 </Badge>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

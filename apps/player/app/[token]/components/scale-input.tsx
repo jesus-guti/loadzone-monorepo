@@ -18,8 +18,12 @@ type ScaleInputProperties = {
 
 function defaultColor(value: number, max: number): string {
   const ratio = value / max;
-  if (ratio <= 0.35) { return "bg-danger text-danger-foreground"; }
-  if (ratio <= 0.7) { return "bg-premium text-premium-foreground"; }
+  if (ratio <= 0.35) {
+    return "bg-danger text-danger-foreground";
+  }
+  if (ratio <= 0.7) {
+    return "bg-premium text-premium-foreground";
+  }
   return "bg-brand text-brand-foreground";
 }
 
@@ -42,7 +46,21 @@ export function ScaleInput({
 
   function handleSelect(next: number) {
     onChange(next);
-    if (navigator.vibrate) { navigator.vibrate(10); }
+    if (navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+  }
+
+  let caption: ReactNode = null;
+  let showCaption = false;
+  if (value !== null) {
+    if (renderCaption) {
+      caption = renderCaption(value);
+      showCaption = true;
+    } else if (valueLabels?.[value]) {
+      caption = valueLabels[value];
+      showCaption = true;
+    }
   }
 
   return (
@@ -58,6 +76,10 @@ export function ScaleInput({
         {options.map((option) => {
           const isSelected = value === option;
           const color = getColor(option, max);
+          let label: ReactNode = option;
+          if (renderLabel) {
+            label = renderLabel(option);
+          }
           return (
             <button
               aria-pressed={isSelected}
@@ -72,7 +94,7 @@ export function ScaleInput({
               onClick={() => handleSelect(option)}
               type="button"
             >
-              {renderLabel ? renderLabel(option) : option}
+              {label}
             </button>
           );
         })}
@@ -85,13 +107,9 @@ export function ScaleInput({
         </div>
       ) : null}
 
-      {renderCaption && value !== null ? (
+      {showCaption ? (
         <p className="text-center font-semibold text-sm text-text-primary">
-          {renderCaption(value)}
-        </p>
-      ) : value !== null && valueLabels?.[value] ? (
-        <p className="text-center font-semibold text-sm text-text-primary">
-          {valueLabels[value]}
+          {caption}
         </p>
       ) : null}
     </div>

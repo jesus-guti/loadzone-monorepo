@@ -38,6 +38,7 @@ export function ActiveSeasonSwitcher({
   const triggerLabel =
     activeSeason?.label ?? activeSeason?.name ?? "Sin temporada";
   const isFab = variant === "fab";
+  const contentClassName = isFab ? "w-auto min-w-64" : undefined;
 
   return (
     <div className="flex min-w-0 items-center gap-2">
@@ -80,7 +81,7 @@ export function ActiveSeasonSwitcher({
         <SelectContent
           align="end"
           alignItemWithTrigger={!isFab}
-          className={isFab ? "w-auto min-w-64" : undefined}
+          className={contentClassName}
           side={isFab ? "top" : "bottom"}
         >
           <SelectGroup>

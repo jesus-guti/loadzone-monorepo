@@ -144,6 +144,28 @@ function buildHrefForNew(date: Date): string {
   return `/sessions/new?date=${formatYmd(date)}`;
 }
 
+function formatWeekRange(days: readonly Date[]): string {
+  const firstDay = days[0];
+  const lastDay = days.at(-1);
+  if (!(firstDay && lastDay)) {
+    return "";
+  }
+  if (firstDay.getMonth() === lastDay.getMonth()) {
+    return `${firstDay.getDate()} - ${lastDay.getDate()} ${MONTH_LABELS[firstDay.getMonth()]} ${firstDay.getFullYear()}`;
+  }
+  return `${firstDay.getDate()} ${MONTH_LABELS[firstDay.getMonth()]} - ${lastDay.getDate()} ${MONTH_LABELS[lastDay.getMonth()]} ${firstDay.getFullYear()}`;
+}
+
+function getDayNumberTone(
+  isCurrentMonth: boolean,
+  isToday: boolean
+): string | null {
+  if (!isCurrentMonth) {
+    return "text-text-tertiary";
+  }
+  return isToday ? null : "text-text-secondary";
+}
+
 function DayCell({
   ymd,
   className,
@@ -155,7 +177,10 @@ function DayCell({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: ymd });
   return (
-    <div className={cn(className, isOver && "bg-brand/10")} ref={setNodeRef}>
+    <div
+      className={cn(className, isOver ? "bg-brand/10" : null)}
+      ref={setNodeRef}
+    >
       {children}
     </div>
   );
@@ -406,14 +431,7 @@ export function SessionCalendar({
   const headerLabel =
     view === "month"
       ? `${MONTH_LABELS[cursor.getMonth()]} ${cursor.getFullYear()}`
-      : (() => {
-          const firstDay = days[0]!;
-          const lastDay = days.at(-1)!;
-          if (firstDay.getMonth() === lastDay.getMonth()) {
-            return `${firstDay.getDate()} - ${lastDay.getDate()} ${MONTH_LABELS[firstDay.getMonth()]} ${firstDay.getFullYear()}`;
-          }
-          return `${firstDay.getDate()} ${MONTH_LABELS[firstDay.getMonth()]} - ${lastDay.getDate()} ${MONTH_LABELS[lastDay.getMonth()]} ${firstDay.getFullYear()}`;
-        })();
+      : formatWeekRange(days);
 
   return (
     <DndContext
@@ -512,6 +530,7 @@ export function SessionCalendar({
             const isCurrentMonth =
               view === "week" || day.getMonth() === cursor.getMonth();
             const isToday = isSameDay(day, today);
+            const dayNumberTone = getDayNumberTone(isCurrentMonth, isToday);
             const previewEvent = draggedPreview(drag, key, sessions);
             const rows = visibleRows(dayEvents, previewEvent);
 
@@ -521,9 +540,9 @@ export function SessionCalendar({
                   "group relative flex min-h-[110px] flex-col px-1 py-1 md:min-h-[130px] md:border-border-tertiary/60 md:border-t md:border-l md:px-2 md:py-1.5",
                   index % 7 === 6 && "md:border-r",
                   index >= days.length - 7 && "md:border-b",
-                  !isCurrentMonth && "bg-bg-secondary/40"
+                  isCurrentMonth ? null : "bg-bg-secondary/40"
                 )}
-                key={`${key}-${index}`}
+                key={key}
                 ymd={key}
               >
                 <div
@@ -533,10 +552,10 @@ export function SessionCalendar({
                   <span
                     className={cn(
                       "inline-flex h-6 min-w-6 items-center justify-center font-medium text-xs",
-                      !isCurrentMonth && "text-text-tertiary",
-                      isCurrentMonth && !isToday && "text-text-secondary",
-                      isToday &&
-                        "glass-surface rounded-full bg-brand/15 px-1.5 font-semibold text-brand"
+                      dayNumberTone,
+                      isToday
+                        ? "glass-surface rounded-full bg-brand/15 px-1.5 font-semibold text-brand"
+                        : null
                     )}
                     data-day-number=""
                   >

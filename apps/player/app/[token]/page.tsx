@@ -66,12 +66,13 @@ async function loadRachaWeek(
   return projectRachaWeek({ sessions, timeZone, asOf });
 }
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 function resolveSelectedDate(
   rawDate: string | undefined,
   fallbackIso: string
 ): { iso: string; value: Date } {
-  const iso =
-    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : fallbackIso;
+  const iso = rawDate && ISO_DATE_PATTERN.test(rawDate) ? rawDate : fallbackIso;
   return { iso, value: new Date(`${iso}T00:00:00.000Z`) };
 }
 

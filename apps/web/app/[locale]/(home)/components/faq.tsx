@@ -43,7 +43,7 @@ export const FAQ = ({ dictionary }: FAQProps) => (
         </div>
         <Accordion className="w-full">
           {dictionary.web.home.faq.items.map((item, index) => (
-            <AccordionItem key={index} value={`index-${index}`}>
+            <AccordionItem key={item.question} value={`index-${index}`}>
               <AccordionTrigger>{item.question}</AccordionTrigger>
               <AccordionContent>{item.answer}</AccordionContent>
             </AccordionItem>

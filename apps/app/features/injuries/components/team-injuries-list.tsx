@@ -27,8 +27,10 @@ import {
   type RegisterInjuryDialogTarget,
 } from "./register-injury-dialog";
 
+const CIVIL_YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 function formatCivilDateEs(civilYmd: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(civilYmd);
+  const match = CIVIL_YMD_PATTERN.exec(civilYmd);
   if (!match) {
     return civilYmd;
   }

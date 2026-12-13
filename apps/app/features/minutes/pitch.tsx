@@ -48,7 +48,7 @@ export function Pitch(props: PitchProps): ReactElement {
                     chip
                       ? "border-bg-primary bg-brand text-brand-foreground"
                       : "border-brand border-dashed bg-bg-primary text-text-secondary",
-                    selected && "bg-text-primary text-bg-primary"
+                    selected ? "bg-text-primary text-bg-primary" : null
                   )}
                 >
                   {chip ? index + 1 : "+"}

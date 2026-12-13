@@ -46,6 +46,7 @@ export function EmptyScale({
     <span
       aria-label={label}
       className={cn("text-text-tertiary tabular-nums", className)}
+      role="img"
     >
       —
     </span>
@@ -126,14 +127,20 @@ export function RecoveryScale({
     alertAtOrBelow === undefined
       ? null
       : toneForLowerIsBetter(level, alertAtOrBelow);
+  const sliderLabel = showLabel ? "TQR" : undefined;
+  const thumbClassName = tone ? trafficThumbClass(tone) : undefined;
   return (
-    <div aria-label={`Recuperación ${level} de 10`} className={className}>
+    <div
+      aria-label={`Recuperación ${level} de 10`}
+      className={className}
+      role="img"
+    >
       <ScaleSlider
-        label={showLabel ? "TQR" : undefined}
+        label={sliderLabel}
         max={10}
         polarity="higherIsBetter"
         size={size}
-        thumbClassName={tone ? trafficThumbClass(tone) : undefined}
+        thumbClassName={thumbClassName}
         value={level}
       />
     </div>
@@ -162,6 +169,7 @@ export function EnergyScale({
     <div
       aria-label={`Energía ${level} de 5`}
       className={cn("inline-flex items-center gap-2", className)}
+      role="img"
     >
       <ScaleBattery level={level} size={size} />
       {size === "md" ? (
@@ -200,6 +208,7 @@ export function SorenessScale({
     <div
       aria-label={`Agujetas ${level} de 5`}
       className={cn("inline-flex items-center gap-2", className)}
+      role="img"
     >
       <ScaleIntensity level={level} size={size} />
       {size === "md" ? (
@@ -232,6 +241,7 @@ export function SleepQualityScale({
     <div
       aria-label={`Calidad del sueño ${level} de 5`}
       className={cn("inline-flex items-center gap-2", className)}
+      role="img"
     >
       <ScaleStars level={level} size={size} />
       {size === "md" ? (
@@ -257,10 +267,11 @@ export function RpeScale({
   }
 
   const level = clampScaleLevel(value, 0, 10);
+  const sliderLabel = showLabel ? rpeLabel(level) : undefined;
   return (
-    <div aria-label={`RPE ${level} de 10`} className={className}>
+    <div aria-label={`RPE ${level} de 10`} className={className} role="img">
       <ScaleSlider
-        label={showLabel ? rpeLabel(level) : undefined}
+        label={sliderLabel}
         max={10}
         polarity="higherIsWorse"
         size={size}
@@ -288,6 +299,7 @@ export function RiskScale({
     <div
       aria-label={label ? `Riesgo ${label}` : `Riesgo nivel ${level}`}
       className={cn("inline-flex items-center gap-2", className)}
+      role="img"
     >
       <ScaleThermometer level={level} size={size} />
       {label ? (

@@ -109,9 +109,13 @@ export function SliderInput({
     const tick = bumpTick();
     commitTimerRef.current = setTimeout(() => {
       commitTimerRef.current = null;
-      if (tick !== tickRef.current) { return; }
+      if (tick !== tickRef.current) {
+        return;
+      }
       const committed = latestRef.current;
-      if (committed == null || Number.isNaN(committed)) { return; }
+      if (committed == null || Number.isNaN(committed)) {
+        return;
+      }
       flushSync(() => {
         onChange(committed);
       });
@@ -121,7 +125,9 @@ export function SliderInput({
 
   function scheduleCommitFromRelease(input: HTMLInputElement): void {
     const raw = Number(input.value);
-    if (Number.isNaN(raw)) { return; }
+    if (Number.isNaN(raw)) {
+      return;
+    }
 
     const now = Date.now();
     const prev = lastReleaseDedupeRef.current;
@@ -142,17 +148,23 @@ export function SliderInput({
     });
     commitTimerRef.current = setTimeout(() => {
       commitTimerRef.current = null;
-      if (tick !== tickRef.current) { return; }
+      if (tick !== tickRef.current) {
+        return;
+      }
       onCommit?.(raw);
     }, RELEASE_COMMIT_MS);
   }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     const next = Number(event.target.value);
-    if (Number.isNaN(next)) { return; }
+    if (Number.isNaN(next)) {
+      return;
+    }
     latestRef.current = next;
     onChange(next);
-    if (navigator.vibrate) { navigator.vibrate(6); }
+    if (navigator.vibrate) {
+      navigator.vibrate(6);
+    }
     scheduleCommitFromIdle();
   }
 
@@ -169,7 +181,9 @@ export function SliderInput({
   }
 
   function handleKeyUp(event: React.KeyboardEvent<HTMLInputElement>): void {
-    if (!KEYS_THAT_MOVE_RANGE.has(event.key)) { return; }
+    if (!KEYS_THAT_MOVE_RANGE.has(event.key)) {
+      return;
+    }
     scheduleCommitFromRelease(event.currentTarget);
   }
 
@@ -209,7 +223,7 @@ export function SliderInput({
           aria-hidden
           className="player-slider-thumb"
           data-slider-thumb=""
-          data-unset={isUnset ? "true" : undefined}
+          {...(isUnset ? { "data-unset": "true" } : {})}
           style={{
             left: `calc(${thumbPercent / 100} * (100% - ${THUMB_SIZE}))`,
             width: THUMB_SIZE,

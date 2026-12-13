@@ -204,10 +204,14 @@ export function AttendanceForm({
             </Select>
             {isMatch ? (
               <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1 text-text-tertiary text-xs">
+                <label
+                  className="space-y-1 text-text-tertiary text-xs"
+                  htmlFor={`minutes-played-${row.playerId}`}
+                >
                   Min. jugados
                   <Input
                     className="w-full tabular-nums"
+                    id={`minutes-played-${row.playerId}`}
                     max={240}
                     min={0}
                     onChange={(event) =>
@@ -221,10 +225,14 @@ export function AttendanceForm({
                     value={row.minutesPlayed ?? ""}
                   />
                 </label>
-                <label className="space-y-1 text-text-tertiary text-xs">
+                <label
+                  className="space-y-1 text-text-tertiary text-xs"
+                  htmlFor={`started-minute-${row.playerId}`}
+                >
                   Min. entrada
                   <Input
                     className="w-full tabular-nums"
+                    id={`started-minute-${row.playerId}`}
                     max={240}
                     min={0}
                     onChange={(event) =>

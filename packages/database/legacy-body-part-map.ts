@@ -42,40 +42,43 @@ function normalizeBodyPart(bodyPart: string): string {
   return bodyPart.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
+const BASE_PATTERNS: readonly (readonly [RegExp, CentralBase | LateralBase])[] =
+  [
+    [/(cabeza|head|craneo|cranium|skull)/, "HEAD"],
+    [/(cuello|neck|cervical)/, "NECK"],
+    [/(hombro|shoulder)/, "SHOULDER"],
+    [/(codo|elbow)/, "ELBOW"],
+    [/(muneca|wrist|mano|hand)/, "WRIST_HAND"],
+    [/(brazo|upper.?arm|bicep|tricep)/, "UPPER_ARM"],
+    [/(pecho|chest|torax|thorax|sternum)/, "CHEST"],
+    [/(abdomen|abdominal|core)/, "ABDOMEN"],
+    [/(espalda baja|lower.?back|lumbar)/, "LOWER_BACK"],
+    [/(espalda alta|upper.?back|dorsal)/, "UPPER_BACK"],
+    [/(espalda|back)/, "UPPER_BACK"],
+    [/(cadera|hip|ingle|groin|adductor)/, "HIP_GROIN"],
+    [/(gluteo|glute|nalga|buttock)/, "GLUTE"],
+    [
+      /(isquio|hamstring|muslo posterior|thigh.?back|posterior.?thigh)/,
+      "THIGH_BACK",
+    ],
+    [
+      /(cuadricep|quad|muslo anterior|thigh.?front|anterior.?thigh)/,
+      "THIGH_FRONT",
+    ],
+    [/(muslo|thigh)/, "THIGH_FRONT"],
+    [/(rodilla|knee)/, "KNEE"],
+    [/(gemelo|pantorrilla|calf)/, "CALF"],
+    [/(tibia|shin|pierna anterior|lower.?leg)/, "SHIN"],
+    [/(tobillo|ankle)/, "ANKLE"],
+    [/(pie|foot|talon|heel)/, "FOOT"],
+  ];
+
 function resolveBase(normalized: string): CentralBase | LateralBase | null {
-  if (/(cabeza|head|craneo|cranium|skull)/.test(normalized)) { return "HEAD"; }
-  if (/(cuello|neck|cervical)/.test(normalized)) { return "NECK"; }
-  if (/(hombro|shoulder)/.test(normalized)) { return "SHOULDER"; }
-  if (/(codo|elbow)/.test(normalized)) { return "ELBOW"; }
-  if (/(muneca|wrist|mano|hand)/.test(normalized)) { return "WRIST_HAND"; }
-  if (/(brazo|upper.?arm|bicep|tricep)/.test(normalized)) { return "UPPER_ARM"; }
-  if (/(pecho|chest|torax|thorax|sternum)/.test(normalized)) { return "CHEST"; }
-  if (/(abdomen|abdominal|core)/.test(normalized)) { return "ABDOMEN"; }
-  if (/(espalda baja|lower.?back|lumbar)/.test(normalized)) { return "LOWER_BACK"; }
-  if (/(espalda alta|upper.?back|dorsal)/.test(normalized)) { return "UPPER_BACK"; }
-  if (/(espalda|back)/.test(normalized)) { return "UPPER_BACK"; }
-  if (/(cadera|hip|ingle|groin|adductor)/.test(normalized)) { return "HIP_GROIN"; }
-  if (/(gluteo|glute|nalga|buttock)/.test(normalized)) { return "GLUTE"; }
-  if (
-    /(isquio|hamstring|muslo posterior|thigh.?back|posterior.?thigh)/.test(
-      normalized
-    )
-  ) {
-    return "THIGH_BACK";
+  for (const [pattern, base] of BASE_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return base;
+    }
   }
-  if (
-    /(cuadricep|quad|muslo anterior|thigh.?front|anterior.?thigh)/.test(
-      normalized
-    )
-  ) {
-    return "THIGH_FRONT";
-  }
-  if (/(muslo|thigh)/.test(normalized)) { return "THIGH_FRONT"; }
-  if (/(rodilla|knee)/.test(normalized)) { return "KNEE"; }
-  if (/(gemelo|pantorrilla|calf)/.test(normalized)) { return "CALF"; }
-  if (/(tibia|shin|pierna anterior|lower.?leg)/.test(normalized)) { return "SHIN"; }
-  if (/(tobillo|ankle)/.test(normalized)) { return "ANKLE"; }
-  if (/(pie|foot|talon|heel)/.test(normalized)) { return "FOOT"; }
   return null;
 }
 

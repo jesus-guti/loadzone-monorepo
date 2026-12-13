@@ -10,11 +10,12 @@ function Slider({
   max = 100,
   ...props
 }: SliderPrimitive.Root.Props) {
-  const _values = Array.isArray(value)
-    ? value
-    : Array.isArray(defaultValue)
-      ? defaultValue
-      : [min, max];
+  let _values: readonly number[] = [min, max];
+  if (Array.isArray(value)) {
+    _values = value;
+  } else if (Array.isArray(defaultValue)) {
+    _values = defaultValue;
+  }
 
   return (
     <SliderPrimitive.Root
@@ -41,6 +42,7 @@ function Slider({
           <SliderPrimitive.Thumb
             className="after:-inset-2 relative block size-3 shrink-0 select-none rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] after:absolute hover:ring-3 focus-visible:outline-hidden focus-visible:ring-3 active:ring-3 disabled:pointer-events-none disabled:opacity-50"
             data-slot="slider-thumb"
+            // biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positional by index and never reordered
             key={index}
           />
         ))}

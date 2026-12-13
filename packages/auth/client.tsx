@@ -10,6 +10,8 @@ type UserButtonProperties = {
   };
 };
 
+const WHITESPACE_PATTERN = /\s+/;
+
 function getInitials(
   name: string | null | undefined,
   email: string | null
@@ -17,7 +19,7 @@ function getInitials(
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");

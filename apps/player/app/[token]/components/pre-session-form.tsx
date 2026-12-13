@@ -103,33 +103,55 @@ const SLEEP_QUALITY_LABELS: Record<number, string> = {
 };
 
 function recoveryCaption(value: number): string {
-  if (value <= 3) { return "Muy fundido"; }
-  if (value <= 6) { return "A medio gas"; }
-  if (value <= 8) { return "Fresco"; }
+  if (value <= 3) {
+    return "Muy fundido";
+  }
+  if (value <= 6) {
+    return "A medio gas";
+  }
+  if (value <= 8) {
+    return "Fresco";
+  }
   return "Al 100%";
 }
 
 function recoveryNumberColor(value: number): string {
-  if (value <= 3) { return "text-danger"; }
-  if (value <= 6) { return "text-premium"; }
+  if (value <= 3) {
+    return "text-danger";
+  }
+  if (value <= 6) {
+    return "text-premium";
+  }
   return "text-brand";
 }
 
 function energyColor(value: number): string {
-  if (value <= 2) { return "bg-danger text-danger-foreground"; }
-  if (value === 3) { return "bg-premium text-premium-foreground"; }
+  if (value <= 2) {
+    return "bg-danger text-danger-foreground";
+  }
+  if (value === 3) {
+    return "bg-premium text-premium-foreground";
+  }
   return "bg-brand text-brand-foreground";
 }
 
 function sorenessColor(value: number): string {
-  if (value <= 2) { return "bg-brand text-brand-foreground"; }
-  if (value === 3) { return "bg-premium text-premium-foreground"; }
+  if (value <= 2) {
+    return "bg-brand text-brand-foreground";
+  }
+  if (value === 3) {
+    return "bg-premium text-premium-foreground";
+  }
   return "bg-danger text-danger-foreground";
 }
 
 function sleepQualityColor(value: number): string {
-  if (value <= 2) { return "bg-danger text-danger-foreground"; }
-  if (value === 3) { return "bg-premium text-premium-foreground"; }
+  if (value <= 2) {
+    return "bg-danger text-danger-foreground";
+  }
+  if (value === 3) {
+    return "bg-premium text-premium-foreground";
+  }
   return "bg-brand text-brand-foreground";
 }
 
@@ -139,6 +161,31 @@ type StepKey =
   | "soreness"
   | "sleepHours"
   | "sleepQuality";
+
+function renderSubmitLabel({
+  isPending,
+  isValid,
+  remaining,
+}: {
+  isPending: boolean;
+  isValid: boolean;
+  remaining: number;
+}): ReactNode {
+  if (isPending) {
+    return FOCUS_COPY.saving;
+  }
+  if (isValid) {
+    return FOCUS_COPY.save;
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <CheckCircleIcon className="h-5 w-5 opacity-60" weight="fill" />
+      {remaining === 1
+        ? FOCUS_COPY.remainingOne
+        : FOCUS_COPY.remainingMany(remaining)}
+    </span>
+  );
+}
 
 export function PreSessionForm({
   token,
@@ -191,7 +238,9 @@ export function PreSessionForm({
     if (recoveryQuestion) {
       list.push({ key: "recovery", hasValue: recovery !== null });
     }
-    if (energyQuestion) { list.push({ key: "energy", hasValue: energy !== null }); }
+    if (energyQuestion) {
+      list.push({ key: "energy", hasValue: energy !== null });
+    }
     if (sorenessQuestion) {
       list.push({ key: "soreness", hasValue: soreness !== null });
     }
@@ -241,8 +290,12 @@ export function PreSessionForm({
   }, [state, onComplete, soreness]);
 
   function stateFor(index: number): QuestionState {
-    if (index === currentStep) { return "active"; }
-    if (steps[index]?.hasValue) { return "completed"; }
+    if (index === currentStep) {
+      return "active";
+    }
+    if (steps[index]?.hasValue) {
+      return "completed";
+    }
     return "upcoming";
   }
 
@@ -384,7 +437,7 @@ export function PreSessionForm({
                       onEdit={() => handleEdit(index)}
                       state={questionState}
                       style={{ order }}
-                      summary={recovery !== null ? `${recovery}/10` : undefined}
+                      summary={recovery !== null ? `${recovery}/10` : null}
                     >
                       <SliderInput
                         anchorLabels={["Nada recuperado", "Al 100%"]}
@@ -418,7 +471,7 @@ export function PreSessionForm({
                       summary={
                         energy !== null
                           ? `${ENERGY_LABELS[energy]} · ${energy}/5`
-                          : undefined
+                          : null
                       }
                     >
                       <ScaleInput
@@ -459,7 +512,7 @@ export function PreSessionForm({
                       summary={
                         soreness !== null
                           ? `${SORENESS_LABELS[soreness]} · ${soreness}/5`
-                          : undefined
+                          : null
                       }
                     >
                       <ScaleInput
@@ -501,9 +554,7 @@ export function PreSessionForm({
                       onEdit={() => handleEdit(index)}
                       state={questionState}
                       style={{ order }}
-                      summary={
-                        sleepHours !== null ? `${sleepHours} h` : undefined
-                      }
+                      summary={sleepHours !== null ? `${sleepHours} h` : null}
                     >
                       <ChipInput
                         max={sleepHoursQuestion.maxValue ?? 24}
@@ -543,7 +594,7 @@ export function PreSessionForm({
                       summary={
                         sleepQuality !== null
                           ? `${SLEEP_QUALITY_LABELS[sleepQuality]} · ${sleepQuality}/5`
-                          : undefined
+                          : null
                       }
                     >
                       <ScaleInput
@@ -585,7 +636,7 @@ export function PreSessionForm({
             <span>
               {answeredCount} / {totalSteps}
             </span>
-            {sorenessQuestion && soreness === 5 ? (
+            {sorenessQuestion !== null && soreness === 5 ? (
               <Badge className="bg-danger/15 text-danger" variant="secondary">
                 Aviso fisio
               </Badge>
@@ -598,18 +649,11 @@ export function PreSessionForm({
             size="lg"
             type="button"
           >
-            {isPending ? (
-              FOCUS_COPY.saving
-            ) : isValid ? (
-              FOCUS_COPY.save
-            ) : (
-              <span className="flex items-center gap-2">
-                <CheckCircleIcon className="h-5 w-5 opacity-60" weight="fill" />
-                {totalSteps - answeredCount === 1
-                  ? FOCUS_COPY.remainingOne
-                  : FOCUS_COPY.remainingMany(totalSteps - answeredCount)}
-              </span>
-            )}
+            {renderSubmitLabel({
+              isPending,
+              isValid,
+              remaining: totalSteps - answeredCount,
+            })}
           </Button>
         </div>
       </div>

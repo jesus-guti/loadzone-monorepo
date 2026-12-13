@@ -90,6 +90,17 @@ function daySurface(
   );
 }
 
+function headSurface(
+  key: string,
+  today: string,
+  striped: ReadonlySet<string>
+): string {
+  if (key === today) {
+    return TODAY_COL;
+  }
+  return striped.has(key) ? WEEK_STRIPE : "bg-bg-primary";
+}
+
 function AcValue({ value }: { readonly value: number }) {
   return (
     <span className={cn("tabular-nums", BAND_CLASS[acBand(value)])}>
@@ -130,6 +141,7 @@ function RpeCell({ value }: { readonly value: number | null }) {
         "font-semibold tabular-nums",
         wellnessValueClass(rpeTrafficTone(level))
       )}
+      role="img"
     >
       {level}
     </span>
@@ -482,11 +494,7 @@ export function MicrocycleSheetView({
                         STICKY_HEAD,
                         COL,
                         "border-border-secondary border-b py-2 text-center font-normal",
-                        day.key === today
-                          ? TODAY_COL
-                          : marks.striped.has(day.key)
-                            ? WEEK_STRIPE
-                            : "bg-bg-primary",
+                        headSurface(day.key, today, marks.striped),
                         marks.starts.has(day.key) &&
                           "border-border-primary border-l"
                       )}

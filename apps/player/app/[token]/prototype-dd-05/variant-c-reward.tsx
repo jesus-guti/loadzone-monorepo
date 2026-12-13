@@ -48,7 +48,7 @@ export function VariantCReward({
           <p className="max-w-xs text-center text-sm text-text-secondary">
             {COPY.completionBody[band]}
           </p>
-          {careTriggered && band !== "independent" && COPY.careSilentNote ? (
+          {band !== "independent" && careTriggered ? (
             <p className="text-center text-text-tertiary text-xs">
               {COPY.careSilentNote}
             </p>
@@ -88,7 +88,7 @@ export function VariantCReward({
         <StreakCromo restarted={simulateMiss} streakCount={cromoCount} />
       </div>
 
-      {showDeferred && COPY.deferredBanner ? (
+      {COPY.deferredBanner !== "" && showDeferred ? (
         <p className="mt-4 rounded-2xl border border-border-secondary border-dashed bg-bg-secondary px-4 py-3 text-sm text-text-secondary">
           {COPY.deferredBanner}
         </p>

@@ -13,6 +13,8 @@ import {
 import { env } from "@/env";
 import { getCurrentUserState } from "@/lib/auth-context";
 
+const TRAILING_SLASH_PATTERN = /\/$/;
+
 export type StaffPasswordActionResult = {
   success: boolean;
   error?: string;
@@ -22,7 +24,7 @@ const clock = { now: () => new Date() };
 const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function resetUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
   return `${base}/reset-password/${rawToken}`;
 }
 

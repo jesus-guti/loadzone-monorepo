@@ -77,7 +77,7 @@ export function MicrocycleChart({
                   onSelect(monday);
                 }
               }}
-              ref={isCurrent ? currentRef : undefined}
+              ref={isCurrent ? currentRef : null}
               title={label}
               type="button"
             >
@@ -86,7 +86,9 @@ export function MicrocycleChart({
                   className={cn(
                     "min-h-0.5 w-full max-w-7 rounded-t-sm",
                     isSelected ? "bg-brand" : "bg-brand/50",
-                    isCurrent && "border border-brand border-dashed bg-brand/20"
+                    isCurrent
+                      ? "border border-brand border-dashed bg-brand/20"
+                      : null
                   )}
                   style={{ height: `${(microcycle.loadSum / max) * 100}%` }}
                 />

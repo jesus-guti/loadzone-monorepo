@@ -93,6 +93,22 @@ export function ScaleSlider({
   );
 }
 
+/** Low tone up to `lowMax`, premium up to `midMax`, high tone above. */
+function toneByLevel(
+  level: number,
+  bounds: {
+    readonly lowMax: number;
+    readonly midMax: number;
+    readonly lowTone: string;
+    readonly highTone: string;
+  }
+): string {
+  if (level <= bounds.lowMax) {
+    return bounds.lowTone;
+  }
+  return level <= bounds.midMax ? "bg-premium" : bounds.highTone;
+}
+
 /** Segmented 1–5 (display / matrix contexts). */
 export function ScaleSegmented({
   value,
@@ -114,7 +130,7 @@ export function ScaleSegmented({
             className={cn(
               "flex flex-col items-center justify-center rounded-[3px]",
               sizeClass(size, "min-w-7 px-2 py-1", "min-w-10 px-3 py-2"),
-              on && "bg-brand text-brand-foreground shadow-sm"
+              on ? "bg-brand text-brand-foreground shadow-sm" : null
             )}
             key={n}
           >
@@ -122,7 +138,7 @@ export function ScaleSegmented({
               className={cn(
                 "font-bold tabular-nums",
                 sizeClass(size, "text-[11px]", "text-sm"),
-                !on && "text-text-primary"
+                on ? null : "text-text-primary"
               )}
             >
               {n}
@@ -158,14 +174,18 @@ export function ScaleIntensity({
     size === "sm"
       ? ["w-2.5", "w-3", "w-3", "w-3.5", "w-4"]
       : ["w-3.5", "w-4", "w-4.5", "w-5", "w-5.5"];
-  const tone =
-    level <= 1 ? "bg-success" : level <= 3 ? "bg-premium" : "bg-danger";
+  const tone = toneByLevel(level, {
+    lowMax: 1,
+    midMax: 3,
+    lowTone: "bg-success",
+    highTone: "bg-danger",
+  });
 
   return (
     <div className={cn("inline-flex items-end gap-1", className)}>
       {[1, 2, 3, 4, 5].map((n) => {
         const on = n <= level;
-        const peak = n === level;
+        const faded = n < level;
         return (
           <div
             className={cn(
@@ -173,7 +193,7 @@ export function ScaleIntensity({
               heights[n - 1],
               widths[n - 1],
               on ? tone : "bg-border-tertiary",
-              on && !peak && "opacity-50"
+              faded ? "opacity-50" : null
             )}
             key={n}
           />
@@ -189,8 +209,12 @@ export function ScaleBattery({
   size = "md",
   className,
 }: SizeProps & { readonly level: number }) {
-  const tone =
-    level <= 2 ? "bg-danger" : level === 3 ? "bg-premium" : "bg-success";
+  const tone = toneByLevel(level, {
+    lowMax: 2,
+    midMax: 3,
+    lowTone: "bg-danger",
+    highTone: "bg-success",
+  });
   return (
     <div
       className={cn(
@@ -226,8 +250,12 @@ export function ScaleThermometer({
   size = "md",
   className,
 }: SizeProps & { readonly level: number }) {
-  const tone =
-    level <= 2 ? "bg-success" : level === 3 ? "bg-premium" : "bg-danger";
+  const tone = toneByLevel(level, {
+    lowMax: 2,
+    midMax: 3,
+    lowTone: "bg-success",
+    highTone: "bg-danger",
+  });
   return (
     <div
       className={cn(

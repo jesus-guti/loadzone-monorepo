@@ -108,7 +108,7 @@ function DrawerContent({
   return (
     <DrawerPortal data-slot="drawer-portal">
       {modal === true && (
-        <DrawerOverlay data-snap-points={hasSnapPoints ? "" : undefined} />
+        <DrawerOverlay {...(hasSnapPoints ? { "data-snap-points": "" } : {})} />
       )}
       <DrawerPrimitive.Viewport
         className="pointer-events-none fixed inset-0 z-50 select-none data-[modal=true]:pointer-events-auto"
@@ -144,11 +144,11 @@ function DrawerContent({
             className
           )}
           data-slot="drawer-popup"
-          data-snap-points={hasSnapPoints ? "" : undefined}
+          {...(hasSnapPoints ? { "data-snap-points": "" } : {})}
           data-swipe-axis={swipeAxis}
           {...props}
         >
-          {showSwipeHandle && <DrawerSwipeHandle />}
+          {showSwipeHandle ? <DrawerSwipeHandle /> : null}
           <DrawerPrimitive.Content
             className={cn(
               "flex min-h-0 flex-1 select-text flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] group-data-swiping/drawer-popup:select-none group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100"

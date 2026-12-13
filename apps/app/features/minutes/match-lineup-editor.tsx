@@ -48,6 +48,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function toggleId(id: string): (current: string | null) => string | null {
+  return (current) => (current === id ? null : id);
+}
+
 function Section(props: {
   readonly title: string;
   readonly children: ReactNode;
@@ -156,6 +160,41 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
     };
   }
 
+  const canAddChange = outReady && inReady;
+  const stoppageLabels = STOPPAGE_LABELS.slice(0, extraTime ? 4 : 2);
+
+  function stepStoppage(index: number, step: number): void {
+    setStops((current) =>
+      current.map((value, position) => {
+        if (position !== index) {
+          return value;
+        }
+        return clamp(value + step, 0, MAX_STOPPAGE);
+      })
+    );
+  }
+
+  function describeBenchCell(id: string) {
+    const onBench = bench.includes(id);
+    // A substitute on the pitch is picked here to leave again.
+    const onPitch = !editing && now.onPitch.has(id);
+    const outPicked = onPitch && outId === id;
+    let selected = inReady && inId === id;
+    let detail = chip(id).detail;
+    if (editing) {
+      selected = onBench;
+      detail = onBench ? "Banquillo" : "Fuera";
+    }
+    return {
+      onBench,
+      onPitch,
+      outPicked,
+      selected,
+      pressed: selected || outPicked,
+      detail,
+    };
+  }
+
   function addChange(playerInId: string | null): void {
     if (!outReady) {
       return;
@@ -207,6 +246,9 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
   const outsideEleven = props.players.filter(
     (player) => !slots.includes(player.id)
   );
+  const benchCandidates = editing
+    ? outsideEleven.map((player) => player.id)
+    : bench;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
@@ -257,7 +299,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           if (id === null) {
             setOpenSlot(index);
           } else if (now.onPitch.has(id)) {
-            setOutId((current) => (current === id ? null : id));
+            setOutId(toggleId(id));
           }
         }}
         selectedId={outReady ? outId : null}
@@ -272,50 +314,41 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           </p>
         ) : null}
         <div className="grid grid-cols-3 gap-1.5">
-          {(editing ? outsideEleven.map((player) => player.id) : bench).map(
-            (id) => {
-              const onBench = bench.includes(id);
-              const selected = editing ? onBench : inReady && inId === id;
-              // A substitute on the pitch is picked here to leave again.
-              const onPitch = !editing && now.onPitch.has(id);
-              return (
-                <button
-                  aria-pressed={selected || (onPitch && outId === id)}
-                  className={cn(
-                    "flex min-h-13 min-w-0 flex-col items-center justify-center rounded-sm border border-border-secondary px-1 text-sm",
-                    selected && "border-brand bg-brand text-brand-foreground",
-                    onPitch && outId === id && "bg-text-primary text-bg-primary"
-                  )}
-                  key={id}
-                  onClick={() => {
-                    if (editing) {
-                      setBench((current) =>
-                        onBench
-                          ? current.filter((item) => item !== id)
-                          : [...current, id]
-                      );
-                    } else if (onPitch) {
-                      setOutId((current) => (current === id ? null : id));
-                    } else if (now.available.has(id)) {
-                      setInId((current) => (current === id ? null : id));
-                    }
-                  }}
-                  type="button"
-                >
-                  <span className="w-full truncate font-medium">
-                    {nameOf(id)}
-                  </span>
-                  <span className="text-[11px] opacity-75">
-                    {editing
-                      ? onBench
-                        ? "Banquillo"
-                        : "Fuera"
-                      : chip(id).detail}
-                  </span>
-                </button>
-              );
-            }
-          )}
+          {benchCandidates.map((id) => {
+            const cell = describeBenchCell(id);
+            return (
+              <button
+                aria-pressed={cell.pressed}
+                className={cn(
+                  "flex min-h-13 min-w-0 flex-col items-center justify-center rounded-sm border border-border-secondary px-1 text-sm",
+                  cell.selected
+                    ? "border-brand bg-brand text-brand-foreground"
+                    : null,
+                  cell.outPicked ? "bg-text-primary text-bg-primary" : null
+                )}
+                key={id}
+                onClick={() => {
+                  if (editing) {
+                    setBench((current) =>
+                      cell.onBench
+                        ? current.filter((item) => item !== id)
+                        : [...current, id]
+                    );
+                  } else if (cell.onPitch) {
+                    setOutId(toggleId(id));
+                  } else if (now.available.has(id)) {
+                    setInId(toggleId(id));
+                  }
+                }}
+                type="button"
+              >
+                <span className="w-full truncate font-medium">
+                  {nameOf(id)}
+                </span>
+                <span className="text-[11px] opacity-75">{cell.detail}</span>
+              </button>
+            );
+          })}
         </div>
         {!editing && bench.length === 0 ? (
           <p className="text-sm text-text-secondary">
@@ -351,7 +384,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           <div className="flex gap-2">
             <Button
               className="h-11 flex-1"
-              disabled={!(outReady && inReady)}
+              disabled={!canAddChange}
               onClick={() => addChange(inId)}
               type="button"
             >
@@ -419,7 +452,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       </Section>
 
       <Section title="Descuento">
-        {STOPPAGE_LABELS.slice(0, extraTime ? 4 : 2).map((label, index) => (
+        {stoppageLabels.map((label, index) => (
           <div
             className="flex items-center justify-between border-border-secondary border-t pt-2 text-sm"
             key={label}
@@ -427,15 +460,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             {label}
             <Stepper
               label={`Descuento ${label}`}
-              onStep={(step) =>
-                setStops((current) =>
-                  current.map((value, position) =>
-                    position === index
-                      ? clamp(value + step, 0, MAX_STOPPAGE)
-                      : value
-                  )
-                )
-              }
+              onStep={(step) => stepStoppage(index, step)}
               steps={[-1, 1]}
               value={`${stops[index] ?? 0}`}
             />
@@ -453,9 +478,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
 
       <div className="sticky bottom-0 z-10 flex flex-col gap-1 bg-bg-primary py-2">
         {changeError || message ? (
-          <p className="text-sm" role="status">
-            {changeError ?? message}
-          </p>
+          <output className="block text-sm">{changeError ?? message}</output>
         ) : null}
         <Button
           className="h-11"

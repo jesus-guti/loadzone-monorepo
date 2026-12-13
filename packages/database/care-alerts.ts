@@ -240,8 +240,10 @@ export type ClassifiedCareAlert = {
 
 type Ymd = { year: number; month: number; day: number };
 
+const YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 function parseYmdParts(value: string): Ymd | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const match = YMD_PATTERN.exec(value);
   if (!match) {
     return null;
   }

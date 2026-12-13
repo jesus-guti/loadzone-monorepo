@@ -61,6 +61,8 @@ function BreadcrumbLink({
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: current page is a disabled link (aria-disabled), intentionally not focusable
+    // biome-ignore lint/a11y/useSemanticElements: WAI-ARIA breadcrumb pattern marks the current page as a disabled link, not an anchor
     <span
       aria-current="page"
       aria-disabled="true"

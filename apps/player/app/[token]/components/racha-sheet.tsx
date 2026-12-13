@@ -56,6 +56,8 @@ function HeaderPhotoDisc({
 
   return (
     <span className="relative block size-7 overflow-hidden rounded-full">
+      {/* biome-ignore lint/performance/noImgElement: player photo is an arbitrary remote URL, not a configured next/image host */}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError only swaps to the fallback icon, it is not a user interaction */}
       <img
         alt=""
         className="size-full object-cover object-[50%_18%]"

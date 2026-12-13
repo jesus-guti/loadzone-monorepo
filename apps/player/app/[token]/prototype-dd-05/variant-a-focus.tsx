@@ -50,7 +50,7 @@ export function VariantAFocus({
             {COPY.completionBody[band]}
           </p>
           <CalmStreakChip days={DEMO_STREAK} simulateMiss={simulateMiss} />
-          {careTriggered && band !== "independent" && COPY.careSilentNote ? (
+          {band !== "independent" && careTriggered ? (
             <p className="rounded-2xl bg-bg-tertiary px-4 py-3 text-sm text-text-secondary">
               {COPY.careSilentNote}
             </p>
@@ -69,7 +69,9 @@ export function VariantAFocus({
     );
   }
 
-  if (!question) { return <div />; }
+  if (!question) {
+    return <div />;
+  }
 
   const options = question.options.map((option) => ({
     value: option.value,

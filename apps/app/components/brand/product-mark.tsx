@@ -20,7 +20,7 @@ export function ProductMark({
       )}
     >
       <svg
-        aria-hidden
+        aria-hidden="true"
         className={cn("shrink-0 text-brand", compact ? "size-4" : "size-6")}
         fill="none"
         viewBox="0 0 24 24"

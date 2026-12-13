@@ -4,12 +4,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/design-system/components/button";
 
 import { cn } from "@repo/design-system/lib/utils";
-import {
-  MessageScroller as MessageScrollerPrimitive,
-  useMessageScroller,
-  useMessageScrollerScrollable,
-  useMessageScrollerVisibility,
-} from "@shadcn/react/message-scroller";
+import { MessageScroller as MessageScrollerPrimitive } from "@shadcn/react/message-scroller";
 import type * as React from "react";
 
 function MessageScrollerProvider(
@@ -124,7 +119,9 @@ export {
   MessageScrollerContent,
   MessageScrollerItem,
   MessageScrollerButton,
+};
+export {
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
-};
+} from "@shadcn/react/message-scroller";

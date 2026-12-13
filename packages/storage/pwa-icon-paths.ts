@@ -32,8 +32,10 @@ const KIND_PATH_SEGMENT: Record<PwaIconKind, "c" | "t"> = {
   team: "t",
 };
 
+const TRAILING_SLASHES_PATTERN = /\/+$/;
+
 function normalizePublicBaseUrl(publicBaseUrl: string): string {
-  return publicBaseUrl.replace(/\/+$/, "");
+  return publicBaseUrl.replace(TRAILING_SLASHES_PATTERN, "");
 }
 
 export function pwaIconOpaqueHash(

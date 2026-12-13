@@ -7,6 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const COPY_LINK_BUTTON_NAME = /Copiar enlace/;
+
 const stubs = vi.hoisted(() => ({
   issueClubStaffInvitation: vi.fn(),
   resendClubStaffInvitation: vi.fn(),
@@ -49,7 +51,9 @@ describe("StaffInvitesSection accept URL", () => {
       "value",
       "https://app.test/invite/secret-token"
     );
-    expect(screen.getByRole("button", { name: /Copiar enlace/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: COPY_LINK_BUTTON_NAME })
+    ).toBeTruthy();
   });
 
   it("replaces the accept URL after resend", async () => {

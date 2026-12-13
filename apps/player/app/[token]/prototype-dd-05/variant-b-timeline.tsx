@@ -55,7 +55,7 @@ export function VariantBTimeline({
             {COPY.completionBody[band]}
           </p>
         </div>
-        {careTriggered && band !== "independent" && COPY.careSilentNote ? (
+        {band !== "independent" && careTriggered ? (
           <p className="border-border-secondary border-t pt-3 text-sm text-text-secondary">
             {COPY.careSilentNote}
           </p>
@@ -72,7 +72,9 @@ export function VariantBTimeline({
     );
   }
 
-  if (!question) { return <div />; }
+  if (!question) {
+    return <div />;
+  }
 
   const options = question.options.map((option) => ({
     value: option.value,
@@ -105,10 +107,12 @@ export function VariantBTimeline({
             return null;
           }
 
-          if (isDone && !isActive) {
+          if (!isActive && isDone) {
             const selected = item.options.find((o) => o.value === answered);
             const showCare =
-              item.careRelevant && careTriggered && band !== "independent";
+              item.careRelevant === true &&
+              careTriggered &&
+              band !== "independent";
             return (
               <li
                 className="border-border-secondary border-t py-3 first:border-t-0"
@@ -130,7 +134,7 @@ export function VariantBTimeline({
                     </p>
                   </div>
                 </div>
-                {showCare && COPY.careSilentNote ? (
+                {showCare ? (
                   <p className="mt-2 pl-8 text-text-secondary text-xs">
                     {COPY.careSilentNote}
                   </p>

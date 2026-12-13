@@ -60,20 +60,23 @@ function InputOTPSlot({
       {...props}
     >
       {char}
-      {hasFakeCaret && (
+      {hasFakeCaret ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
 function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: purely visual divider between OTP groups; an hr would change the flex layout
+    // biome-ignore lint/a11y/useFocusableInteractive: non-focusable static separator, not a splitter widget
     <div
       className="flex items-center [&_svg:not([class*='size-'])]:size-4"
       data-slot="input-otp-separator"
+      // biome-ignore lint/a11y/useAriaPropsForRole: aria-valuenow only applies to focusable (splitter) separators
       role="separator"
       {...props}
     >

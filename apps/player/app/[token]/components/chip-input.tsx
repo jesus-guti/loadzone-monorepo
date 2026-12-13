@@ -35,7 +35,9 @@ export function ChipInput({
 
   function handleSelect(next: number) {
     onChange(next);
-    if (navigator.vibrate) { navigator.vibrate(8); }
+    if (navigator.vibrate) {
+      navigator.vibrate(8);
+    }
   }
 
   return (
@@ -82,14 +84,18 @@ export function ChipInput({
           min={min}
           onChange={(event) => {
             const raw = event.target.value;
-            if (raw === "") { return; }
+            if (raw === "") {
+              return;
+            }
             const parsed = Number(raw);
-            if (!Number.isNaN(parsed)) { onChange(parsed); }
+            if (!Number.isNaN(parsed)) {
+              onChange(parsed);
+            }
           }}
           placeholder="—"
           step={step}
           type="number"
-          value={isCustom && value !== null ? String(value) : ""}
+          value={isCustom ? String(value) : ""}
         />
       </div>
     </div>

@@ -19,8 +19,13 @@ const seed = readFileSync(
   join(root, "packages/database/scripts/seed-age-band-qa.ts"),
   "utf8"
 );
-const constant = (name: string): string =>
-  seed.match(new RegExp(`const ${name} = "([^"]+)"`))![1]!;
+const constant = (name: string): string => {
+  const value = seed.match(new RegExp(`const ${name} = "([^"]+)"`))?.[1];
+  if (value === undefined) {
+    throw new Error(`Seed constant not found: ${name}`);
+  }
+  return value;
+};
 
 const RPE = 7;
 const PLAYER = "QA Guided 12";
@@ -67,7 +72,9 @@ try {
   const slider = phone.getByRole("slider", { name: "Valor de 0 a 10" });
   await slider.focus();
   await slider.press("Home");
-  for (let step = 0; step < RPE; step++) { await slider.press("ArrowRight"); }
+  for (let step = 0; step < RPE; step++) {
+    await slider.press("ArrowRight");
+  }
   await phone.screenshot({ path: join(evidence, "1-player-filled.png") });
   await phone.getByRole("tabpanel").getByRole("button").last().click();
 
@@ -121,7 +128,9 @@ try {
       });
     }
   }
-  if (!signedIn) { throw new Error("FAIL: staff sign-in"); }
+  if (!signedIn) {
+    throw new Error("FAIL: staff sign-in");
+  }
   await staff.goto("http://localhost:3100/carga", {
     waitUntil: "networkidle",
     timeout: 120_000,
@@ -131,7 +140,9 @@ try {
     .catch(() => null);
   await staff.getByRole("button", { name: "Exportar" }).click();
   const file = await download;
-  if (!file) { throw new Error("FAIL: Carga export did not download"); }
+  if (!file) {
+    throw new Error("FAIL: Carga export did not download");
+  }
   await file.saveAs(join(evidence, "4-carga.csv"));
   const rows = readFileSync(join(evidence, "4-carga.csv"), "utf8")
     .split(/\r?\n/)
@@ -163,7 +174,9 @@ try {
   console.log(`PASS: stored RPE ${entry.rpe}; Carga shows ${shown}`);
 } finally {
   // Remove only the row this run created, so the journey can run again today.
-  if (created) { await db.dailyEntry.delete({ where: { id: created } }); }
+  if (created) {
+    await db.dailyEntry.delete({ where: { id: created } });
+  }
   await browser.close();
   await db.$disconnect();
   console.log(`evidence: ${evidence}`);

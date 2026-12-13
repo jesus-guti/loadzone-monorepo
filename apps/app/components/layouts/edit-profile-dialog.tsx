@@ -23,6 +23,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type EditProfileDialogProperties = {
   readonly email: string;
   readonly imageUrl: string | null;
@@ -35,7 +37,7 @@ function getInitials(name: string | null, email: string): string {
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");

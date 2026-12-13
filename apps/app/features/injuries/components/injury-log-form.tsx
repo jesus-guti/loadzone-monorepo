@@ -64,6 +64,7 @@ export function InjuryLogForm({
   const action = mode === "create" ? createInjury : updateInjury;
   const [state, formAction, pending] = useActionState(action, emptyResult);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run once per action result; a changed onSuccess identity must not re-fire toasts
   useEffect(() => {
     if (state.success) {
       toast.success(
@@ -74,8 +75,6 @@ export function InjuryLogForm({
     if (state.error) {
       toast.error(state.error);
     }
-    // Intentionally omit onSuccess — parent setState is stable enough; avoid re-toast loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [state, mode]);
 
   const toggleRegion = (id: BodyRegionCatalogId): void => {

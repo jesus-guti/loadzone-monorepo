@@ -135,10 +135,14 @@ async function getPlayerWithSeason(
     },
   });
 
-  if (!player) { return null; }
+  if (!player) {
+    return null;
+  }
 
   const seasonId = player.team.seasons[0]?.id;
-  if (!seasonId) { return null; }
+  if (!seasonId) {
+    return null;
+  }
 
   const timeZone = player.team.timezone || "Europe/Madrid";
 
