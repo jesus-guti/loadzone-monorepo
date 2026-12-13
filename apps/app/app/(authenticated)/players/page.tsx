@@ -23,6 +23,7 @@ import {
   CopyTokenButton,
   PlayerPhotoCell,
 } from "@/features/players";
+import { loadTotalMatchMinutes } from "@/features/players/load-total-match-minutes";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -71,6 +72,12 @@ const PlayersPage = async () => {
       },
     },
     orderBy: { name: "asc" },
+  });
+  const minutesByPlayer = await loadTotalMatchMinutes({
+    teamId: staffContext.activeTeam.id,
+    playerIds: players.map((player) => player.id),
+    season: staffContext.activeSeason,
+    timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
   });
   const playersWithResolvedImages = players.map((player) => ({
     ...player,
@@ -131,6 +138,9 @@ const PlayersPage = async () => {
                 <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
                   Estado
                 </TableHead>
+                <TableHead className="text-right text-xs font-medium uppercase tracking-wide text-text-secondary">
+                  Minutos
+                </TableHead>
                 <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
                   Racha
                 </TableHead>
@@ -164,6 +174,9 @@ const PlayersPage = async () => {
                     <Badge variant={STATUS_VARIANTS[player.status]}>
                       {STATUS_LABELS[player.status]}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-right text-sm tabular-nums text-text-primary">
+                    {minutesByPlayer[player.id]}
                   </TableCell>
                   <TableCell>
                     {player.currentStreak > 0 && (
