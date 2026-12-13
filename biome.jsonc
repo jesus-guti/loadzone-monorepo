@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": [
-    "ultracite/core",
-    "ultracite/react",
-    "ultracite/next"
-  ],
+  "extends": ["ultracite/core", "ultracite/react", "ultracite/next"],
   "files": {
     "includes": [
       "**/*",
@@ -19,13 +15,26 @@
     ]
   },
   "linter": {
-    "rules": {}
+    "rules": {
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "off",
+        "noVoid": "off"
+      },
+      "nursery": {
+        "noEqualsToNull": "off"
+      },
+      "performance": {
+        "noBarrelFile": "off",
+        "noNamespaceImport": "off"
+      },
+      "suspicious": {
+        "useAwait": "off"
+      }
+    }
   },
   "overrides": [
     {
-      "includes": [
-        "packages/design-system/components/moving-border.tsx"
-      ],
+      "includes": ["packages/design-system/components/moving-border.tsx"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -35,13 +44,24 @@
       }
     },
     {
-      "includes": [
-        "packages/design-system/components/stateful-button.tsx"
-      ],
+      "includes": ["packages/design-system/components/stateful-button.tsx"],
       "linter": {
         "rules": {
           "correctness": {
             "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/database/demo-team-plan.ts",
+        "packages/database/scripts/seed-wellness-demo.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noBitwiseOperators": "off"
           }
         }
       }
