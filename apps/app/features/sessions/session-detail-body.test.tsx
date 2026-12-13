@@ -43,7 +43,7 @@ const lineup: LineupEditorState = {
   sessionId: "session-1",
   isMatch: true,
   sharedMinutes: null,
-  players: [{ id: "p1", name: "Ana García" }],
+  players: [{ id: "p1", name: "Ana García", imageUrl: null }],
   initialFormation: "F_4_3_3",
   initialStarters: ["p1"],
   initialBench: [],
