@@ -1,9 +1,14 @@
 "use client";
 
+import {
+  type DraggableSyntheticListeners,
+  useDraggable,
+  useDroppable,
+} from "@dnd-kit/core";
 import { cn } from "@repo/design-system/lib/utils";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import type { Formation } from "./derive";
-import { formationLines, type Slots } from "./lineup";
+import { formationLines, type Slots, STARTER_COUNT } from "./lineup";
 
 export type PlayerChip = {
   readonly label: string;
@@ -18,7 +23,42 @@ type PitchProps = {
   readonly selectedId: string | null;
   readonly chip: (playerId: string) => PlayerChip;
   readonly onSlot: (index: number) => void;
+  readonly drag?: boolean;
 };
+
+const PLAYER_DRAG_PREFIX = "player:";
+const SLOT_DROP_PREFIX = "slot:";
+
+export function playerDragId(playerId: string): string {
+  return `${PLAYER_DRAG_PREFIX}${playerId}`;
+}
+
+export function slotDropId(index: number): string {
+  return `${SLOT_DROP_PREFIX}${index}`;
+}
+
+export function playerIdFromDragId(id: unknown): string | null {
+  if (typeof id !== "string" || !id.startsWith(PLAYER_DRAG_PREFIX)) {
+    return null;
+  }
+  const playerId = id.slice(PLAYER_DRAG_PREFIX.length);
+  return playerId.length > 0 ? playerId : null;
+}
+
+export function slotIndexFromDropId(id: unknown): number | null {
+  if (typeof id !== "string" || !id.startsWith(SLOT_DROP_PREFIX)) {
+    return null;
+  }
+  const raw = id.slice(SLOT_DROP_PREFIX.length);
+  if (!/^\d+$/.test(raw)) {
+    return null;
+  }
+  const index = Number(raw);
+  if (!Number.isInteger(index) || index < 0 || index >= STARTER_COUNT) {
+    return null;
+  }
+  return index;
+}
 
 const slotButtonClass =
   "flex min-h-11 min-w-0 flex-1 flex-col items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -136,8 +176,98 @@ function PitchMarkings(): ReactElement {
   );
 }
 
+function slotClass(dragging: boolean, dropActive: boolean): string {
+  return cn(
+    slotButtonClass,
+    dragging && "opacity-40",
+    dropActive && "outline-2 outline-offset-2 outline-brand"
+  );
+}
+
+function PitchSlotButton(props: {
+  readonly label: string;
+  readonly pressed: boolean;
+  readonly dragging: boolean;
+  readonly dropActive: boolean;
+  readonly draggable: boolean;
+  readonly onPress: () => void;
+  readonly nodeRef?: (node: HTMLElement | null) => void;
+  readonly listeners?: DraggableSyntheticListeners;
+  readonly children: ReactNode;
+}): ReactElement {
+  return (
+    <button
+      ref={props.nodeRef}
+      type="button"
+      {...props.listeners}
+      aria-label={props.label}
+      aria-pressed={props.pressed}
+      className={slotClass(props.dragging, props.dropActive)}
+      data-drag-source={props.dragging ? "true" : undefined}
+      data-drop-active={props.dropActive ? "true" : undefined}
+      data-lineup-draggable={props.draggable ? "true" : undefined}
+      onClick={props.onPress}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+function DropPitchSlot(props: {
+  readonly index: number;
+  readonly label: string;
+  readonly pressed: boolean;
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+}): ReactElement {
+  const drop = useDroppable({ id: slotDropId(props.index) });
+  return (
+    <PitchSlotButton
+      draggable={false}
+      dragging={false}
+      dropActive={drop.isOver}
+      label={props.label}
+      nodeRef={drop.setNodeRef}
+      onPress={props.onPress}
+      pressed={props.pressed}
+    >
+      {props.children}
+    </PitchSlotButton>
+  );
+}
+
+function DragPitchSlot(props: {
+  readonly index: number;
+  readonly playerId: string;
+  readonly label: string;
+  readonly pressed: boolean;
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+}): ReactElement {
+  const drag = useDraggable({ id: playerDragId(props.playerId) });
+  const drop = useDroppable({ id: slotDropId(props.index) });
+  return (
+    <PitchSlotButton
+      draggable
+      dragging={drag.isDragging}
+      dropActive={drop.isOver}
+      label={props.label}
+      listeners={drag.listeners}
+      nodeRef={(node) => {
+        drag.setNodeRef(node);
+        drop.setNodeRef(node);
+      }}
+      onPress={props.onPress}
+      pressed={props.pressed}
+    >
+      {props.children}
+    </PitchSlotButton>
+  );
+}
+
 /** The eleven drawn on the pitch, attack on top. */
 export function Pitch(props: PitchProps): ReactElement {
+  const drag = props.drag === true;
   return (
     <section
       aria-label="Campo"
@@ -152,17 +282,50 @@ export function Pitch(props: PitchProps): ReactElement {
               const chip = playerId ? props.chip(playerId) : null;
               const selected =
                 playerId !== null && playerId === props.selectedId;
+              const label = slotName(index, chip);
+              const bubble = <PlayerBubble chip={chip} selected={selected} />;
+              const onPress = (): void => {
+                props.onSlot(index);
+              };
+              if (drag && playerId) {
+                return (
+                  <DragPitchSlot
+                    index={index}
+                    key={index}
+                    label={label}
+                    onPress={onPress}
+                    playerId={playerId}
+                    pressed={selected}
+                  >
+                    {bubble}
+                  </DragPitchSlot>
+                );
+              }
+              if (drag) {
+                return (
+                  <DropPitchSlot
+                    index={index}
+                    key={index}
+                    label={label}
+                    onPress={onPress}
+                    pressed={selected}
+                  >
+                    {bubble}
+                  </DropPitchSlot>
+                );
+              }
               return (
-                <button
-                  aria-label={slotName(index, chip)}
-                  aria-pressed={selected}
-                  className={slotButtonClass}
+                <PitchSlotButton
+                  draggable={false}
+                  dragging={false}
+                  dropActive={false}
                   key={index}
-                  onClick={() => props.onSlot(index)}
-                  type="button"
+                  label={label}
+                  onPress={onPress}
+                  pressed={selected}
                 >
-                  <PlayerBubble chip={chip} selected={selected} />
-                </button>
+                  {bubble}
+                </PitchSlotButton>
               );
             })}
           </div>
