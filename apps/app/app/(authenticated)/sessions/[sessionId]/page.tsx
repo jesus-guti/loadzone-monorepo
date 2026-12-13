@@ -175,6 +175,11 @@ const SessionDetailPage = async ({
               <CardTitle className="text-xl font-semibold tracking-tight text-text-primary">
                 {session.title}
               </CardTitle>
+              {session.description ? (
+                <p className="text-sm text-text-secondary">
+                  {session.description}
+                </p>
+              ) : null}
             </CardHeader>
             <CardContent className="space-y-3 px-0 pb-0">
               <p className="mt-2 text-sm text-text-secondary">

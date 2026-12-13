@@ -20,6 +20,7 @@ import { FieldLabel, FormSection } from "./form-section";
 export type EditableSession = {
   id: string;
   title: string;
+  description: string;
   type: "TRAINING" | "MATCH" | "RECOVERY" | "OTHER";
   visibility: "TEAM_PRIVATE" | "CLUB_SHARED";
   location: string;
@@ -92,8 +93,19 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
             defaultValue={session.title}
             id="title"
             name="title"
-            placeholder="Entrenamiento MD-1"
+            placeholder="MD-1"
             required
+          />
+        </div>
+
+        <div className="space-y-2">
+          <FieldLabel htmlFor="description">Descripción</FieldLabel>
+          <Textarea
+            defaultValue={session.description}
+            id="description"
+            name="description"
+            placeholder="Fuerza (tensión)"
+            rows={2}
           />
         </div>
 
