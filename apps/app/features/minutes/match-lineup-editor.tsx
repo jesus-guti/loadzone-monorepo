@@ -7,7 +7,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@repo/design-system/components/sheet";
-import { cn } from "@repo/design-system/lib/utils";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { saveMatchLineup } from "./actions";
 import {
@@ -20,15 +19,20 @@ import {
 } from "./derive";
 import {
   assignSlot,
+  initials,
   pitchState,
   STARTER_COUNT,
   shortName,
   substitutionError,
   toSlots,
 } from "./lineup";
-import { Pitch, type PlayerChip } from "./pitch";
+import { Pitch, PlayerBubble, type PlayerChip } from "./pitch";
 
-export type PlayerOption = { readonly id: string; readonly name: string };
+export type PlayerOption = {
+  readonly id: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+};
 
 export type MatchLineupEditorProps = {
   readonly sessionId: string;
@@ -125,12 +129,14 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
   const outReady = outId !== null && now.onPitch.has(outId);
   const inReady = inId !== null && now.available.has(inId);
 
+  const playerOf = (id: string): PlayerOption | undefined =>
+    props.players.find((player) => player.id === id);
+
   const nameOf = (id: string): string =>
-    shortName(
-      props.players.find((player) => player.id === id)?.name ?? "Jugador"
-    );
+    shortName(playerOf(id)?.name ?? "Jugador");
 
   function chip(id: string): PlayerChip {
+    const name = playerOf(id)?.name ?? "Jugador";
     const left = subs.find((change) => change.playerOutId === id);
     const came = subs.find((change) => change.playerInId === id);
     const marks = [
@@ -138,8 +144,10 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       left ? `↓${left.minute}'` : null,
     ].filter(Boolean);
     return {
-      label: nameOf(id),
+      label: shortName(name),
       detail: marks.length > 0 ? marks.join(" ") : `${played[id] ?? 0}'`,
+      imageUrl: playerOf(id)?.imageUrl ?? null,
+      initials: initials(name),
     };
   }
 
@@ -253,21 +261,19 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             banquillo.
           </p>
         ) : null}
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-2">
           {(editing ? outsideEleven.map((player) => player.id) : bench).map(
             (id) => {
               const onBench = bench.includes(id);
               const selected = editing ? onBench : inReady && inId === id;
               // A substitute on the pitch is picked here to leave again.
               const onPitch = !editing && now.onPitch.has(id);
+              const pressed = selected || (onPitch && outId === id);
+              const face = chip(id);
               return (
                 <button
-                  aria-pressed={selected || (onPitch && outId === id)}
-                  className={cn(
-                    "flex min-h-13 min-w-0 flex-col items-center justify-center rounded-sm border border-border-secondary px-1 text-sm",
-                    selected && "border-brand bg-brand text-brand-foreground",
-                    onPitch && outId === id && "bg-text-primary text-bg-primary"
-                  )}
+                  aria-pressed={pressed}
+                  className="flex min-h-11 min-w-0 flex-col items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   key={id}
                   onClick={() => {
                     if (editing) {
@@ -284,16 +290,17 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
                   }}
                   type="button"
                 >
-                  <span className="w-full truncate font-medium">
-                    {nameOf(id)}
-                  </span>
-                  <span className="text-[11px] opacity-75">
-                    {editing
-                      ? onBench
-                        ? "Banquillo"
-                        : "Fuera"
-                      : chip(id).detail}
-                  </span>
+                  <PlayerBubble
+                    chip={{
+                      ...face,
+                      detail: editing
+                        ? onBench
+                          ? "Banquillo"
+                          : "Fuera"
+                        : face.detail,
+                    }}
+                    selected={pressed}
+                  />
                 </button>
               );
             }

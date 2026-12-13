@@ -1,4 +1,5 @@
 import { database } from "@repo/database";
+import { resolveStorageUrl } from "@repo/storage/shared";
 import {
   type Formation,
   matchLineupStart,
@@ -33,7 +34,11 @@ export type LineupEditorState = {
   readonly sessionId: string;
   readonly isMatch: boolean;
   readonly sharedMinutes: number | null;
-  readonly players: readonly { readonly id: string; readonly name: string }[];
+  readonly players: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly imageUrl: string | null;
+  }[];
   readonly initialFormation: Formation;
   readonly initialStarters: readonly string[];
   readonly initialBench: readonly string[];
@@ -54,7 +59,7 @@ export async function loadLineupEditorState(
       OR: [{ isArchived: false }, { id: { in: savedIds } }],
     },
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, imageUrl: true },
   });
   const previous =
     session.type === "MATCH" && !session.lineup
@@ -70,7 +75,11 @@ export async function loadLineupEditorState(
     sessionId: session.id,
     isMatch: session.type === "MATCH",
     sharedMinutes: session.sharedMinutes,
-    players,
+    players: players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      imageUrl: resolveStorageUrl(player.imageUrl),
+    })),
     initialFormation: start.formation,
     initialStarters: start.starterIds,
     initialBench: start.benchIds,

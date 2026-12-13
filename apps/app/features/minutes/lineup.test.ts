@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assignSlot,
   formationLines,
+  initials,
   shortName,
   substitutionError,
   toSlots,
@@ -74,5 +75,14 @@ describe("shortName", () => {
   it("keeps the first name and the initial of the next word", () => {
     expect(shortName("Marcos Gil Pérez")).toBe("Marcos G.");
     expect(shortName("Iván")).toBe("Iván");
+  });
+});
+
+describe("initials", () => {
+  it("uses the first letter of the first two words", () => {
+    expect(initials("Marcos Gil Pérez")).toBe("MG");
+    expect(initials("Ana García")).toBe("AG");
+    expect(initials("Iván")).toBe("I");
+    expect(initials("   ")).toBe("?");
   });
 });

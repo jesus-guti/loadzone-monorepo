@@ -12,8 +12,8 @@ afterEach(() => {
 });
 
 const players = [
-  { id: "p1", name: "Ana García" },
-  { id: "p2", name: "Luis Pérez" },
+  { id: "p1", name: "Ana García", imageUrl: null },
+  { id: "p2", name: "Luis Pérez", imageUrl: null },
 ];
 
 describe("MinutesEditor", () => {
@@ -38,6 +38,36 @@ describe("MinutesEditor", () => {
     expect(screen.queryByText("Prórroga")).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar hora" })).toBeNull();
     expect(screen.queryByText(/Avisar a partir de las/)).toBeNull();
+  });
+
+  it("shows the photo on a starter who has one and initials on one who does not", () => {
+    render(
+      <MinutesEditor
+        initialBench={[]}
+        initialFormation="F_4_3_3"
+        initialStarters={["p1", "p2"]}
+        initialSubs={[]}
+        isMatch
+        players={[
+          {
+            id: "p1",
+            name: "Ana García",
+            imageUrl: "https://example.test/ana.jpg",
+          },
+          { id: "p2", name: "Luis Pérez", imageUrl: null },
+        ]}
+        sessionId="session-3"
+        sharedMinutes={null}
+      />
+    );
+
+    const ana = screen.getByRole("button", { name: /Ana G\./ });
+    expect(ana.querySelector("img")?.getAttribute("src")).toBe(
+      "https://example.test/ana.jpg"
+    );
+    const luis = screen.getByRole("button", { name: /Luis P\./ });
+    expect(luis.querySelector("img")).toBeNull();
+    expect(luis.textContent).toContain("LP");
   });
 
   it("does not offer a prompt hour on a training", () => {

@@ -98,3 +98,13 @@ export function shortName(name: string): string {
   const [first = "", second] = name.trim().split(WHITESPACE);
   return second ? `${first} ${second.charAt(0)}.` : first;
 }
+
+export function initials(name: string): string {
+  const letters = name
+    .trim()
+    .split(WHITESPACE)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+  return letters.length > 0 ? letters : "?";
+}
