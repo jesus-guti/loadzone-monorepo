@@ -71,9 +71,9 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
   }, [state]);
 
   useEffect(() => {
-    if (state.success && state.sessionId) {
+    if (state.success && state.href) {
       toast.success("Sesión actualizada correctamente");
-      router.push(`/sessions/${state.sessionId}`);
+      router.push(state.href);
     }
   }, [state, router]);
 

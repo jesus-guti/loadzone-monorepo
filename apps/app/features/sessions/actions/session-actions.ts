@@ -6,11 +6,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
+import { createdSessionHref, sessionOpenHref } from "../session-open";
 
 type ActionResult = {
   success: boolean;
   error?: string;
   sessionId?: string;
+  href?: string;
 };
 
 const createSessionSchema = z.object({
@@ -67,7 +69,11 @@ export async function createSession(
     });
 
     revalidatePath("/sessions");
-    return { success: true, sessionId: created.id };
+    return {
+      success: true,
+      sessionId: created.id,
+      href: createdSessionHref(parsed.data.type, created.id),
+    };
   } catch {
     return { success: false, error: "Error al crear la sesión." };
   }
@@ -240,7 +246,11 @@ export async function updateSession(
 
     revalidatePath("/sessions");
     revalidatePath(`/sessions/${session.id}`);
-    return { success: true, sessionId: session.id };
+    return {
+      success: true,
+      sessionId: session.id,
+      href: sessionOpenHref(session.id),
+    };
   } catch {
     return { success: false, error: "Error al actualizar la sesión." };
   }
