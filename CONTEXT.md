@@ -137,20 +137,20 @@ The starters and the bench for one match **Session**, laid out on one of seven f
 _Avoid_: A free list of minutes per player; rebuilding the XI from scratch every match when the previous one still applies; treating the bench as full-match minutes; a custom-drawn formation.
 
 **Substitution**:
-One change in a match: a player leaves and, unless it is a sending-off, another enters at a given minute. A sending-off is an exit with no entry; that player’s **Minutes played** stop at that minute and nobody receives the rest. Only a **Player** on the pitch can leave, and only a bench **Player** who has not yet come on can enter. **Minutes played** are derived from these events.
-_Avoid_: Typing the resulting minutes instead of the minute of the change; forcing a replacement on a sending-off.
+One change in a match: a player leaves and, unless it is a sending-off, another enters at a minute from 1 to 90. A sending-off is an exit with no entry; that player’s **Minutes played** stop at that minute and nobody receives the rest. Only a **Player** on the pitch can leave, and only a bench **Player** who has not yet come on can enter. **Minutes played** are derived from these events.
+_Avoid_: Typing the resulting minutes instead of the minute of the change; forcing a replacement on a sending-off; a change after minute 90.
 
 **Minutes played**:
-A **Player**’s time on the pitch in one match **Session**, derived from the **Match lineup**, each **Substitution**, and stoppage. Distinct from **Shared session minutes** and from check-in duration.
-_Avoid_: Typing each player’s match minutes by hand; using the player’s check-in duration as match minutes.
+A **Player**’s time on the pitch in one match **Session**, derived from the **Match lineup** and each **Substitution**. Open play runs to minute 90. A player still on the pitch at minute 90 is credited five more minutes, so a full appearance is 95. A player who leaves at minute 90 is credited 90. Distinct from **Shared session minutes** and from check-in duration.
+_Avoid_: Typing each player’s match minutes by hand; using the player’s check-in duration as match minutes; per-half stoppage; extra time.
 
 **Full match length**:
-Regulation time plus the stoppage staff mark for each half, and the same again for each half of extra time when the match has it. A player on the pitch for the whole match is credited every half they finish and that half’s stoppage. Stoppage for a half is credited only to players still on at that half’s whistle. A **Substitution** minute at 46–90 falls in the second half. When no stoppage is marked in either regulation half, the second half counts 5, so a match without extra time lasts 95.
-_Avoid_: A flat 90 that ignores stoppage; one stoppage figure for the whole match; giving stoppage to a player already substituted off.
+95 minutes for every match (`FULL_MATCH_LENGTH_DEFAULT` in `packages/database/session-minutes.ts`). Staff do not mark stoppage or extra time. Unused `extraTime` and `stoppage*` columns may remain on **Match lineup**; they do not change this length.
+_Avoid_: A length taken from marked stoppage; extra time; a flat 90.
 
 **Team day minutes**:
-The single duration for a civil day used when computing that day’s **Team daily load**. On a training-only day it is that Session’s **Shared session minutes**. On a day with a match it is the **Full match length**, even if that day also has a training Session. It is not a third number staff type in, and it is not the mean of **Minutes played**.
-_Avoid_: Minutes played; per-player duration; a separate staff field beside the training duration or the match stoppage; summing training and match on the same civil day.
+The single duration for a civil day used when computing that day’s **Team daily load**. On a training-only day it is that Session’s **Shared session minutes**. On a day with one or more matches it is 95 per match, even if that day also has a training Session. It is not a third number staff type in, and it is not the mean of **Minutes played**.
+_Avoid_: Minutes played; per-player duration; a separate staff field beside the training duration; summing training and match on the same civil day.
 
 **Team daily load**:
 That civil day’s team load: the mean RPE of players who reported an RPE above 0, multiplied by the **Team day minutes**. A reported 0 means the player did not train and stays out of the mean. A civil day with no RPE above 0 is 0.
@@ -289,7 +289,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 
 ## Flagged ambiguities
 
-- **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has one shared duration (default 80), edited on that Session with steppers and a typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter), each **Substitution** (a sending-off is an exit with no entry), per-half stoppage only for players still on at the whistle, and two extra-time halves when needed. **Team day minutes** is the shared duration on a training-only day and the **Full match length** on any day that has a match. Rulings recorded 2026-10-15: hand-typed match minutes stay until a lineup is saved; a penalty shoot-out adds no minutes; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum both Full match lengths.
+- **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has one shared duration (default 80), edited on that Session with steppers and a typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter) and each **Substitution** (a sending-off is an exit with no entry; changes are minutes 1–90). Anyone still on at minute 90 receives the five minutes that take a full appearance to 95. **Team day minutes** is the shared duration on a training-only day and 95 per match on any day that has a match. Rulings recorded 2026-10-15 and revised 2026-12-13: hand-typed match minutes stay until a lineup is saved; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum to 190. Stoppage, extra time, and the minutes-prompt hour are not edited on the minutes screen. The prompt stays at the team default (20:00) until a later issue.
 - **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. Player/Guardian Users remain deferred.
 - Public staff signup (first Coordinator creates a Club) is deferred. A person who is not yet a **User** joins only via **Staff Invitation**. A **Super Admin** may attach an existing User immediately (**Operator Membership**), including as the first Coordinator of a new Club. Operator bootstrap of Super Admin remains.
 - **Guardian** auth/linkage and **Excused Absence** request workflow remain deferred product decisions — do not invent them here. Care-slice field allow-list: graduated in JES-49 (`GuardianCareSlice` in `@repo/database/care-alerts`; resolution under `.scratch/jes-49-care-allow-list/`).

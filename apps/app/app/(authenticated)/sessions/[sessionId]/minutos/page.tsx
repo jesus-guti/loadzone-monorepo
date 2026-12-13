@@ -33,11 +33,6 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
       lineup: {
         select: {
           formation: true,
-          extraTime: true,
-          stoppageFirst: true,
-          stoppageSecond: true,
-          stoppageExtraFirst: true,
-          stoppageExtraSecond: true,
           players: { select: { playerId: true, role: true, sortOrder: true } },
           substitutions: {
             select: { minute: true, playerOutId: true, playerInId: true },
@@ -76,15 +71,8 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
       <div className="px-4 py-6">
         <MinutesEditor
           initialBench={start.benchIds}
-          initialExtraTime={session.lineup?.extraTime ?? false}
           initialFormation={start.formation}
           initialStarters={start.starterIds}
-          initialStoppage={[
-            session.lineup?.stoppageFirst ?? 0,
-            session.lineup?.stoppageSecond ?? 0,
-            session.lineup?.stoppageExtraFirst ?? 0,
-            session.lineup?.stoppageExtraSecond ?? 0,
-          ]}
           initialSubs={(session.lineup?.substitutions ?? []).map((change) => ({
             minute: change.minute,
             playerOutId: change.playerOutId,
@@ -92,7 +80,6 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
           }))}
           isMatch={session.type === "MATCH"}
           players={players}
-          promptHour={staff.activeTeam.minutesPromptHour ?? 20}
           sessionId={session.id}
           sharedMinutes={session.sharedMinutes}
         />

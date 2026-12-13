@@ -7,6 +7,7 @@ import {
   FORMATIONS,
   type Formation,
   minutesPlayedByPlayer,
+  REGULATION_END_MINUTE,
 } from "@/features/minutes/derive";
 import { substitutionError } from "@/features/minutes/lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -18,24 +19,15 @@ const sharedSchema = z.object({
   sharedMinutes: z.number().int().min(1).max(300),
 });
 
-const promptSchema = z.object({
-  promptHour: z.number().int().min(0).max(23),
-});
-
 const lineupSchema = z.object({
   sessionId: z.string().min(1),
   formation: z.enum(FORMATIONS),
   starterIds: z.array(z.string().min(1)).length(11),
   benchIds: z.array(z.string().min(1)),
-  extraTime: z.boolean(),
-  stoppageFirst: z.number().int().min(0).max(20),
-  stoppageSecond: z.number().int().min(0).max(20),
-  stoppageExtraFirst: z.number().int().min(0).max(20),
-  stoppageExtraSecond: z.number().int().min(0).max(20),
   substitutions: z
     .array(
       z.object({
-        minute: z.number().int().min(1).max(120),
+        minute: z.number().int().min(1).max(REGULATION_END_MINUTE),
         playerOutId: z.string().min(1),
         playerInId: z.string().min(1).nullable(),
       })
@@ -96,31 +88,6 @@ export async function saveSharedMinutes(input: {
   }
 }
 
-export async function saveMinutesPromptHour(input: {
-  promptHour: number;
-}): Promise<ActionResult> {
-  try {
-    const parsed = promptSchema.safeParse(input);
-    if (!parsed.success) {
-      return { success: false, error: "Hora no válida" };
-    }
-    const staff = await getCurrentStaffContext();
-    const teamId = staff?.activeTeam?.id;
-    if (!teamId) {
-      return { success: false, error: "No autorizado" };
-    }
-    await database.team.update({
-      where: { id: teamId },
-      data: { minutesPromptHour: parsed.data.promptHour },
-    });
-    revalidatePath("/");
-    return { success: true };
-  } catch (cause) {
-    console.error("saveMinutesPromptHour", cause);
-    return { success: false, error: "No se pudo guardar la hora" };
-  }
-}
-
 export async function saveMatchLineup(
   input: z.infer<typeof lineupSchema>
 ): Promise<ActionResult> {
@@ -160,11 +127,6 @@ export async function saveMatchLineup(
       starterIds: data.starterIds,
       benchIds: data.benchIds,
       substitutions: data.substitutions,
-      stoppageFirst: data.stoppageFirst,
-      stoppageSecond: data.stoppageSecond,
-      extraTime: data.extraTime,
-      stoppageExtraFirst: data.stoppageExtraFirst,
-      stoppageExtraSecond: data.stoppageExtraSecond,
     });
     const formation: Formation = data.formation;
     await database.$transaction(async (tx) => {
@@ -173,19 +135,9 @@ export async function saveMatchLineup(
         create: {
           teamSessionId: session.id,
           formation,
-          extraTime: data.extraTime,
-          stoppageFirst: data.stoppageFirst,
-          stoppageSecond: data.stoppageSecond,
-          stoppageExtraFirst: data.stoppageExtraFirst,
-          stoppageExtraSecond: data.stoppageExtraSecond,
         },
         update: {
           formation,
-          extraTime: data.extraTime,
-          stoppageFirst: data.stoppageFirst,
-          stoppageSecond: data.stoppageSecond,
-          stoppageExtraFirst: data.stoppageExtraFirst,
-          stoppageExtraSecond: data.stoppageExtraSecond,
         },
       });
       await tx.matchLineupPlayer.deleteMany({ where: { lineupId: lineup.id } });

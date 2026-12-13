@@ -80,46 +80,18 @@ export type SubstitutionInput = {
   readonly playerInId: string | null;
 };
 
+/** Last minute a change can be marked. Open play ends here. */
+export const REGULATION_END_MINUTE = 90;
+
+const MATCH_TAIL_MINUTES = FULL_MATCH_LENGTH_DEFAULT - REGULATION_END_MINUTE;
+
 export type LineupMinutesInput = {
   readonly starterIds: readonly string[];
   readonly benchIds: readonly string[];
   readonly substitutions: readonly SubstitutionInput[];
-  readonly stoppageFirst: number;
-  readonly stoppageSecond: number;
-  readonly extraTime: boolean;
-  readonly stoppageExtraFirst: number;
-  readonly stoppageExtraSecond: number;
 };
 
-const HALF_ENDS = [45, 90, 105, 120] as const;
-
-function regulationEnd(extraTime: boolean): number {
-  return extraTime ? 120 : 90;
-}
-
-function stoppageCredit(
-  entered: number,
-  exited: number | null,
-  extraTime: boolean,
-  stops: readonly number[]
-): number {
-  let extra = 0;
-  for (const [index, halfEnd] of HALF_ENDS.entries()) {
-    if (!extraTime && halfEnd > 90) {
-      continue;
-    }
-    if (entered < halfEnd && (exited === null || exited > halfEnd)) {
-      extra += stops[index] ?? 0;
-    }
-  }
-  return extra;
-}
-
-function onePlayerMinutes(
-  playerId: string,
-  input: LineupMinutesInput,
-  end: number
-): number {
+function onePlayerMinutes(playerId: string, input: LineupMinutesInput): number {
   const starter = input.starterIds.includes(playerId);
   let entered: number | null = starter ? 0 : null;
   let exited: number | null = null;
@@ -138,59 +110,40 @@ function onePlayerMinutes(
   if (entered === null) {
     return 0;
   }
-  const leave = exited ?? end;
-  const open = Math.max(0, Math.min(leave, end) - Math.min(entered, end));
-  return (
-    open +
-    stoppageCredit(entered, exited, input.extraTime, creditedStoppage(input))
+  const start = Math.min(entered, REGULATION_END_MINUTE);
+  const leave = Math.min(
+    exited ?? REGULATION_END_MINUTE,
+    REGULATION_END_MINUTE
   );
+  const open = Math.max(0, leave - start);
+  const onAtWhistle = exited === null || exited > REGULATION_END_MINUTE;
+  return open + (onAtWhistle ? MATCH_TAIL_MINUTES : 0);
 }
 
-function creditedStoppage(input: LineupMinutesInput): readonly number[] {
-  const unmarked = input.stoppageFirst === 0 && input.stoppageSecond === 0;
-  return [
-    input.stoppageFirst,
-    unmarked
-      ? FULL_MATCH_LENGTH_DEFAULT - regulationEnd(false)
-      : input.stoppageSecond,
-    input.extraTime ? input.stoppageExtraFirst : 0,
-    input.extraTime ? input.stoppageExtraSecond : 0,
-  ];
-}
-
-/** Open-play minutes plus stoppage for players still on at each whistle. */
+/** Open play to minute 90, plus the fixed tail for anyone still on at that minute. */
 export function minutesPlayedByPlayer(
   input: LineupMinutesInput
 ): Readonly<Record<string, number>> {
-  const end = regulationEnd(input.extraTime);
   const result: Record<string, number> = {};
   for (const playerId of [...input.starterIds, ...input.benchIds]) {
-    result[playerId] = onePlayerMinutes(playerId, input, end);
+    result[playerId] = onePlayerMinutes(playerId, input);
   }
   return result;
 }
 
-export function fullMatchLength(input: LineupMinutesInput): number {
-  return creditedStoppage(input).reduce(
-    (total, minutes) => total + minutes,
-    regulationEnd(input.extraTime)
-  );
+export function fullMatchLength(): number {
+  return FULL_MATCH_LENGTH_DEFAULT;
 }
 
 export type DaySessionMinutes = {
   readonly type: "MATCH" | "TRAINING" | "RECOVERY" | "OTHER";
   readonly sharedMinutes: number | null;
-  readonly fullMatchLength: number | null;
 };
 
 export function teamDayMinutes(sessions: readonly DaySessionMinutes[]): number {
   const matches = sessions.filter((session) => session.type === "MATCH");
   if (matches.length > 0) {
-    return matches.reduce(
-      (sum, session) =>
-        sum + (session.fullMatchLength ?? FULL_MATCH_LENGTH_DEFAULT),
-      0
-    );
+    return matches.length * fullMatchLength();
   }
   return sessions.reduce(
     (sum, session) =>
