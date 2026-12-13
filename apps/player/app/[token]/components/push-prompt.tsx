@@ -51,8 +51,8 @@ function CalmNote({
           />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">{title}</p>
-          <p className="mt-1 text-xs text-text-secondary">{body}</p>
+          <p className="font-medium text-sm text-text-primary">{title}</p>
+          <p className="mt-1 text-text-secondary text-xs">{body}</p>
         </div>
       </div>
     </div>
@@ -243,14 +243,14 @@ export function PushPrompt({
           <BellIcon className="h-5 w-5 text-text-brand" weight="regular" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">
+          <p className="font-medium text-sm text-text-primary">
             {showOptOut
               ? "Recordatorios activos"
               : isAssisted
                 ? "Activar recordatorios (adulto)"
                 : "Activar notificaciones"}
           </p>
-          <p className="mt-1 text-xs text-text-secondary">
+          <p className="mt-1 text-text-secondary text-xs">
             {showOptOut
               ? "Puedes desactivar los recordatorios push cuando quieras."
               : isAssisted

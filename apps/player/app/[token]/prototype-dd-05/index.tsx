@@ -56,8 +56,9 @@ export function PrototypeCheckinLab({
   const careTriggered = useMemo(
     () =>
       STUB_QUESTIONS.some((question) => {
-        if (!question.careRelevant || question.careThreshold == null)
+        if (!question.careRelevant || question.careThreshold == null) {
           return false;
+        }
         const value = answers[question.id];
         return value !== undefined && value >= question.careThreshold;
       }),

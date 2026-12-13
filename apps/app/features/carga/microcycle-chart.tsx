@@ -50,9 +50,9 @@ export function MicrocycleChart({
   return (
     <section
       aria-label="Carga por microciclo"
-      className="shrink-0 border-t border-border-primary px-3 py-2"
+      className="shrink-0 border-border-primary border-t px-3 py-2"
     >
-      <div className="flex flex-wrap justify-between gap-x-3 text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+      <div className="flex flex-wrap justify-between gap-x-3 text-[11px] text-text-secondary uppercase tracking-[0.14em]">
         <h2 className="font-semibold">Carga por microciclo</h2>
         <p aria-live="polite" className="tabular-nums">
           Microciclo {selected.index} · {selected.loadSum}

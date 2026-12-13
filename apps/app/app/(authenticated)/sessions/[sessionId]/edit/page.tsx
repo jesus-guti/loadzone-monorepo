@@ -88,7 +88,7 @@ const EditSessionPage = async ({
         page="Editar sesión"
         pages={["LoadZone", "Sesiones", session.title]}
       />
-      <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 max-w-3xl mx-auto w-full">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
         <EditSessionForm locations={locations} session={editableSession} />
       </div>
     </>

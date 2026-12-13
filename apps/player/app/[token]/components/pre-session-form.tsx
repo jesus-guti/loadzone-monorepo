@@ -103,33 +103,33 @@ const SLEEP_QUALITY_LABELS: Record<number, string> = {
 };
 
 function recoveryCaption(value: number): string {
-  if (value <= 3) return "Muy fundido";
-  if (value <= 6) return "A medio gas";
-  if (value <= 8) return "Fresco";
+  if (value <= 3) { return "Muy fundido"; }
+  if (value <= 6) { return "A medio gas"; }
+  if (value <= 8) { return "Fresco"; }
   return "Al 100%";
 }
 
 function recoveryNumberColor(value: number): string {
-  if (value <= 3) return "text-danger";
-  if (value <= 6) return "text-premium";
+  if (value <= 3) { return "text-danger"; }
+  if (value <= 6) { return "text-premium"; }
   return "text-brand";
 }
 
 function energyColor(value: number): string {
-  if (value <= 2) return "bg-danger text-danger-foreground";
-  if (value === 3) return "bg-premium text-premium-foreground";
+  if (value <= 2) { return "bg-danger text-danger-foreground"; }
+  if (value === 3) { return "bg-premium text-premium-foreground"; }
   return "bg-brand text-brand-foreground";
 }
 
 function sorenessColor(value: number): string {
-  if (value <= 2) return "bg-brand text-brand-foreground";
-  if (value === 3) return "bg-premium text-premium-foreground";
+  if (value <= 2) { return "bg-brand text-brand-foreground"; }
+  if (value === 3) { return "bg-premium text-premium-foreground"; }
   return "bg-danger text-danger-foreground";
 }
 
 function sleepQualityColor(value: number): string {
-  if (value <= 2) return "bg-danger text-danger-foreground";
-  if (value === 3) return "bg-premium text-premium-foreground";
+  if (value <= 2) { return "bg-danger text-danger-foreground"; }
+  if (value === 3) { return "bg-premium text-premium-foreground"; }
   return "bg-brand text-brand-foreground";
 }
 
@@ -188,13 +188,16 @@ export function PreSessionForm({
 
   const steps = useMemo(() => {
     const list: Array<{ key: StepKey; hasValue: boolean }> = [];
-    if (recoveryQuestion)
+    if (recoveryQuestion) {
       list.push({ key: "recovery", hasValue: recovery !== null });
-    if (energyQuestion) list.push({ key: "energy", hasValue: energy !== null });
-    if (sorenessQuestion)
+    }
+    if (energyQuestion) { list.push({ key: "energy", hasValue: energy !== null }); }
+    if (sorenessQuestion) {
       list.push({ key: "soreness", hasValue: soreness !== null });
-    if (sleepHoursQuestion)
+    }
+    if (sleepHoursQuestion) {
       list.push({ key: "sleepHours", hasValue: sleepHours !== null });
+    }
     if (sleepQualityQuestion) {
       list.push({ key: "sleepQuality", hasValue: sleepQuality !== null });
     }
@@ -238,8 +241,8 @@ export function PreSessionForm({
   }, [state, onComplete, soreness]);
 
   function stateFor(index: number): QuestionState {
-    if (index === currentStep) return "active";
-    if (steps[index]?.hasValue) return "completed";
+    if (index === currentStep) { return "active"; }
+    if (steps[index]?.hasValue) { return "completed"; }
     return "upcoming";
   }
 
@@ -300,7 +303,7 @@ export function PreSessionForm({
   if (!template) {
     return (
       <div className="rounded-3xl bg-bg-secondary p-6 text-center">
-        <p className="text-sm text-danger">
+        <p className="text-danger text-sm">
           No hay formulario pre-sesión configurado para este equipo.
         </p>
       </div>
@@ -472,7 +475,7 @@ export function PreSessionForm({
                           <span className="flex flex-col items-center gap-1">
                             <span className="text-lg">{n}</span>
                             {n === 5 ? (
-                              <span className="text-[10px] font-semibold uppercase tracking-wider">
+                              <span className="font-semibold text-[10px] uppercase tracking-wider">
                                 Fisio
                               </span>
                             ) : null}
@@ -578,7 +581,7 @@ export function PreSessionForm({
           className={FIXED_SAVE_CTA_INNER_CLASS}
           style={FIXED_SAVE_CTA_INNER_STYLE}
         >
-          <div className="flex items-center justify-between pb-2 text-xs font-medium text-text-secondary">
+          <div className="flex items-center justify-between pb-2 font-medium text-text-secondary text-xs">
             <span>
               {answeredCount} / {totalSteps}
             </span>
@@ -589,7 +592,7 @@ export function PreSessionForm({
             ) : null}
           </div>
           <Button
-            className="h-14 min-h-12 w-full rounded-full text-base font-semibold"
+            className="h-14 min-h-12 w-full rounded-full font-semibold text-base"
             disabled={!isValid || isPending}
             onClick={handleSubmit}
             size="lg"

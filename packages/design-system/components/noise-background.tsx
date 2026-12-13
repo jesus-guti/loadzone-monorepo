@@ -47,7 +47,7 @@ function GradientLayer({
   );
 }
 
-interface NoiseBackgroundProps {
+type NoiseBackgroundProps = {
   children?: React.ReactNode;
   className?: string;
   containerClassName?: string;
@@ -56,7 +56,7 @@ interface NoiseBackgroundProps {
   speed?: number;
   backdropBlur?: boolean;
   animating?: boolean;
-}
+};
 
 /**
  * @deprecated Quarantined decorative export — no-new-usage. Prefer primitives/tokens or app-local décor.
@@ -91,7 +91,7 @@ export const NoiseBackground = ({
 
   // Initialize position to center
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) { return; }
 
     const container = containerRef.current;
     const rect = container.getBoundingClientRect();
@@ -126,7 +126,7 @@ export const NoiseBackground = ({
 
   // Animate using motion/react's useAnimationFrame
   useAnimationFrame((time) => {
-    if (!(animating && containerRef.current)) return;
+    if (!(animating && containerRef.current)) { return; }
 
     const rect = containerRef.current.getBoundingClientRect();
     const maxX = rect.width;

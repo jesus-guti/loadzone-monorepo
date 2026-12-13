@@ -101,10 +101,10 @@ export function PrimerosPasosPanel({
     <div className="rounded-sm border border-border-secondary bg-bg-primary p-2.5">
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-text-primary">
+          <p className="truncate font-semibold text-text-primary text-xs">
             Primeros pasos
           </p>
-          <p className="tabular-nums text-[11px] text-text-secondary">
+          <p className="text-[11px] text-text-secondary tabular-nums">
             {result.completedCount}/{result.totalCount}
           </p>
         </div>

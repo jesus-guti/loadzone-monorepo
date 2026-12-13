@@ -37,9 +37,9 @@ export function PrototypeSwitcher({
   const replaceParams = useCallback(
     (next: { variant?: PrototypeVariant; band?: AgeBand; streak?: number }) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (next.variant) params.set("variant", next.variant);
-      if (next.band) params.set("band", next.band);
-      if (next.streak !== undefined) params.set("streak", String(next.streak));
+      if (next.variant) { params.set("variant", next.variant); }
+      if (next.band) { params.set("band", next.band); }
+      if (next.streak !== undefined) { params.set("streak", String(next.streak)); }
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams]
@@ -52,7 +52,7 @@ export function PrototypeSwitcher({
         VARIANT_KEYS[
           (index + direction + VARIANT_KEYS.length) % VARIANT_KEYS.length
         ];
-      if (next) replaceParams({ variant: next });
+      if (next) { replaceParams({ variant: next }); }
     },
     [replaceParams, variant]
   );
@@ -91,7 +91,7 @@ export function PrototypeSwitcher({
         {BAND_KEYS.map((key) => (
           <button
             className={cn(
-              "min-h-10 rounded-full px-3 text-xs font-semibold transition",
+              "min-h-10 rounded-full px-3 font-semibold text-xs transition",
               band === key
                 ? "bg-text-primary text-bg-primary"
                 : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
@@ -105,7 +105,7 @@ export function PrototypeSwitcher({
         ))}
         <button
           className={cn(
-            "min-h-10 rounded-full px-3 text-xs font-semibold transition",
+            "min-h-10 rounded-full px-3 font-semibold text-xs transition",
             simulateMiss
               ? "bg-premium text-premium-foreground"
               : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
@@ -119,7 +119,7 @@ export function PrototypeSwitcher({
           ? LAB_CROMO_STREAKS.map((days) => (
               <button
                 className={cn(
-                  "min-h-10 rounded-full px-3 text-xs font-semibold transition",
+                  "min-h-10 rounded-full px-3 font-semibold text-xs transition",
                   streakCount === days && !simulateMiss
                     ? "bg-brand text-brand-foreground"
                     : "bg-bg-tertiary/95 text-text-secondary backdrop-blur"
@@ -144,7 +144,7 @@ export function PrototypeSwitcher({
           <CaretLeftIcon className="size-5" weight="bold" />
         </button>
         <div className="min-w-[10.5rem] text-center">
-          <p className="text-sm font-bold tracking-wide">
+          <p className="font-bold text-sm tracking-wide">
             {variant} — {VARIANT_META[variant].name}
           </p>
           <p className="text-[10px] opacity-70">

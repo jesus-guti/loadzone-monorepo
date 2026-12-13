@@ -41,13 +41,13 @@ export function AnalysisChat() {
   };
 
   return (
-    <div className="flex flex-1 flex-col  border border-border-secondary bg-bg-primary">
+    <div className="flex flex-1 flex-col border border-border-secondary bg-bg-primary">
       <div className="flex-1 overflow-y-auto" ref={scrollRef}>
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-6 p-8">
             <div className="flex flex-col items-center gap-2 text-center">
               <CpuIcon className="h-12 w-12 text-text-tertiary" />
-              <h3 className="text-lg font-semibold text-text-primary">
+              <h3 className="font-semibold text-lg text-text-primary">
                 Asistente de análisis
               </h3>
               <p className="max-w-sm text-sm text-text-secondary">
@@ -78,7 +78,7 @@ export function AnalysisChat() {
         )}
       </div>
 
-      <div className="border-t border-border-secondary p-4">
+      <div className="border-border-secondary border-t p-4">
         <form className="flex gap-2" onSubmit={handleSubmit}>
           <Input
             className="flex-1"

@@ -154,7 +154,7 @@ export function MobileBottomNav() {
                 ))}
           </div>
           {inSettings ? null : (
-            <div className="flex items-center justify-between gap-3 border-t border-border-secondary px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-border-secondary border-t px-4 py-3">
               <p className="font-medium text-[11px] text-text-secondary uppercase tracking-wide">
                 Temporada
               </p>

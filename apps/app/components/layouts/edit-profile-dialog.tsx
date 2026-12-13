@@ -106,11 +106,11 @@ export function EditProfileDialog({
                     src={displayImage}
                   />
                 ) : null}
-                <AvatarFallback className="bg-bg-secondary text-lg font-semibold text-text-primary">
+                <AvatarFallback className="bg-bg-secondary font-semibold text-lg text-text-primary">
                   {getInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1.5 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
+              <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1.5 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
                 <CameraIcon className="size-4" />
               </span>
             </button>

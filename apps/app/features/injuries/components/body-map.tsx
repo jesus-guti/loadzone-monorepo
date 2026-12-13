@@ -45,7 +45,7 @@ export function BodyMap({
         <button
           aria-selected={view === "front"}
           className={cn(
-            "min-h-9 rounded-sm px-3 text-sm font-medium transition-colors",
+            "min-h-9 rounded-sm px-3 font-medium text-sm transition-colors",
             view === "front"
               ? "bg-bg-secondary text-text-primary"
               : "text-text-secondary hover:text-text-primary"
@@ -59,7 +59,7 @@ export function BodyMap({
         <button
           aria-selected={view === "back"}
           className={cn(
-            "min-h-9 rounded-sm px-3 text-sm font-medium transition-colors",
+            "min-h-9 rounded-sm px-3 font-medium text-sm transition-colors",
             view === "back"
               ? "bg-bg-secondary text-text-primary"
               : "text-text-secondary hover:text-text-primary"
@@ -98,7 +98,7 @@ export function BodyMap({
                 aria-label={region.labelEs}
                 aria-pressed={selected}
                 className={cn(
-                  "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors",
+                  "-translate-x-1/2 -translate-y-1/2 absolute rounded-full border-2 transition-colors",
                   selected
                     ? "border-brand bg-brand/35"
                     : "border-transparent bg-brand/10 hover:bg-brand/20"
@@ -129,7 +129,7 @@ export function BodyMap({
             .filter((region) => selectedIds.has(region.id))
             .map((region) => (
               <span
-                className="inline-flex items-center gap-1 rounded-md border border-border-secondary bg-bg-secondary px-2 py-0.5 text-xs text-text-primary"
+                className="inline-flex items-center gap-1 rounded-md border border-border-secondary bg-bg-secondary px-2 py-0.5 text-text-primary text-xs"
                 key={region.id}
               >
                 {region.labelEs}
@@ -147,7 +147,7 @@ export function BodyMap({
       </div>
 
       {showError ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-danger text-sm" role="alert">
           Selecciona al menos una zona
         </p>
       ) : null}

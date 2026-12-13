@@ -108,8 +108,8 @@ function ShirtInkSeal({
       </svg>
       <span className="absolute inset-0 flex items-center justify-center">
         <span className="flex items-start leading-none">
-          <span className="mt-px text-[0.4rem] font-black">#</span>
-          <span className="text-[1rem] font-black leading-[0.8] tracking-[-0.04em] tabular-nums">
+          <span className="mt-px font-black text-[0.4rem]">#</span>
+          <span className="font-black text-[1rem] tabular-nums leading-[0.8] tracking-[-0.04em]">
             {rank}
           </span>
         </span>
@@ -130,14 +130,14 @@ function ShirtOverprint({
       <p className="sr-only">{cromoShirtOverprintLabel(shirtNumber)}</p>
       <div
         aria-hidden
-        className="absolute -left-1 bottom-5"
+        className="-left-1 absolute bottom-5"
         style={{
           transform: `rotate(${CROMO_SHIRT_OVERPRINT_ROTATION_DEG}deg)`,
         }}
       >
         <span
           className={cn(
-            "cromo-dorsal font-black leading-[0.72] tracking-[-0.07em] tabular-nums",
+            "cromo-dorsal font-black tabular-nums leading-[0.72] tracking-[-0.07em]",
             twoDigits ? "text-[3.6rem]" : "text-[4.5rem]"
           )}
         >
@@ -227,12 +227,12 @@ function IdentityHeader({
   return (
     <header className="relative z-1 space-y-0.5 px-0.5">
       {playerName ? (
-        <p className="text-2xl font-bold leading-[1.05] tracking-[-0.02em]">
+        <p className="font-bold text-2xl leading-[1.05] tracking-[-0.02em]">
           {playerName}
         </p>
       ) : null}
       {positionLine ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] opacity-70">
+        <p className="font-semibold text-xs uppercase tracking-[0.18em] opacity-70">
           {positionLine}
         </p>
       ) : null}
@@ -275,17 +275,17 @@ function CromoCardFooter({
             />
           </div>
         ) : (
-          <p className="ml-auto max-w-24 text-right text-[0.6rem] font-bold uppercase leading-tight tracking-widest opacity-70">
+          <p className="ml-auto max-w-24 text-right font-bold text-[0.6rem] uppercase leading-tight tracking-widest opacity-70">
             {CROMO_CLAIM}
           </p>
         )}
       </div>
       <div className="flex items-center justify-between">
-        <div className="cromo-chip flex w-fit min-w-24 items-stretch overflow-hidden rounded-[4px] border border-current text-[0.45rem] font-bold uppercase tracking-[0.08em] opacity-80">
+        <div className="cromo-chip flex w-fit min-w-24 items-stretch overflow-hidden rounded-[4px] border border-current font-bold text-[0.45rem] uppercase tracking-[0.08em] opacity-80">
           <span className="relative z-[1] shrink-0 px-1.5 py-1">LOADZONE</span>
           <span
             aria-hidden
-            className="relative z-[1] w-3.5 shrink-0 border-x border-current bg-[repeating-linear-gradient(-45deg,transparent,transparent_1px,currentColor_1px,currentColor_2px)]"
+            className="relative z-[1] w-3.5 shrink-0 border-current border-x bg-[repeating-linear-gradient(-45deg,transparent,transparent_1px,currentColor_1px,currentColor_2px)]"
           />
           <span className="relative z-[1] min-w-0 flex-1 truncate px-1.5 py-1 text-right normal-case tracking-normal">
             {FOCUS_COPY.streakCalm(streakCount)}
@@ -374,7 +374,7 @@ export function StreakCromo({
   };
 
   return (
-    <div className="cromo-root mb-0 mt-0 flex w-full flex-col items-center gap-3">
+    <div className="cromo-root mt-0 mb-0 flex w-full flex-col items-center gap-3">
       <div className="cromo-stage" style={rootStyle}>
         <div className="cromo-translater">
           <button

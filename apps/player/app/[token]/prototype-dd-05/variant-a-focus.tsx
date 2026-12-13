@@ -40,10 +40,10 @@ export function VariantAFocus({
 
   if (completed) {
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-6 px-5 pb-36 pt-8">
+      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-6 px-5 pt-8 pb-36">
         <PrototypeMark />
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <p className="text-3xl font-semibold tracking-tight text-text-primary">
+          <p className="font-semibold text-3xl text-text-primary tracking-tight">
             {COPY.completionTitle[band]}
           </p>
           <p className="max-w-xs text-base text-text-secondary">
@@ -69,7 +69,7 @@ export function VariantAFocus({
     );
   }
 
-  if (!question) return <div />;
+  if (!question) { return <div />; }
 
   const options = question.options.map((option) => ({
     value: option.value,
@@ -78,7 +78,7 @@ export function VariantAFocus({
   }));
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-36 pt-6">
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pt-6 pb-36">
       <PrototypeMark />
 
       {band === "assisted" && COPY.assistedPresence ? (
@@ -88,7 +88,7 @@ export function VariantAFocus({
       ) : null}
 
       {band === "independent" && COPY.independentFootnote ? (
-        <p className="mt-4 text-xs text-text-tertiary">
+        <p className="mt-4 text-text-tertiary text-xs">
           {COPY.independentFootnote}
         </p>
       ) : null}
@@ -99,11 +99,11 @@ export function VariantAFocus({
 
       <div className="mt-8 flex flex-1 flex-col">
         <ProgressDots current={step} total={total} />
-        <p className="mt-3 text-center text-xs font-medium uppercase tracking-wide text-text-tertiary">
+        <p className="mt-3 text-center font-medium text-text-tertiary text-xs uppercase tracking-wide">
           {COPY.stepOf(step + 1, total)}
         </p>
 
-        <h1 className="mt-10 text-center text-2xl font-semibold leading-tight tracking-tight text-text-primary">
+        <h1 className="mt-10 text-center font-semibold text-2xl text-text-primary leading-tight tracking-tight">
           {questionPrompt(question.key, band)}
         </h1>
 

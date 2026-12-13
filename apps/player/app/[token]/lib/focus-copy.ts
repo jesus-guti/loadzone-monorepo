@@ -44,7 +44,7 @@ export function resolveQuestionLabel(
   band: AgeBand,
   fallbackLabel: string
 ): string {
-  if (!mappingKey) return fallbackLabel;
+  if (!mappingKey) { return fallbackLabel; }
   return QUESTION_PROMPTS[mappingKey]?.[band] ?? fallbackLabel;
 }
 
@@ -64,8 +64,8 @@ export function isCareRelevantAnswer(
   mappingKey: string,
   value: number | null
 ): boolean {
-  if (value === null) return false;
-  if (mappingKey === "soreness") return value >= 4;
+  if (value === null) { return false; }
+  if (mappingKey === "soreness") { return value >= 4; }
   return false;
 }
 

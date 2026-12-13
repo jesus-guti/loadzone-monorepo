@@ -171,7 +171,7 @@ function DatePicker({
             <Button
               aria-invalid={required && !selectedValue ? true : undefined}
               className={cn(
-                "h-8 w-full justify-start font-normal bg-bg-tertiary",
+                "h-8 w-full justify-start bg-bg-tertiary font-normal",
                 !selectedDate && "text-text-secondary",
                 triggerClassName
               )}

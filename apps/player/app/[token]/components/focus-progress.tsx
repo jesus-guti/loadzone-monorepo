@@ -34,7 +34,7 @@ export function FocusProgress({
           />
         ))}
       </div>
-      <p className="text-center text-xs font-medium uppercase tracking-wide text-text-tertiary">
+      <p className="text-center font-medium text-text-tertiary text-xs uppercase tracking-wide">
         {label}
       </p>
     </div>

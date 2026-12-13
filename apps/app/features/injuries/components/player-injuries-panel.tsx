@@ -83,8 +83,8 @@ function ReopenButton({
   );
 
   useEffect(() => {
-    if (state.success) toast.success("Lesión reabierta");
-    if (state.error) toast.error(state.error);
+    if (state.success) { toast.success("Lesión reabierta"); }
+    if (state.error) { toast.error(state.error); }
   }, [state]);
 
   return (
@@ -198,7 +198,7 @@ export function PlayerInjuriesPanel({
                   ? "Mapa corporal frente"
                   : "Mapa corporal espalda"
               }
-              className="pointer-events-none select-none object-contain [mask-image:radial-gradient(ellipse_78%_72%_at_50%_42%,#000_48%,transparent_78%)] [-webkit-mask-image:radial-gradient(ellipse_78%_72%_at_50%_42%,#000_48%,transparent_78%)]"
+              className="pointer-events-none select-none object-contain [-webkit-mask-image:radial-gradient(ellipse_78%_72%_at_50%_42%,#000_48%,transparent_78%)] [mask-image:radial-gradient(ellipse_78%_72%_at_50%_42%,#000_48%,transparent_78%)]"
               draggable={false}
               fill
               sizes="(max-width: 384px) 100vw, 384px"
@@ -207,7 +207,7 @@ export function PlayerInjuriesPanel({
             <div className="absolute inset-0">
               {viewRegions.map((region) => {
                 const count = regionCounts.get(region.id) ?? 0;
-                if (count === 0) return null;
+                if (count === 0) { return null; }
                 const active = regionFilter === region.id;
                 return (
                   <button
@@ -450,7 +450,7 @@ export function PlayerInjuriesPanel({
       <CloseInjuryDialog
         injury={closing}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) setClosing(null);
+          if (!nextOpen) { setClosing(null); }
         }}
         open={closing !== null}
         todayCivil={todayCivil}

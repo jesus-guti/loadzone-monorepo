@@ -62,7 +62,7 @@ function Carousel({
   const [canScrollNext, setCanScrollNext] = React.useState(false);
 
   const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return;
+    if (!api) { return; }
     setCanScrollPrev(api.canScrollPrev());
     setCanScrollNext(api.canScrollNext());
   }, []);
@@ -89,12 +89,12 @@ function Carousel({
   );
 
   React.useEffect(() => {
-    if (!(api && setApi)) return;
+    if (!(api && setApi)) { return; }
     setApi(api);
   }, [api, setApi]);
 
   React.useEffect(() => {
-    if (!api) return;
+    if (!api) { return; }
     onSelect(api);
     api.on("reInit", onSelect);
     api.on("select", onSelect);
@@ -184,8 +184,8 @@ function CarouselPrevious({
       className={cn(
         "absolute touch-manipulation rounded-full",
         orientation === "horizontal"
-          ? "inset-y-0 -left-12 my-auto"
-          : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
+          ? "-left-12 inset-y-0 my-auto"
+          : "-top-12 -translate-x-1/2 left-1/2 rotate-90",
         className
       )}
       data-slot="carousel-previous"
@@ -214,8 +214,8 @@ function CarouselNext({
       className={cn(
         "absolute touch-manipulation rounded-full",
         orientation === "horizontal"
-          ? "inset-y-0 -right-12 my-auto"
-          : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
+          ? "-right-12 inset-y-0 my-auto"
+          : "-bottom-12 -translate-x-1/2 left-1/2 rotate-90",
         className
       )}
       data-slot="carousel-next"

@@ -100,8 +100,8 @@ const PlayersPage = async () => {
 
       <div className="p-4 pt-0">
         {players.length === 0 ? (
-          <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-12 text-center">
-            <h3 className="text-lg font-semibold text-text-primary">
+          <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-12 text-center">
+            <h3 className="font-semibold text-lg text-text-primary">
               No hay jugadores
             </h3>
             <p className="mt-1 text-sm text-text-secondary">
@@ -122,22 +122,22 @@ const PlayersPage = async () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-14 pl-4 text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="w-14 pl-4 font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Foto
                 </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Nombre
                 </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Estado
                 </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Racha
                 </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Último registro
                 </TableHead>
-                <TableHead className="text-right text-xs font-medium uppercase tracking-wide text-text-secondary">
+                <TableHead className="text-right font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Acciones
                 </TableHead>
               </TableRow>

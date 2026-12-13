@@ -23,12 +23,12 @@ export function WellnessBaselineEmptyStates({
   return (
     <div className="flex flex-col gap-4">
       {needsSeason ? (
-        <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-12 text-center">
+        <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-12 text-center">
           <CalendarBlankIcon
             className="mb-4 size-12 text-text-secondary"
             weight="regular"
           />
-          <h3 className="text-lg font-semibold text-text-primary">
+          <h3 className="font-semibold text-lg text-text-primary">
             No hay temporada activa
           </h3>
           <p className="mt-1 text-sm text-text-secondary">
@@ -48,8 +48,8 @@ export function WellnessBaselineEmptyStates({
       ) : null}
 
       {needsPlayers ? (
-        <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-12 text-center">
-          <h3 className="text-lg font-semibold text-text-primary">
+        <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-12 text-center">
+          <h3 className="font-semibold text-lg text-text-primary">
             No hay jugadores
           </h3>
           <p className="mt-1 text-sm text-text-secondary">

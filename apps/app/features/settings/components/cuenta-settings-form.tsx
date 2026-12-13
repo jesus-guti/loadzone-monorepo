@@ -148,7 +148,7 @@ export function CuentaSettingsForm({
                   {getInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary">
+              <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary">
                 <CameraIcon className="size-3" />
               </span>
             </button>

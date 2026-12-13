@@ -33,7 +33,7 @@ function isActive(season: { startDate: Date; endDate: Date }): boolean {
 
 const SeasonsPage = async () => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) notFound();
+  if (!staffContext?.activeTeam) { notFound(); }
 
   const seasons = await database.season.findMany({
     where: { teamId: staffContext.activeTeam.id },
@@ -61,10 +61,10 @@ const SeasonsPage = async () => {
 
       <div className="p-4 pt-0">
         {seasons.length === 0 ? (
-          <div className="flex flex-col items-center justify-center  bg-muted/50 p-12 text-center">
+          <div className="flex flex-col items-center justify-center bg-muted/50 p-12 text-center">
             <CalendarBlankIcon className="mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="text-lg font-semibold">No hay temporadas</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h3 className="font-semibold text-lg">No hay temporadas</h3>
+            <p className="mt-1 text-muted-foreground text-sm">
               Crea tu primera temporada para empezar a registrar datos.
             </p>
             <Button
@@ -86,7 +86,7 @@ const SeasonsPage = async () => {
                   <CardTitle className="text-lg">{season.name}</CardTitle>
                   {isActive(season) && <Badge>Activa</Badge>}
                 </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <CardContent className="space-y-2 text-muted-foreground text-sm">
                   <p>
                     {formatDate(season.startDate)} —{" "}
                     {formatDate(season.endDate)}

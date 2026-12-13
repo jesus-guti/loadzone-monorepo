@@ -24,7 +24,7 @@ function CheckboxRow({
 }) {
   return (
     <label
-      className="flex cursor-pointer items-start gap-3 border-t border-border-secondary py-3 first:border-t-0"
+      className="flex cursor-pointer items-start gap-3 border-border-secondary border-t py-3 first:border-t-0"
       htmlFor={id}
     >
       <input
@@ -35,10 +35,10 @@ function CheckboxRow({
         type="checkbox"
       />
       <span className="space-y-0.5">
-        <span className="block text-sm font-medium text-text-primary">
+        <span className="block font-medium text-sm text-text-primary">
           {label}
         </span>
-        <span className="block text-xs text-text-secondary">{description}</span>
+        <span className="block text-text-secondary text-xs">{description}</span>
       </span>
     </label>
   );
@@ -76,7 +76,7 @@ export function AgeBandPolicyFields({
             required
             type="number"
           />
-          <p className="text-xs text-text-secondary">
+          <p className="text-text-secondary text-xs">
             Ejemplo: 10 → asistida de 0 a 9 años.
           </p>
         </div>
@@ -93,7 +93,7 @@ export function AgeBandPolicyFields({
             required
             type="number"
           />
-          <p className="text-xs text-text-secondary">
+          <p className="text-text-secondary text-xs">
             Independiente empieza en este valor.
           </p>
         </div>
@@ -108,15 +108,15 @@ export function AgeBandPolicyFields({
             required
             type="number"
           />
-          <p className="text-xs text-text-secondary">
+          <p className="text-text-secondary text-xs">
             Bajo este umbral, la supervisión independiente opcional puede
             aplicar.
           </p>
         </div>
       </div>
 
-      <div className="border-t border-border-secondary pt-2">
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">
+      <div className="border-border-secondary border-t pt-2">
+        <p className="mb-1 font-medium text-text-secondary text-xs uppercase tracking-wide">
           Supervisión parental
         </p>
         <CheckboxRow

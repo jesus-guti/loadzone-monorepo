@@ -39,8 +39,8 @@ function fromSelectValue(value: string | null): string {
 
 type WellnessSettingsFormProps = {
   readonly teamId: string;
-  readonly preTemplates: ReadonlyArray<FormTemplateOption>;
-  readonly postTemplates: ReadonlyArray<FormTemplateOption>;
+  readonly preTemplates: readonly FormTemplateOption[];
+  readonly postTemplates: readonly FormTemplateOption[];
   readonly selectedPreForm: string;
   readonly selectedPostForm: string;
   readonly preSessionReminderMinutes: number;

@@ -9,7 +9,7 @@ import {
 
 function parseIterations(value) {
   const parsed = Number.parseInt(value ?? "", 10);
-  if (!Number.isFinite(parsed) || parsed < 1) return null;
+  if (!Number.isFinite(parsed) || parsed < 1) { return null; }
   return parsed;
 }
 

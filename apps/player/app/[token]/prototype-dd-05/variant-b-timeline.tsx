@@ -42,13 +42,13 @@ export function VariantBTimeline({
 
   if (completed) {
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 px-5 pb-36 pt-6">
+      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 px-5 pt-6 pb-36">
         <header className="flex items-start justify-between gap-3">
           <PrototypeMark />
           <CalmStreakChip days={DEMO_STREAK} simulateMiss={simulateMiss} />
         </header>
         <div className="rounded-3xl bg-bg-tertiary/70 px-5 py-8 text-center">
-          <p className="text-2xl font-semibold text-text-primary">
+          <p className="font-semibold text-2xl text-text-primary">
             {COPY.completionTitle[band]}
           </p>
           <p className="mt-2 text-sm text-text-secondary">
@@ -56,7 +56,7 @@ export function VariantBTimeline({
           </p>
         </div>
         {careTriggered && band !== "independent" && COPY.careSilentNote ? (
-          <p className="border-t border-border-secondary pt-3 text-sm text-text-secondary">
+          <p className="border-border-secondary border-t pt-3 text-sm text-text-secondary">
             {COPY.careSilentNote}
           </p>
         ) : null}
@@ -72,7 +72,7 @@ export function VariantBTimeline({
     );
   }
 
-  if (!question) return <div />;
+  if (!question) { return <div />; }
 
   const options = question.options.map((option) => ({
     value: option.value,
@@ -81,7 +81,7 @@ export function VariantBTimeline({
   }));
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-36 pt-6">
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pt-6 pb-36">
       <header className="flex items-start justify-between gap-3">
         <PrototypeMark />
         <CalmStreakChip days={DEMO_STREAK} simulateMiss={simulateMiss} />
@@ -111,7 +111,7 @@ export function VariantBTimeline({
               item.careRelevant && careTriggered && band !== "independent";
             return (
               <li
-                className="border-t border-border-secondary py-3 first:border-t-0"
+                className="border-border-secondary border-t py-3 first:border-t-0"
                 key={item.id}
               >
                 <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export function VariantBTimeline({
                     <p className="truncate text-sm text-text-secondary">
                       {questionPrompt(item.key, band)}
                     </p>
-                    <p className="text-sm font-medium text-text-primary">
+                    <p className="font-medium text-sm text-text-primary">
                       {selected
                         ? optionLabel(selected, band)
                         : String(answered)}
@@ -131,7 +131,7 @@ export function VariantBTimeline({
                   </div>
                 </div>
                 {showCare && COPY.careSilentNote ? (
-                  <p className="mt-2 pl-8 text-xs text-text-secondary">
+                  <p className="mt-2 pl-8 text-text-secondary text-xs">
                     {COPY.careSilentNote}
                   </p>
                 ) : null}
@@ -142,7 +142,7 @@ export function VariantBTimeline({
           if (!isActive && showPeek && !isDone) {
             return (
               <li
-                className="border-t border-border-secondary py-3 text-sm text-text-tertiary first:border-t-0"
+                className="border-border-secondary border-t py-3 text-sm text-text-tertiary first:border-t-0"
                 key={item.id}
               >
                 {questionPrompt(item.key, band)}
@@ -153,15 +153,15 @@ export function VariantBTimeline({
           return (
             <li
               className={cn(
-                "border-t border-border-secondary py-5 first:border-t-0",
+                "border-border-secondary border-t py-5 first:border-t-0",
                 "rounded-3xl bg-bg-tertiary/50 px-4"
               )}
               key={item.id}
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+              <p className="font-medium text-text-tertiary text-xs uppercase tracking-wide">
                 {COPY.stepOf(step + 1, total)}
               </p>
-              <h2 className="mt-2 text-xl font-semibold leading-snug text-text-primary">
+              <h2 className="mt-2 font-semibold text-text-primary text-xl leading-snug">
                 {questionPrompt(item.key, band)}
               </h2>
               <div className="mt-4">

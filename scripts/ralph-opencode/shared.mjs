@@ -27,7 +27,7 @@ function getRequestedModelRaw() {
 
 export async function getModelConfig(client) {
   const raw = getRequestedModelRaw();
-  if (!raw) return;
+  if (!raw) { return; }
 
   const parts = raw.split("/");
   const requestedProviderID = parts.length === 2 ? parts[0] : undefined;

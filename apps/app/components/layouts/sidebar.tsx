@@ -230,7 +230,7 @@ export const GlobalSidebar = ({
       <SidebarInset className="min-h-0 flex-1 overflow-hidden pb-0 md:pb-0">
         <div
           className={cn(
-            "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain",
+            "flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain",
             MOBILE_SHELL_SCROLL_PB_CLASS
           )}
         >

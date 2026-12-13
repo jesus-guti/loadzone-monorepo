@@ -30,8 +30,8 @@ export function optionLabel(
   option: StubQuestion["options"][number],
   band: AgeBand
 ): string {
-  if (band === "independent") return option.labelIndependent;
-  if (band === "guided") return option.labelGuided;
+  if (band === "independent") { return option.labelIndependent; }
+  if (band === "guided") { return option.labelGuided; }
   return option.labelAssisted;
 }
 

@@ -9,8 +9,9 @@ const url =
   readFileSync(join(root, "apps/player/.env.local"), "utf8")
     .match(/^DATABASE_URL=(.*)$/m)?.[1]
     ?.replace(/["']/g, "") ?? "";
-if (!new URL(url).hostname.startsWith("ep-small-fog-"))
+if (!new URL(url).hostname.startsWith("ep-small-fog-")) {
   throw new Error("REFUSED: not staging");
+}
 process.env.DATABASE_URL = url;
 
 // Test-only values, defined in packages/database/scripts/seed-age-band-qa.ts
@@ -46,10 +47,11 @@ const before = await db.dailyEntry.findFirst({
   where,
   select: { id: true, rpe: true },
 });
-if (before)
+if (before) {
   throw new Error(
     `REFUSED: ${PLAYER} already has an entry for ${today}; not overwriting it`
   );
+}
 
 const browser = await chromium.launch();
 let created: string | undefined;
@@ -65,7 +67,7 @@ try {
   const slider = phone.getByRole("slider", { name: "Valor de 0 a 10" });
   await slider.focus();
   await slider.press("Home");
-  for (let step = 0; step < RPE; step++) await slider.press("ArrowRight");
+  for (let step = 0; step < RPE; step++) { await slider.press("ArrowRight"); }
   await phone.screenshot({ path: join(evidence, "1-player-filled.png") });
   await phone.getByRole("tabpanel").getByRole("button").last().click();
 
@@ -79,10 +81,11 @@ try {
   }
   created = entry?.id;
   await phone.screenshot({ path: join(evidence, "2-player-submitted.png") });
-  if (entry?.rpe !== RPE)
+  if (entry?.rpe !== RPE) {
     throw new Error(
       `FAIL: stored RPE is ${entry?.rpe ?? "missing"}, expected ${RPE}`
     );
+  }
 
   const staff = await browser.newPage({
     viewport: { width: 1440, height: 900 },
@@ -118,7 +121,7 @@ try {
       });
     }
   }
-  if (!signedIn) throw new Error("FAIL: staff sign-in");
+  if (!signedIn) { throw new Error("FAIL: staff sign-in"); }
   await staff.goto("http://localhost:3100/carga", {
     waitUntil: "networkidle",
     timeout: 120_000,
@@ -128,17 +131,18 @@ try {
     .catch(() => null);
   await staff.getByRole("button", { name: "Exportar" }).click();
   const file = await download;
-  if (!file) throw new Error("FAIL: Carga export did not download");
+  if (!file) { throw new Error("FAIL: Carga export did not download"); }
   await file.saveAs(join(evidence, "4-carga.csv"));
   const rows = readFileSync(join(evidence, "4-carga.csv"), "utf8")
     .split(/\r?\n/)
     .map((row) => row.split(";"));
   const column = rows[1]?.indexOf(today) ?? -1;
   const shown = rows.find((row) => row[0] === PLAYER)?.[column];
-  if (column < 0 || shown !== String(RPE))
+  if (column < 0 || shown !== String(RPE)) {
     throw new Error(`FAIL: Carga shows ${shown ?? "nothing"} for ${today}`);
+  }
   await staff
-    .getByRole("row", { name: new RegExp(PLAYER + "\\b") })
+    .getByRole("row", { name: new RegExp(`${PLAYER}\\b`) })
     .first()
     .scrollIntoViewIfNeeded();
   await staff.screenshot({ path: join(evidence, "3-staff-carga.png") });
@@ -159,7 +163,7 @@ try {
   console.log(`PASS: stored RPE ${entry.rpe}; Carga shows ${shown}`);
 } finally {
   // Remove only the row this run created, so the journey can run again today.
-  if (created) await db.dailyEntry.delete({ where: { id: created } });
+  if (created) { await db.dailyEntry.delete({ where: { id: created } }); }
   await browser.close();
   await db.$disconnect();
   console.log(`evidence: ${evidence}`);

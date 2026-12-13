@@ -167,7 +167,7 @@ export function EnergyScale({
       {size === "md" ? (
         <span
           className={cn(
-            "text-sm font-semibold tabular-nums",
+            "font-semibold text-sm tabular-nums",
             tone ? wellnessValueClass(tone) : "text-text-primary"
           )}
         >
@@ -205,7 +205,7 @@ export function SorenessScale({
       {size === "md" ? (
         <span
           className={cn(
-            "text-sm font-semibold tabular-nums",
+            "font-semibold text-sm tabular-nums",
             tone ? wellnessValueClass(tone) : "text-text-primary"
           )}
         >
@@ -235,7 +235,7 @@ export function SleepQualityScale({
     >
       <ScaleStars level={level} size={size} />
       {size === "md" ? (
-        <span className="text-sm font-semibold tabular-nums text-text-primary">
+        <span className="font-semibold text-sm text-text-primary tabular-nums">
           {level}
         </span>
       ) : null}
@@ -291,7 +291,7 @@ export function RiskScale({
     >
       <ScaleThermometer level={level} size={size} />
       {label ? (
-        <span className="text-sm font-semibold text-text-primary">{label}</span>
+        <span className="font-semibold text-sm text-text-primary">{label}</span>
       ) : null}
     </div>
   );

@@ -33,7 +33,7 @@ function pad(n: number): string {
 
 // ── Types ───────────────────────────────────────────────────────────
 
-export interface SeedContext {
+export type SeedContext = {
   label: string;
   clubId: string;
   teamId: string;
@@ -44,7 +44,7 @@ export interface SeedContext {
   staffUserId: string;
   staffEmail: string;
   sessions: Array<{ id: string; day: string; type: "TRAINING" | "MATCH" }>;
-}
+};
 
 // ── Seed ────────────────────────────────────────────────────────────
 
@@ -166,7 +166,7 @@ export async function seedTestData(playerCount = 3): Promise<SeedContext> {
     let hStart = 18,
       hEnd = 20;
 
-    if (dow === 1 || dow === 3) type = "TRAINING";
+    if (dow === 1 || dow === 3) { type = "TRAINING"; }
     else if (dow === 6) {
       type = "MATCH";
       hStart = 11;

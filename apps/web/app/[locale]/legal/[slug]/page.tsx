@@ -106,13 +106,13 @@ const LegalPage = async ({ params }: LegalPageProperties) => {
         <CaretLeftIcon className="h-4 w-4" />
         {backLabel}
       </Link>
-      <h1 className="scroll-m-20 text-balance text-4xl font-extrabold tracking-tight lg:text-5xl">
+      <h1 className="scroll-m-20 text-balance font-extrabold text-4xl tracking-tight lg:text-5xl">
         {page.title}
       </h1>
       <div className="mt-10 space-y-8">
         {page.sections.map((section) => (
           <section key={section}>
-            <h2 className="text-xl font-semibold tracking-tight">{section}</h2>
+            <h2 className="font-semibold text-xl tracking-tight">{section}</h2>
           </section>
         ))}
       </div>

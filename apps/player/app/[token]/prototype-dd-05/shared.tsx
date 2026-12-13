@@ -7,7 +7,7 @@ import { COPY } from "./copy";
 
 export function PrototypeMark(): JSX.Element {
   return (
-    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-premium">
+    <p className="font-bold text-[10px] text-premium uppercase tracking-[0.18em]">
       {COPY.prototypeBadge}
     </p>
   );
@@ -16,7 +16,7 @@ export function PrototypeMark(): JSX.Element {
 export function BandCaption({ band }: { readonly band: AgeBand }): JSX.Element {
   const meta = BAND_META[band];
   return (
-    <p className="text-xs text-text-tertiary">
+    <p className="text-text-tertiary text-xs">
       {meta.label}
       {meta.caption ? ` · ${meta.caption}` : null}
     </p>
@@ -33,7 +33,7 @@ export function CalmStreakChip({
   return (
     <div
       className={cn(
-        "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium",
+        "inline-flex min-h-10 items-center rounded-full px-4 font-medium text-sm",
         simulateMiss
           ? "bg-bg-tertiary text-text-secondary"
           : "bg-premium/15 text-premium-foreground"
@@ -62,14 +62,14 @@ export function FootballTeaser({
       >
         <div className="mb-3 h-16 w-16 rounded-full bg-bg-primary/50" />
       </div>
-      <p className="text-center text-sm font-semibold text-text-primary">
+      <p className="text-center font-semibold text-sm text-text-primary">
         {COPY.footballTeaserTitle}
       </p>
-      <p className="mt-1 text-center text-xs text-text-secondary">
+      <p className="mt-1 text-center text-text-secondary text-xs">
         {COPY.footballAttribute}
       </p>
       {COPY.footballTeaserHint ? (
-        <p className="mt-3 text-center text-[11px] leading-snug text-text-tertiary">
+        <p className="mt-3 text-center text-[11px] text-text-tertiary leading-snug">
           {COPY.footballTeaserHint}
         </p>
       ) : null}
@@ -100,14 +100,14 @@ export function AnswerGrid({
       {options.map((option) => (
         <button
           className={cn(
-            "flex min-h-12 w-full items-center gap-3 rounded-2xl bg-bg-primary px-4 text-left text-base font-semibold text-text-primary transition active:scale-[0.98]",
+            "flex min-h-12 w-full items-center gap-3 rounded-2xl bg-bg-primary px-4 text-left font-semibold text-base text-text-primary transition active:scale-[0.98]",
             "hover:bg-bg-tertiary",
             large && "min-h-14 text-lg"
           )}
           key={option.value}
           onClick={() => {
             onSelect(option.value);
-            if (navigator.vibrate) navigator.vibrate(8);
+            if (navigator.vibrate) { navigator.vibrate(8); }
           }}
           type="button"
         >

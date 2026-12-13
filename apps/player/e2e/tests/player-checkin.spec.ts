@@ -20,7 +20,7 @@ import { expect, type Locator, test } from "@playwright/test";
 
 // ── Types ───────────────────────────────────────────────────────────
 
-interface SeedContext {
+type SeedContext = {
   label: string;
   clubId: string;
   teamId: string;
@@ -31,7 +31,7 @@ interface SeedContext {
   staffUserId: string;
   staffEmail: string;
   sessions: Array<{ id: string; day: string; type: string }>;
-}
+};
 
 // ── Load context ────────────────────────────────────────────────────
 

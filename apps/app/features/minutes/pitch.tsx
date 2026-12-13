@@ -26,7 +26,7 @@ export function Pitch(props: PitchProps): ReactElement {
       />
       <div
         aria-hidden="true"
-        className="absolute top-1/2 left-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-bg-primary"
+        className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-20 rounded-full border border-bg-primary"
       />
       {formationLines(props.formation).map((line) => (
         <div className="relative flex justify-around" key={line[0]}>

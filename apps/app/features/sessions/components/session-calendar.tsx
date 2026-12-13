@@ -40,7 +40,7 @@ export type CalendarSession = {
 type ViewMode = "month" | "week";
 
 type SessionCalendarProps = {
-  readonly sessions: ReadonlyArray<CalendarSession>;
+  readonly sessions: readonly CalendarSession[];
   readonly initialDate?: string;
 };
 
@@ -175,7 +175,7 @@ function minutesOfDay(iso: string): number {
 function draggedPreview(
   drag: CalendarDrag | null,
   ymd: string,
-  sessions: ReadonlyArray<CalendarSession>
+  sessions: readonly CalendarSession[]
 ): CalendarSession | undefined {
   if (!drag || drag.overYmd !== ymd || drag.overYmd === drag.sourceYmd) {
     return;
@@ -206,13 +206,13 @@ function visibleRows(
 function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
   return (
     <>
-      <span className="break-words text-[10px] font-medium leading-tight md:hidden">
+      <span className="break-words font-medium text-[10px] leading-tight md:hidden">
         {TYPE_LABEL[event.type]}
       </span>
-      <span className="hidden min-w-0 flex-1 truncate text-[11px] font-medium leading-tight hover:underline md:block">
+      <span className="hidden min-w-0 flex-1 truncate font-medium text-[11px] leading-tight hover:underline md:block">
         {event.title}
       </span>
-      <span className="shrink-0 text-[10px] leading-tight text-text-secondary md:ml-auto md:text-[11px]">
+      <span className="shrink-0 text-[10px] text-text-secondary leading-tight md:ml-auto md:text-[11px]">
         {formatSessionTime(event.startsAt)}
       </span>
     </>
@@ -408,7 +408,7 @@ export function SessionCalendar({
       ? `${MONTH_LABELS[cursor.getMonth()]} ${cursor.getFullYear()}`
       : (() => {
           const firstDay = days[0]!;
-          const lastDay = days[days.length - 1]!;
+          const lastDay = days.at(-1)!;
           if (firstDay.getMonth() === lastDay.getMonth()) {
             return `${firstDay.getDate()} - ${lastDay.getDate()} ${MONTH_LABELS[firstDay.getMonth()]} ${firstDay.getFullYear()}`;
           }
@@ -426,7 +426,7 @@ export function SessionCalendar({
     >
       <div
         className={cn(
-          "bg-bg-primary max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
+          "max-md:-mx-4 bg-bg-primary max-md:w-[calc(100%+2rem)] max-md:rounded-none max-md:border-0",
           "md:rounded-lg md:border-0 md:border-border-tertiary"
         )}
       >
@@ -458,7 +458,7 @@ export function SessionCalendar({
                 Hoy
               </Button>
             </div>
-            <p className="ml-3 text-base font-semibold tracking-tight text-text-primary md:ml-3">
+            <p className="ml-3 font-semibold text-base text-text-primary tracking-tight md:ml-3">
               {headerLabel}
             </p>
           </div>
@@ -466,7 +466,7 @@ export function SessionCalendar({
             <div className="inline-flex items-center gap-1 rounded-md border border-border-tertiary bg-bg-primary p-0.5">
               <button
                 className={cn(
-                  "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                  "rounded-sm px-3 py-1 font-medium text-xs transition-colors",
                   view === "month"
                     ? "bg-bg-secondary text-text-primary"
                     : "text-text-secondary hover:text-text-primary"
@@ -478,7 +478,7 @@ export function SessionCalendar({
               </button>
               <button
                 className={cn(
-                  "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                  "rounded-sm px-3 py-1 font-medium text-xs transition-colors",
                   view === "week"
                     ? "bg-bg-secondary text-text-primary"
                     : "text-text-secondary hover:text-text-primary"
@@ -492,7 +492,7 @@ export function SessionCalendar({
           </div>
         </div>
 
-        <div className="grid grid-cols-7 text-center text-xs font-medium text-text-tertiary">
+        <div className="grid grid-cols-7 text-center font-medium text-text-tertiary text-xs">
           {WEEKDAY_LABELS.map((label) => (
             <div className="py-2" key={label}>
               {label}
@@ -518,7 +518,7 @@ export function SessionCalendar({
             return (
               <DayCell
                 className={cn(
-                  "group relative flex flex-col min-h-[110px] px-1 py-1 md:min-h-[130px] md:border-l md:border-t md:border-border-tertiary/60 md:px-2 md:py-1.5",
+                  "group relative flex min-h-[110px] flex-col px-1 py-1 md:min-h-[130px] md:border-border-tertiary/60 md:border-t md:border-l md:px-2 md:py-1.5",
                   index % 7 === 6 && "md:border-r",
                   index >= days.length - 7 && "md:border-b",
                   !isCurrentMonth && "bg-bg-secondary/40"
@@ -532,7 +532,7 @@ export function SessionCalendar({
                 >
                   <span
                     className={cn(
-                      "inline-flex h-6 min-w-6 items-center justify-center text-xs font-medium",
+                      "inline-flex h-6 min-w-6 items-center justify-center font-medium text-xs",
                       !isCurrentMonth && "text-text-tertiary",
                       isCurrentMonth && !isToday && "text-text-secondary",
                       isToday &&
@@ -544,7 +544,7 @@ export function SessionCalendar({
                   </span>
                   <Link
                     aria-label={`Crear sesión el ${formatYmd(day)}`}
-                    className="text-text-tertiary hover:text-brand md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                    className="text-text-tertiary transition-opacity hover:text-brand md:opacity-0 md:group-hover:opacity-100"
                     href={buildHrefForNew(day)}
                   >
                     <PlusIcon className="size-4" />
@@ -582,8 +582,8 @@ export function SessionCalendar({
 
         <div
           className={cn(
-            "flex flex-wrap items-center gap-3 px-3 py-2 text-xs text-text-tertiary md:px-4",
-            "max-md:border-0 md:border-t md:border-border-tertiary"
+            "flex flex-wrap items-center gap-3 px-3 py-2 text-text-tertiary text-xs md:px-4",
+            "max-md:border-0 md:border-border-tertiary md:border-t"
           )}
         >
           {(["TRAINING", "MATCH", "RECOVERY", "OTHER"] as const).map((type) => (

@@ -111,12 +111,12 @@ export function InjuryLogForm({
       className={
         layout === "dialog"
           ? "space-y-4"
-          : "space-y-4 border-t border-border-secondary pt-4"
+          : "space-y-4 border-border-secondary border-t pt-4"
       }
     >
       {layout === "page" ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-medium text-text-primary">
+          <h2 className="font-medium text-base text-text-primary">
             {mode === "create" ? "Registrar lesión" : "Editar lesión"}
           </h2>
           <Button onClick={onCancel} size="sm" type="button" variant="ghost">

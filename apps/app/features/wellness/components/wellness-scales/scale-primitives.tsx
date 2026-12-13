@@ -80,7 +80,7 @@ export function ScaleSlider({
       </div>
       <span
         className={cn(
-          "inline-flex shrink-0 items-baseline gap-1 font-semibold tabular-nums text-text-primary",
+          "inline-flex shrink-0 items-baseline gap-1 font-semibold text-text-primary tabular-nums",
           sizeClass(size, "text-[11px]", "text-sm")
         )}
       >
@@ -130,7 +130,7 @@ export function ScaleSegmented({
             {size === "md" ? (
               <span
                 className={cn(
-                  "text-[9px] font-medium",
+                  "font-medium text-[9px]",
                   on ? "text-brand-foreground/90" : "text-text-tertiary"
                 )}
               >
@@ -251,7 +251,7 @@ export function ScaleThermometer({
       />
       <div
         className={cn(
-          "absolute left-1/2 -translate-x-1/2 rounded-sm",
+          "-translate-x-1/2 absolute left-1/2 rounded-sm",
           tone,
           sizeClass(size, "w-0.5", "w-1")
         )}

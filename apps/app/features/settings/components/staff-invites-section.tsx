@@ -173,7 +173,7 @@ export function StaffInvitesSection({
                 <p className="truncate text-sm text-text-primary">
                   {invite.email}
                 </p>
-                <p className="text-xs text-text-secondary">
+                <p className="text-text-secondary text-xs">
                   {roleLabel(invite.role)} · caduca{" "}
                   {new Date(invite.expiresAt).toLocaleDateString("es")}
                 </p>

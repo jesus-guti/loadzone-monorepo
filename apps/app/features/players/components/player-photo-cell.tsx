@@ -99,7 +99,7 @@ export function PlayerPhotoCell({
     <div className="flex items-center">
       <button
         className={cn(
-          "group relative  transition-opacity",
+          "group relative transition-opacity",
           isPending && "pointer-events-none opacity-70"
         )}
         onClick={() => inputReference.current?.click()}
@@ -112,7 +112,7 @@ export function PlayerPhotoCell({
         }}
         type="button"
       >
-        <Avatar className="size-10  border border-border-secondary">
+        <Avatar className="size-10 border border-border-secondary">
           {previewUrl || currentImageUrl ? (
             <AvatarImage
               alt={playerName}
@@ -120,11 +120,11 @@ export function PlayerPhotoCell({
               src={previewUrl ?? currentImageUrl ?? undefined}
             />
           ) : null}
-          <AvatarFallback className=" bg-bg-secondary text-xs font-semibold text-text-primary">
+          <AvatarFallback className="bg-bg-secondary font-semibold text-text-primary text-xs">
             {getInitials(playerName)}
           </AvatarFallback>
         </Avatar>
-        <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
+        <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
           {currentImageUrl || previewUrl ? (
             <UploadSimpleIcon className="size-3" />
           ) : (

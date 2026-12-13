@@ -79,7 +79,7 @@ export function HoverBorderGradient<T extends React.ElementType = "button">({
   return (
     <Tag
       className={cn(
-        "relative flex h-min w-fit flex-col items-center justify-center overflow-visible rounded-full border bg-black/20 p-px box-decoration-clone transition duration-500 hover:bg-black/10 dark:bg-white/20",
+        "relative flex h-min w-fit flex-col items-center justify-center overflow-visible rounded-full border bg-black/20 box-decoration-clone p-px transition duration-500 hover:bg-black/10 dark:bg-white/20",
         containerClassName
       )}
       onMouseEnter={() => {

@@ -32,7 +32,7 @@ export type EditableSession = {
 };
 
 type EditSessionFormProps = {
-  readonly locations: ReadonlyArray<string>;
+  readonly locations: readonly string[];
   readonly session: EditableSession;
 };
 
@@ -260,18 +260,18 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                 onClick={() => setScope("instance")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-text-primary text-sm">
+                  <span className="font-medium text-sm text-text-primary">
                     Solo esta sesión
                   </span>
                   <div
-                    className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "instance" ? "border-brand" : "border-border-tertiary"}`}
+                    className={`flex h-4 w-4 items-center justify-center rounded-full border ${scope === "instance" ? "border-brand" : "border-border-tertiary"}`}
                   >
                     {scope === "instance" && (
                       <div className="h-2 w-2 rounded-full bg-brand" />
                     )}
                   </div>
                 </div>
-                <span className="text-xs text-text-secondary">
+                <span className="text-text-secondary text-xs">
                   Los cambios solo afectarán a esta instancia.
                 </span>
               </label>
@@ -285,18 +285,18 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
                 onClick={() => setScope("futureAndCurrent")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-text-primary text-sm">
+                  <span className="font-medium text-sm text-text-primary">
                     Esta y siguientes
                   </span>
                   <div
-                    className={`h-4 w-4 rounded-full border flex items-center justify-center ${scope === "futureAndCurrent" ? "border-brand" : "border-border-tertiary"}`}
+                    className={`flex h-4 w-4 items-center justify-center rounded-full border ${scope === "futureAndCurrent" ? "border-brand" : "border-border-tertiary"}`}
                   >
                     {scope === "futureAndCurrent" && (
                       <div className="h-2 w-2 rounded-full bg-brand" />
                     )}
                   </div>
                 </div>
-                <span className="text-xs text-text-secondary">
+                <span className="text-text-secondary text-xs">
                   Los cambios afectarán a esta sesión y a todas las futuras.
                 </span>
               </label>

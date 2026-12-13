@@ -19,7 +19,7 @@ export const getPlayerRiskProfile = tool({
       },
     });
 
-    if (!player) return { error: "Player not found" };
+    if (!player) { return { error: "Player not found" }; }
 
     const stats = await database.playerDailyStats.findMany({
       where: { playerId },

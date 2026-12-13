@@ -126,7 +126,7 @@ export function CreateTeamPilot() {
         </FieldGroup>
 
         {rootError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="text-destructive text-sm" role="alert">
             {rootError}
           </p>
         ) : null}
@@ -139,7 +139,7 @@ export function CreateTeamPilot() {
           {form.formState.isSubmitting ? "Creando..." : "Crear club y equipo"}
         </Button>
 
-        <p className="text-xs text-text-tertiary">
+        <p className="text-text-tertiary text-xs">
           Stub: club &quot;fail&quot; → fieldErrors; equipo &quot;root&quot; →
           formError; club &quot;toast&quot; → toastError.
         </p>

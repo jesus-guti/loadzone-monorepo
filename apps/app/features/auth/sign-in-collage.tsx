@@ -6,7 +6,7 @@ const frames = [
 
 export function SignInCollage() {
   return (
-    <div className="relative hidden h-full min-h-dvh overflow-hidden border-r border-border-secondary bg-bg-secondary lg:block">
+    <div className="relative hidden h-full min-h-dvh overflow-hidden border-border-secondary border-r bg-bg-secondary lg:block">
       <div className="flex h-full flex-col justify-center gap-4 px-10">
         {frames.map((frame, index) => (
           <article
@@ -14,10 +14,10 @@ export function SignInCollage() {
             key={frame.label}
             style={{ marginLeft: index * 28 }}
           >
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+            <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
               {frame.label}
             </p>
-            <p className="mt-1 text-sm font-medium text-text-primary">
+            <p className="mt-1 font-medium text-sm text-text-primary">
               {frame.caption}
             </p>
             <div className="mt-4 space-y-2">

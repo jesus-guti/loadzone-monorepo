@@ -60,7 +60,7 @@ function formatDaysOut(startDate: string, todayCivil: string): string {
 
 function SectionHeading({ children }: { readonly children: string }) {
   return (
-    <h2 className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+    <h2 className="font-medium text-text-secondary text-xs uppercase tracking-wide">
       {children}
     </h2>
   );
@@ -68,7 +68,7 @@ function SectionHeading({ children }: { readonly children: string }) {
 
 function EmptySectionHint({ children }: { readonly children: string }) {
   return (
-    <p className="border-t border-border-secondary px-3 py-4 text-sm text-text-secondary">
+    <p className="border-border-secondary border-t px-3 py-4 text-sm text-text-secondary">
       {children}
     </p>
   );
@@ -96,12 +96,12 @@ function ActiveInjuryCard({
         <InjuryBodyFigure regionIds={injury.regionIds} />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate text-base font-semibold text-text-primary">
+            <span className="truncate font-semibold text-base text-text-primary">
               {injury.playerName}
             </span>
             <Badge variant="destructive">Lesionado</Badge>
           </div>
-          <p className="text-sm font-medium text-text-primary">
+          <p className="font-medium text-sm text-text-primary">
             {regionText(injury)}
           </p>
           <p className="text-sm text-text-secondary">
@@ -119,7 +119,7 @@ function ActiveInjuryCard({
 
 function ClosedInjuryRow({ injury }: { readonly injury: TeamInjuryListItem }) {
   return (
-    <li className="border-t border-border-secondary">
+    <li className="border-border-secondary border-t">
       <Link
         className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 hover:bg-bg-tertiary/40"
         href={playerProfileHref(injury.playerId)}
@@ -152,7 +152,7 @@ function PainAlertRow({
   readonly onRegister: (alert: TeamPainAlertListItem) => void;
 }) {
   return (
-    <li className="border-t border-border-secondary">
+    <li className="border-border-secondary border-t">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -217,8 +217,8 @@ export function TeamInjuriesList({
 
   if (isFullyEmpty) {
     return (
-      <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-10 text-center">
-        <h3 className="text-base font-semibold text-text-primary">
+      <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-10 text-center">
+        <h3 className="font-semibold text-base text-text-primary">
           Nadie lesionado
         </h3>
         <p className="mt-1 max-w-sm text-sm text-text-secondary">
@@ -269,9 +269,9 @@ export function TeamInjuriesList({
         )}
       </section>
       <Collapsible className="space-y-2 lg:col-start-1 lg:row-start-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+        <h2 className="font-medium text-text-secondary text-xs uppercase tracking-wide">
           <CollapsibleTrigger className="group flex items-center gap-1 uppercase">
-            <CaretDownIcon className="size-3 -rotate-90 group-data-[panel-open]:rotate-0" />
+            <CaretDownIcon className="-rotate-90 size-3 group-data-[panel-open]:rotate-0" />
             Histórico
           </CollapsibleTrigger>
         </h2>

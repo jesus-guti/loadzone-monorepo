@@ -104,10 +104,10 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
   if (isPrototypeLabToken(token)) {
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center gap-4 px-5 text-text-primary">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-premium">
+        <p className="font-bold text-[10px] text-premium uppercase tracking-[0.18em]">
           PROTOTIPO · DD-05
         </p>
-        <h1 className="text-2xl font-semibold">Lab de check-in</h1>
+        <h1 className="font-semibold text-2xl">Lab de check-in</h1>
         <p className="text-sm text-text-secondary">
           Añade{" "}
           <code className="rounded bg-bg-tertiary px-1.5 py-0.5 text-xs">

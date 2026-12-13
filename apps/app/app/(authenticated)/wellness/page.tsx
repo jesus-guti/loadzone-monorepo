@@ -104,7 +104,7 @@ const WellnessPage = async () => {
           />
         </div>
       </Header>
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-6 pt-2 md:gap-8 md:px-6">
+      <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-6 md:gap-8 md:px-6">
         {showBaselineEmpty ? (
           <WellnessBaselineEmptyStates
             needsPlayers={needsPlayers}

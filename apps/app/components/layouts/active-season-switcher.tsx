@@ -86,7 +86,7 @@ export function ActiveSeasonSwitcher({
           <SelectGroup>
             <SelectLabel>Temporadas</SelectLabel>
             {activeTeamSeasons.length === 0 ? (
-              <div className="px-1.5 py-2 text-xs text-text-secondary">
+              <div className="px-1.5 py-2 text-text-secondary text-xs">
                 No hay temporadas todavía
               </div>
             ) : (
@@ -96,7 +96,7 @@ export function ActiveSeasonSwitcher({
                     <span className="font-medium text-text-primary">
                       {season.label}
                     </span>
-                    <span className="truncate text-xs text-text-secondary">
+                    <span className="truncate text-text-secondary text-xs">
                       {season.name}
                     </span>
                   </span>

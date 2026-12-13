@@ -79,7 +79,7 @@ export function StaffInviteAcceptForm({
         <>
           <div className="space-y-1">
             <label
-              className="text-sm font-medium text-text-primary"
+              className="font-medium text-sm text-text-primary"
               htmlFor="invite-name"
             >
               Nombre (opcional)
@@ -92,7 +92,7 @@ export function StaffInviteAcceptForm({
           </div>
           <div className="space-y-1">
             <label
-              className="text-sm font-medium text-text-primary"
+              className="font-medium text-sm text-text-primary"
               htmlFor="invite-password"
             >
               Contraseña
@@ -106,13 +106,13 @@ export function StaffInviteAcceptForm({
               type="password"
               value={password}
             />
-            <p className="text-xs text-text-secondary">Mínimo 8 caracteres.</p>
+            <p className="text-text-secondary text-xs">Mínimo 8 caracteres.</p>
           </div>
         </>
       )}
 
       {error ? (
-        <p className="bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
+        <p className="bg-danger/10 px-3 py-2 text-danger text-sm">{error}</p>
       ) : null}
 
       <Button disabled={isPending} type="submit">
