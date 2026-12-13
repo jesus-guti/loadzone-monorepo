@@ -105,7 +105,11 @@ describe("createSession", () => {
       form("TRAINING", "2026-12-16T17:30:00.000Z")
     );
 
-    expect(result).toEqual({ success: true, sessionId: "ses-new" });
+    expect(result).toEqual({
+      success: true,
+      sessionId: "ses-new",
+      href: "/sessions",
+    });
     expect(savedSession()).toEqual(
       expect.objectContaining({
         title: "MD-4",
