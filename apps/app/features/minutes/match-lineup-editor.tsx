@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDndContext,
+  useDraggable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { Button } from "@repo/design-system/components/button";
 import {
   Sheet,
@@ -7,6 +18,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@repo/design-system/components/sheet";
+import { cn } from "@repo/design-system/lib/utils";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import { saveMatchLineup } from "./actions";
 import {
@@ -26,12 +38,38 @@ import {
   assignSlot,
   initials,
   pitchState,
+  type Slots,
   STARTER_COUNT,
   shortName,
   substitutionError,
   toSlots,
 } from "./lineup";
-import { Pitch, PlayerBubble, type PlayerChip } from "./pitch";
+import {
+  Pitch,
+  PlayerBubble,
+  type PlayerChip,
+  playerDragId,
+  playerIdFromDragId,
+  slotIndexFromDropId,
+} from "./pitch";
+
+const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
+
+const POINTER_DRAG_OPTIONS: {
+  readonly activationConstraint: { readonly distance: number };
+} = {
+  activationConstraint: { distance: 8 },
+};
+
+const SILENT_LINEUP_ANNOUNCEMENTS = {
+  onDragStart(): undefined {},
+  onDragOver(): undefined {},
+  onDragEnd(): undefined {},
+  onDragCancel(): undefined {},
+};
+
+const BENCH_BUTTON_CLASS =
+  "flex min-h-11 min-w-0 flex-col items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export type PlayerOption = {
   readonly id: string;
@@ -92,6 +130,147 @@ function Section(props: {
   );
 }
 
+function useFinePointer(): boolean {
+  const [fine, setFine] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") {
+      return;
+    }
+    const media = window.matchMedia(FINE_POINTER_QUERY);
+    const sync = (): void => {
+      setFine(media.matches);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+    };
+  }, []);
+  return fine;
+}
+
+function LineupDragOverlay(props: {
+  readonly chipFor: (playerId: string) => PlayerChip;
+}): ReactElement {
+  const { active } = useDndContext();
+  const playerId = playerIdFromDragId(active?.id);
+  return (
+    <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
+      {playerId ? (
+        <div aria-hidden="true" className="size-full">
+          <PlayerBubble chip={props.chipFor(playerId)} selected={false} />
+        </div>
+      ) : null}
+    </DragOverlay>
+  );
+}
+
+function ActiveLineupDrag(props: {
+  readonly onDrop: (target: number | null, playerId: string | null) => void;
+  readonly chipFor: (playerId: string) => PlayerChip;
+  readonly children: ReactNode;
+}): ReactElement {
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_DRAG_OPTIONS));
+  function onDragEnd(event: DragEndEvent): void {
+    const playerId = playerIdFromDragId(event.active.id);
+    if (playerId === null) {
+      return;
+    }
+    props.onDrop(
+      event.over ? slotIndexFromDropId(event.over.id) : null,
+      playerId
+    );
+  }
+  return (
+    <DndContext
+      accessibility={{
+        announcements: SILENT_LINEUP_ANNOUNCEMENTS,
+        screenReaderInstructions: {
+          draggable:
+            "Arrastra una burbuja al campo o toca un puesto para elegir titular.",
+        },
+      }}
+      autoScroll={false}
+      collisionDetection={pointerWithin}
+      onDragEnd={onDragEnd}
+      sensors={sensors}
+    >
+      {props.children}
+      <LineupDragOverlay chipFor={props.chipFor} />
+    </DndContext>
+  );
+}
+
+function LineupDragRoot(props: {
+  readonly enabled: boolean;
+  readonly onDrop: (target: number | null, playerId: string | null) => void;
+  readonly chipFor: (playerId: string) => PlayerChip;
+  readonly children: ReactNode;
+}): ReactElement {
+  if (!props.enabled) {
+    return <>{props.children}</>;
+  }
+  return (
+    <ActiveLineupDrag chipFor={props.chipFor} onDrop={props.onDrop}>
+      {props.children}
+    </ActiveLineupDrag>
+  );
+}
+
+function DraggableBenchButton(props: {
+  readonly playerId: string;
+  readonly pressed: boolean;
+  readonly chip: PlayerChip;
+  readonly onPress: () => void;
+}): ReactElement {
+  const { isDragging, listeners, setNodeRef } = useDraggable({
+    id: playerDragId(props.playerId),
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      {...listeners}
+      aria-pressed={props.pressed}
+      className={cn(BENCH_BUTTON_CLASS, isDragging && "opacity-40")}
+      data-drag-source={isDragging ? "true" : undefined}
+      data-lineup-draggable="true"
+      onClick={props.onPress}
+    >
+      <PlayerBubble chip={props.chip} selected={props.pressed} />
+    </button>
+  );
+}
+
+function BenchPlayerButton(props: {
+  readonly drag: boolean;
+  readonly playerId: string;
+  readonly pressed: boolean;
+  readonly chip: PlayerChip;
+  readonly onPress: () => void;
+}): ReactElement {
+  if (props.drag) {
+    return (
+      <DraggableBenchButton
+        chip={props.chip}
+        onPress={props.onPress}
+        playerId={props.playerId}
+        pressed={props.pressed}
+      />
+    );
+  }
+  return (
+    <button
+      aria-pressed={props.pressed}
+      className={BENCH_BUTTON_CLASS}
+      onClick={props.onPress}
+      type="button"
+    >
+      <PlayerBubble chip={props.chip} selected={props.pressed} />
+    </button>
+  );
+}
+
 function Stepper(props: {
   readonly label: string;
   readonly value: string;
@@ -122,6 +301,7 @@ function Stepper(props: {
 }
 
 export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
+  const finePointer = useFinePointer();
   const [formation, setFormation] = useState<Formation>(props.initialFormation);
   const [slots, setSlots] = useState(() =>
     toSlots(
@@ -129,7 +309,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       new Set(props.players.map((player) => player.id))
     )
   );
-  const [bench, setBench] = useState<string[]>(() =>
+  const [bench, setBench] = useState<readonly string[]>(() =>
     props.initialBench.filter((id) =>
       props.players.some((player) => player.id === id)
     )
@@ -138,6 +318,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
   const [editing, setEditing] = useState(
     () => slots.filter(Boolean).length < STARTER_COUNT
   );
+  const dragEnabled = editing && finePointer;
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [outId, setOutId] = useState<string | null>(null);
   const [inId, setInId] = useState<string | null>(null);
@@ -207,13 +388,41 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
     setMessage(null);
   }
 
-  function choose(playerId: string | null): void {
-    if (openSlot === null) {
-      return;
+  function placeAnnouncement(
+    before: Slots,
+    target: number,
+    playerId: string
+  ): string {
+    const occupant = before[target] ?? null;
+    const from = before.indexOf(playerId);
+    const name = nameOf(playerId);
+    if (from >= 0 && occupant !== null && occupant !== playerId) {
+      return `${name} y ${nameOf(occupant)} intercambian el puesto`;
     }
-    setSlots((current) => assignSlot(current, openSlot, playerId));
-    setBench((current) => current.filter((id) => id !== playerId));
-    setOpenSlot(null);
+    if (from >= 0) {
+      return `${name} cambia de puesto`;
+    }
+    if (occupant === null) {
+      return `${name} pasa a titular`;
+    }
+    return `${name} entra y ${nameOf(occupant)} pasa al banquillo`;
+  }
+
+  function choose(target: number | null, playerId: string | null): void {
+    const next = assignSlot(slots, bench, target, playerId);
+    const changed = next.slots !== slots || next.bench !== bench;
+    if (next.slots !== slots) {
+      setSlots(next.slots);
+    }
+    if (next.bench !== bench) {
+      setBench(next.bench);
+    }
+    if (changed && playerId !== null && typeof target === "number") {
+      setMessage(placeAnnouncement(slots, target, playerId));
+    }
+    if (openSlot !== null && target === openSlot) {
+      setOpenSlot(null);
+    }
   }
 
   async function save(): Promise<void> {
@@ -222,7 +431,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       sessionId: props.sessionId,
       formation,
       starterIds,
-      benchIds: bench,
+      benchIds: [...bench],
       substitutions: subs,
     });
     setPending(false);
@@ -235,8 +444,22 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
     (player) => !slots.includes(player.id)
   );
 
+  function dragChip(id: string): PlayerChip {
+    const face = chip(id);
+    if (slots.includes(id)) {
+      return face;
+    }
+    return {
+      ...face,
+      detail: bench.includes(id) ? "Banquillo" : "Fuera",
+    };
+  }
+
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-5">
+    <div
+      className="mx-auto flex w-full max-w-md flex-col gap-5"
+      data-lineup-drag={dragEnabled ? "on" : "off"}
+    >
       <div className="flex items-center justify-between gap-3">
         <select
           aria-label="Sistema de juego"
@@ -272,66 +495,48 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
         </Button>
       </div>
 
-      <Pitch
-        chip={chip}
-        formation={formation}
-        onSlot={(index) => {
-          if (editing || !changesOpen) {
-            if (editing || (slots[index] ?? null) === null) {
-              setOpenSlot(index);
+      <LineupDragRoot chipFor={dragChip} enabled={dragEnabled} onDrop={choose}>
+        <Pitch
+          chip={chip}
+          drag={dragEnabled}
+          formation={formation}
+          onSlot={(index) => {
+            if (editing || !changesOpen) {
+              if (editing || (slots[index] ?? null) === null) {
+                setOpenSlot(index);
+              }
+              return;
             }
-            return;
-          }
-          const id = slots[index] ?? null;
-          if (id === null) {
-            setOpenSlot(index);
-          } else if (now.onPitch.has(id)) {
-            setOutId((current) => (current === id ? null : id));
-          }
-        }}
-        selectedId={changesOpen && outReady ? outId : null}
-        slots={slots}
-      />
+            const id = slots[index] ?? null;
+            if (id === null) {
+              setOpenSlot(index);
+            } else if (now.onPitch.has(id)) {
+              setOutId((current) => (current === id ? null : id));
+            }
+          }}
+          selectedId={changesOpen && outReady ? outId : null}
+          slots={slots}
+        />
 
-      <Section title={`Banquillo · ${bench.length}`}>
-        {editing ? (
-          <p className="text-sm text-text-secondary">
-            Toca un puesto para elegir titular. Marca aquí quién va al
-            banquillo.
-          </p>
-        ) : null}
-        <div className="grid grid-cols-3 gap-2">
-          {(editing ? outsideEleven.map((player) => player.id) : bench).map(
-            (id) => {
-              const onBench = bench.includes(id);
-              const selected = editing ? onBench : inReady && inId === id;
-              // A substitute on the pitch is picked here to leave again.
-              const onPitch = changesOpen && !editing && now.onPitch.has(id);
-              const pressed = selected || (onPitch && outId === id);
-              const face = chip(id);
-              return (
-                <button
-                  aria-pressed={pressed}
-                  className="flex min-h-11 min-w-0 flex-col items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  key={id}
-                  onClick={() => {
-                    if (editing) {
-                      setBench((current) =>
-                        onBench
-                          ? current.filter((item) => item !== id)
-                          : [...current, id]
-                      );
-                    } else if (!changesOpen) {
-                      return;
-                    } else if (onPitch) {
-                      setOutId((current) => (current === id ? null : id));
-                    } else if (now.available.has(id)) {
-                      setInId((current) => (current === id ? null : id));
-                    }
-                  }}
-                  type="button"
-                >
-                  <PlayerBubble
+        <Section title={`Banquillo · ${bench.length}`}>
+          {editing ? (
+            <p className="text-sm text-text-secondary">
+              {dragEnabled
+                ? "Arrastra una burbuja al campo o toca un puesto para elegir titular."
+                : "Toca un puesto para elegir titular. Marca aquí quién va al banquillo."}
+            </p>
+          ) : null}
+          <div className="grid grid-cols-3 gap-2">
+            {(editing ? outsideEleven.map((player) => player.id) : bench).map(
+              (id) => {
+                const onBench = bench.includes(id);
+                const selected = editing ? onBench : inReady && inId === id;
+                // A substitute on the pitch is picked here to leave again.
+                const onPitch = changesOpen && !editing && now.onPitch.has(id);
+                const pressed = selected || (onPitch && outId === id);
+                const face = chip(id);
+                return (
+                  <BenchPlayerButton
                     chip={{
                       ...face,
                       detail: editing
@@ -340,19 +545,37 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
                           : "Fuera"
                         : face.detail,
                     }}
-                    selected={pressed}
+                    drag={dragEnabled}
+                    key={id}
+                    onPress={() => {
+                      if (editing) {
+                        setBench((current) =>
+                          onBench
+                            ? current.filter((item) => item !== id)
+                            : [...current, id]
+                        );
+                      } else if (!changesOpen) {
+                        return;
+                      } else if (onPitch) {
+                        setOutId((current) => (current === id ? null : id));
+                      } else if (now.available.has(id)) {
+                        setInId((current) => (current === id ? null : id));
+                      }
+                    }}
+                    playerId={id}
+                    pressed={pressed}
                   />
-                </button>
-              );
-            }
-          )}
-        </div>
-        {!editing && bench.length === 0 ? (
-          <p className="text-sm text-text-secondary">
-            Banquillo vacío. Añade suplentes en «Editar once».
-          </p>
-        ) : null}
-      </Section>
+                );
+              }
+            )}
+          </div>
+          {!editing && bench.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              Banquillo vacío. Añade suplentes en «Editar once».
+            </p>
+          ) : null}
+        </Section>
+      </LineupDragRoot>
 
       {changesOpen && !editing ? (
         <div className="flex flex-col gap-2 rounded-md border border-border-secondary bg-bg-secondary p-3">
@@ -495,7 +718,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               <li>
                 <button
                   className="min-h-11 w-full text-left text-text-secondary"
-                  onClick={() => choose(null)}
+                  onClick={() => choose(openSlot, null)}
                   type="button"
                 >
                   Dejar libre
@@ -506,7 +729,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               <li className="border-border-secondary border-t" key={player.id}>
                 <button
                   className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-                  onClick={() => choose(player.id)}
+                  onClick={() => choose(openSlot, player.id)}
                   type="button"
                 >
                   <span className="truncate">{player.name}</span>
