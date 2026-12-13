@@ -14,6 +14,7 @@ Run every command from the repository root.
 - Only touch the `qa-age-band-staging` club. Staging also holds other teams.
 - Never print or log a player token or a database URL.
 - Do not test uploads: storage variables are not isolated by these scripts.
+- If `packages/database/prisma/migrations` changed versus the base branch, stop before Launch. Name the new migration folders. Do not run `prisma migrate` against staging or production. Continue only after the maintainer says staging was migrated.
 
 ## Launch
 
