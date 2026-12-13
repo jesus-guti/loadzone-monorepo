@@ -129,7 +129,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       new Set(props.players.map((player) => player.id))
     )
   );
-  const [bench, setBench] = useState<string[]>(() =>
+  const [bench, setBench] = useState<readonly string[]>(() =>
     props.initialBench.filter((id) =>
       props.players.some((player) => player.id === id)
     )
@@ -207,13 +207,17 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
     setMessage(null);
   }
 
-  function choose(playerId: string | null): void {
-    if (openSlot === null) {
-      return;
+  function choose(target: number | null, playerId: string | null): void {
+    const next = assignSlot(slots, bench, target, playerId);
+    if (next.slots !== slots) {
+      setSlots(next.slots);
     }
-    setSlots((current) => assignSlot(current, openSlot, playerId));
-    setBench((current) => current.filter((id) => id !== playerId));
-    setOpenSlot(null);
+    if (next.bench !== bench) {
+      setBench(next.bench);
+    }
+    if (openSlot !== null && target === openSlot) {
+      setOpenSlot(null);
+    }
   }
 
   async function save(): Promise<void> {
@@ -495,7 +499,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               <li>
                 <button
                   className="min-h-11 w-full text-left text-text-secondary"
-                  onClick={() => choose(null)}
+                  onClick={() => choose(openSlot, null)}
                   type="button"
                 >
                   Dejar libre
@@ -506,7 +510,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               <li className="border-border-secondary border-t" key={player.id}>
                 <button
                   className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-                  onClick={() => choose(player.id)}
+                  onClick={() => choose(openSlot, player.id)}
                   type="button"
                 >
                   <span className="truncate">{player.name}</span>
