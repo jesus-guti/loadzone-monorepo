@@ -7,8 +7,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@repo/design-system/components/sheet";
-import { type ReactElement, type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import { saveMatchLineup } from "./actions";
+import {
+  changesAreOpen,
+  changeWindow,
+  closedChangeMessage,
+} from "./changes-window";
 import {
   FORMATION_LABEL,
   FORMATIONS,
@@ -41,7 +46,31 @@ export type MatchLineupEditorProps = {
   readonly initialStarters: readonly string[];
   readonly initialBench: readonly string[];
   readonly initialSubs: readonly SubstitutionInput[];
+  readonly startsAt: string;
+  readonly timeZone: string;
+  readonly now?: Date;
 };
+
+function useChangeClock(startsAt: string, now: Date | undefined): Date {
+  const [clock, setClock] = useState<Date>(() => now ?? new Date());
+  useEffect(() => {
+    if (now) {
+      setClock(now);
+      return;
+    }
+    const delay = new Date(startsAt).getTime() - Date.now();
+    if (delay <= 0) {
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setClock(new Date());
+    }, delay);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [now, startsAt]);
+  return clock;
+}
 
 const DEFAULT_CHANGE_MINUTE = 60;
 
@@ -115,6 +144,14 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
   const [minute, setMinute] = useState(DEFAULT_CHANGE_MINUTE);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const clock = useChangeClock(props.startsAt, props.now);
+  const kickoff = changeWindow({
+    startsAt: new Date(props.startsAt),
+    timeZone: props.timeZone,
+    now: clock,
+  });
+  const changesOpen = changesAreOpen(kickoff);
+  const closedMessage = closedChangeMessage(kickoff);
 
   const starterIds = slots.filter((id): id is string => id !== null);
   const lineup = { starterIds, benchIds: bench, substitutions: subs };
@@ -152,7 +189,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
   }
 
   function addChange(playerInId: string | null): void {
-    if (!outReady) {
+    if (!(changesOpen && outReady)) {
       return;
     }
     const next = [
@@ -239,8 +276,10 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
         chip={chip}
         formation={formation}
         onSlot={(index) => {
-          if (editing) {
-            setOpenSlot(index);
+          if (editing || !changesOpen) {
+            if (editing || (slots[index] ?? null) === null) {
+              setOpenSlot(index);
+            }
             return;
           }
           const id = slots[index] ?? null;
@@ -250,7 +289,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             setOutId((current) => (current === id ? null : id));
           }
         }}
-        selectedId={outReady ? outId : null}
+        selectedId={changesOpen && outReady ? outId : null}
         slots={slots}
       />
 
@@ -267,7 +306,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               const onBench = bench.includes(id);
               const selected = editing ? onBench : inReady && inId === id;
               // A substitute on the pitch is picked here to leave again.
-              const onPitch = !editing && now.onPitch.has(id);
+              const onPitch = changesOpen && !editing && now.onPitch.has(id);
               const pressed = selected || (onPitch && outId === id);
               const face = chip(id);
               return (
@@ -282,6 +321,8 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
                           ? current.filter((item) => item !== id)
                           : [...current, id]
                       );
+                    } else if (!changesOpen) {
+                      return;
                     } else if (onPitch) {
                       setOutId((current) => (current === id ? null : id));
                     } else if (now.available.has(id)) {
@@ -313,7 +354,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
         ) : null}
       </Section>
 
-      {editing ? null : (
+      {changesOpen && !editing ? (
         <div className="flex flex-col gap-2 rounded-md border border-border-secondary bg-bg-secondary p-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <p className="min-w-0 rounded-sm border border-border-primary border-dashed bg-bg-primary p-2">
@@ -357,7 +398,10 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
+      {closedMessage ? (
+        <p className="text-sm text-text-secondary">{closedMessage}</p>
+      ) : null}
 
       <Section title={`Cambios · ${subs.length}`}>
         {subs.length === 0 ? (
@@ -388,20 +432,22 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
                     : "Expulsión"}
                 </span>
               </span>
-              <Button
-                aria-label={`Borrar el cambio del minuto ${change.minute}`}
-                className="size-11"
-                onClick={() => {
-                  setSubs((current) =>
-                    current.filter((_, position) => position !== index)
-                  );
-                  setMessage(null);
-                }}
-                type="button"
-                variant="ghost"
-              >
-                ✕
-              </Button>
+              {changesOpen ? (
+                <Button
+                  aria-label={`Borrar el cambio del minuto ${change.minute}`}
+                  className="size-11"
+                  onClick={() => {
+                    setSubs((current) =>
+                      current.filter((_, position) => position !== index)
+                    );
+                    setMessage(null);
+                  }}
+                  type="button"
+                  variant="ghost"
+                >
+                  ✕
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>

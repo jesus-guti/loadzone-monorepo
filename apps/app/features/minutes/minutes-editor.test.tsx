@@ -28,6 +28,8 @@ describe("MinutesEditor", () => {
         players={players}
         sessionId="session-1"
         sharedMinutes={null}
+        startsAt="2020-01-01T12:00:00.000Z"
+        timeZone="Europe/Madrid"
       />
     );
 
@@ -58,6 +60,8 @@ describe("MinutesEditor", () => {
         ]}
         sessionId="session-3"
         sharedMinutes={null}
+        startsAt="2020-01-01T12:00:00.000Z"
+        timeZone="Europe/Madrid"
       />
     );
 
@@ -81,6 +85,8 @@ describe("MinutesEditor", () => {
         players={players}
         sessionId="session-2"
         sharedMinutes={80}
+        startsAt="2020-01-01T12:00:00.000Z"
+        timeZone="Europe/Madrid"
       />
     );
 

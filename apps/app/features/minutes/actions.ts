@@ -4,6 +4,10 @@ import { database } from "@repo/database";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
+  changeWindow,
+  substitutionsUnchanged,
+} from "@/features/minutes/changes-window";
+import {
   FORMATIONS,
   type Formation,
   minutesPlayedByPlayer,
@@ -50,6 +54,15 @@ async function sessionForStaff(sessionId: string) {
       teamId: true,
       type: true,
       status: true,
+      startsAt: true,
+      team: { select: { timezone: true } },
+      lineup: {
+        select: {
+          substitutions: {
+            select: { minute: true, playerOutId: true, playerInId: true },
+          },
+        },
+      },
     },
   });
   if (!session || session.status === "CANCELLED") {
@@ -111,6 +124,20 @@ export async function saveMatchLineup(
     }
     if (session.type !== "MATCH") {
       return { success: false, error: "Esta sesión no es un partido" };
+    }
+    const kickoff = changeWindow({
+      startsAt: session.startsAt,
+      timeZone: session.team.timezone,
+      now: new Date(),
+    });
+    if (
+      kickoff.status === "closed" &&
+      !substitutionsUnchanged(
+        session.lineup?.substitutions ?? [],
+        data.substitutions
+      )
+    ) {
+      return { success: false, error: kickoff.message };
     }
     const roster = await database.player.findMany({
       where: {
