@@ -53,6 +53,7 @@ export type SessionDetailAttendanceRow = {
 export type SessionDetailModel = {
   readonly id: string;
   readonly title: string;
+  readonly description: string | null;
   readonly location: string | null;
   readonly notes: string | null;
   readonly type: SessionType;
@@ -101,6 +102,11 @@ export function SessionDetailBody({
             <CardTitle className="text-xl font-semibold tracking-tight text-text-primary">
               {session.title}
             </CardTitle>
+            {session.description ? (
+              <p className="text-sm text-text-secondary">
+                {session.description}
+              </p>
+            ) : null}
           </CardHeader>
           <CardContent className="space-y-3 px-0 pb-0">
             <p className="mt-2 text-sm text-text-secondary">

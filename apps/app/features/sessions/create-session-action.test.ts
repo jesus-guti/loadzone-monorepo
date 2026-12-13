@@ -1,0 +1,185 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const stubs = vi.hoisted(() => ({
+  getCurrentStaffContext: vi.fn(),
+  revalidatePath: vi.fn(),
+  findMany: vi.fn(),
+  create: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: stubs.revalidatePath,
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+}));
+
+vi.mock("@/lib/auth-context", () => ({
+  getCurrentStaffContext: stubs.getCurrentStaffContext,
+}));
+
+vi.mock("@repo/database", () => ({
+  database: {
+    teamSession: {
+      findMany: stubs.findMany,
+      create: stubs.create,
+    },
+  },
+}));
+
+import { createSession } from "./actions/session-actions";
+
+type CreatedSession = {
+  readonly title: string;
+  readonly description: string | null;
+  readonly type: string;
+};
+
+function isCreatedCall(
+  value: unknown
+): value is { readonly data: CreatedSession } {
+  if (typeof value !== "object" || value === null || !("data" in value)) {
+    return false;
+  }
+  const data: unknown = value.data;
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  return (
+    "title" in data &&
+    typeof data.title === "string" &&
+    "description" in data &&
+    (typeof data.description === "string" || data.description === null) &&
+    "type" in data &&
+    typeof data.type === "string"
+  );
+}
+
+function savedSession(): CreatedSession {
+  const call: unknown = stubs.create.mock.calls[0]?.[0];
+  if (!isCreatedCall(call)) {
+    throw new Error("create was not called with a session");
+  }
+  return call.data;
+}
+
+function form(type: string, startsAt: string): FormData {
+  const data = new FormData();
+  data.set("type", type);
+  data.set("startsAt", startsAt);
+  return data;
+}
+
+describe("createSession", () => {
+  beforeEach(() => {
+    stubs.getCurrentStaffContext.mockReset();
+    stubs.revalidatePath.mockReset();
+    stubs.findMany.mockReset();
+    stubs.create.mockReset();
+    stubs.getCurrentStaffContext.mockResolvedValue({
+      club: { id: "club-1" },
+      activeTeam: {
+        id: "team-1",
+        timezone: "Europe/Madrid",
+        preSessionReminderMinutes: 60,
+        postSessionReminderMinutes: 30,
+      },
+      membershipId: "mem-1",
+    });
+    stubs.findMany.mockResolvedValue([]);
+    stubs.create.mockResolvedValue({ id: "ses-new" });
+  });
+
+  it("saves a Wednesday training before Sunday as MD-4 with the strength line", async () => {
+    stubs.findMany.mockResolvedValue([
+      {
+        startsAt: new Date("2026-12-19T23:30:00.000Z"),
+        status: "SCHEDULED",
+        timezone: "Europe/Madrid",
+      },
+    ]);
+
+    const result = await createSession(
+      { success: false },
+      form("TRAINING", "2026-12-16T17:30:00.000Z")
+    );
+
+    expect(result).toEqual({
+      success: true,
+      sessionId: "ses-new",
+      href: "/sessions",
+    });
+    expect(savedSession()).toEqual(
+      expect.objectContaining({
+        title: "MD-4",
+        description: "Fuerza (tensión)",
+        type: "TRAINING",
+      })
+    );
+  });
+
+  it("keeps Entrenamiento and writes no description when no match is close", async () => {
+    const result = await createSession(
+      { success: false },
+      form("TRAINING", "2026-12-16T17:30:00.000Z")
+    );
+
+    expect(result.success).toBe(true);
+    expect(savedSession().title).toBe("Entrenamiento");
+    expect(savedSession().description).toBeNull();
+  });
+
+  it("ignores a cancelled match", async () => {
+    stubs.findMany.mockResolvedValue([
+      {
+        startsAt: new Date("2026-12-19T23:30:00.000Z"),
+        status: "CANCELLED",
+        timezone: "Europe/Madrid",
+      },
+    ]);
+
+    const result = await createSession(
+      { success: false },
+      form("TRAINING", "2026-12-16T17:30:00.000Z")
+    );
+
+    expect(result.success).toBe(true);
+    expect(savedSession().title).toBe("Entrenamiento");
+    expect(savedSession().description).toBeNull();
+  });
+
+  it("keeps a match titled Partido", async () => {
+    stubs.findMany.mockResolvedValue([
+      {
+        startsAt: new Date("2026-12-19T23:30:00.000Z"),
+        status: "SCHEDULED",
+        timezone: "Europe/Madrid",
+      },
+    ]);
+
+    const result = await createSession(
+      { success: false },
+      form("MATCH", "2026-12-19T23:30:00.000Z")
+    );
+
+    expect(result.success).toBe(true);
+    const saved = savedSession();
+    expect(saved.title).toBe("Partido");
+    expect(saved.description).toBeNull();
+    expect(saved.type).toBe("MATCH");
+  });
+
+  it("does not create a recovery under a new title", async () => {
+    const result = await createSession(
+      { success: false },
+      form("RECOVERY", "2026-12-14T17:30:00.000Z")
+    );
+
+    expect(result).toEqual({
+      success: false,
+      error: "Elige el tipo y la hora.",
+    });
+    expect(stubs.create).not.toHaveBeenCalled();
+  });
+});

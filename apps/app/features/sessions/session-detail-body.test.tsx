@@ -26,6 +26,7 @@ function session(type: SessionDetailModel["type"]): SessionDetailModel {
   return {
     id: "session-1",
     title: type === "MATCH" ? "Partido" : "Entrenamiento MD-1",
+    description: null,
     location: "Campo 1",
     notes: null,
     type,
@@ -96,5 +97,20 @@ describe("session detail body", () => {
     expect(
       screen.queryByRole("button", { name: "Guardar alineación" })
     ).toBeNull();
+  });
+
+  it("shows the short description under the title when it exists", () => {
+    render(
+      <SessionDetailBody
+        attendanceRows={attendance}
+        lineup={null}
+        session={{
+          ...session("TRAINING"),
+          description: "Activación y rondos.",
+        }}
+      />
+    );
+
+    expect(screen.getByText("Activación y rondos.")).toBeTruthy();
   });
 });

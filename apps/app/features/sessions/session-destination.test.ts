@@ -4,6 +4,7 @@ const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
   findFirst: vi.fn(),
+  findMany: vi.fn(),
   update: vi.fn(),
   create: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock("@repo/database", () => ({
   database: {
     teamSession: {
       findFirst: stubs.findFirst,
+      findMany: stubs.findMany,
       update: stubs.update,
       create: stubs.create,
     },
@@ -33,6 +35,7 @@ describe("session open routes", () => {
     stubs.getCurrentStaffContext.mockReset();
     stubs.revalidatePath.mockReset();
     stubs.findFirst.mockReset();
+    stubs.findMany.mockReset();
     stubs.update.mockReset();
     stubs.create.mockReset();
     stubs.getCurrentStaffContext.mockResolvedValue({
@@ -46,6 +49,7 @@ describe("session open routes", () => {
       membershipId: "mem-1",
     });
     stubs.create.mockResolvedValue({ id: "created-1" });
+    stubs.findMany.mockResolvedValue([]);
     stubs.update.mockResolvedValue({ id: "match-1" });
     stubs.findFirst.mockResolvedValue({
       id: "match-1",
