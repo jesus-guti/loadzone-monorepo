@@ -84,7 +84,8 @@ const SessionDetailPage = async ({
   const lineup = isMatch
     ? await loadLineupEditorState(
         session,
-        staffContext.activeTeam.defaultFormation
+        staffContext.activeTeam.defaultFormation,
+        staffContext.activeTeam.timezone
       )
     : null;
   const players = isMatch

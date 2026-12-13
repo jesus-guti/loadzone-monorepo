@@ -43,12 +43,15 @@ export type LineupEditorState = {
   readonly initialStarters: readonly string[];
   readonly initialBench: readonly string[];
   readonly initialSubs: readonly SubstitutionInput[];
+  readonly startsAt: string;
+  readonly timeZone: string;
 };
 
 /** Players and the opening lineup for the minutes editor. */
 export async function loadLineupEditorState(
   session: LineupSessionSlice,
-  teamDefault: Formation
+  teamDefault: Formation,
+  timeZone: string
 ): Promise<LineupEditorState> {
   const savedIds =
     session.lineup?.players.map((player) => player.playerId) ?? [];
@@ -88,5 +91,7 @@ export async function loadLineupEditorState(
       playerOutId: change.playerOutId,
       playerInId: change.playerInId,
     })),
+    startsAt: session.startsAt.toISOString(),
+    timeZone: timeZone.trim() || "Europe/Madrid",
   };
 }

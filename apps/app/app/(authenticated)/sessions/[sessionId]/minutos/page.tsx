@@ -45,7 +45,8 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
   }
   const editor = await loadLineupEditorState(
     session,
-    staff.activeTeam.defaultFormation
+    staff.activeTeam.defaultFormation,
+    staff.activeTeam.timezone
   );
   return (
     <>

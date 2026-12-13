@@ -48,6 +48,8 @@ const lineup: LineupEditorState = {
   initialStarters: ["p1"],
   initialBench: [],
   initialSubs: [],
+  startsAt: "2020-01-01T12:00:00.000Z",
+  timeZone: "Europe/Madrid",
 };
 
 const attendance = [
