@@ -15,6 +15,7 @@ import {
   FORMATIONS,
   type Formation,
   minutesPlayedByPlayer,
+  REGULATION_END_MINUTE,
   type SubstitutionInput,
 } from "./derive";
 import {
@@ -35,14 +36,10 @@ export type MatchLineupEditorProps = {
   readonly initialFormation: Formation;
   readonly initialStarters: readonly string[];
   readonly initialBench: readonly string[];
-  readonly initialExtraTime: boolean;
-  readonly initialStoppage: readonly [number, number, number, number];
   readonly initialSubs: readonly SubstitutionInput[];
 };
 
-const STOPPAGE_LABELS = ["1ª parte", "2ª parte", "Prórroga 1", "Prórroga 2"];
 const DEFAULT_CHANGE_MINUTE = 60;
-const MAX_STOPPAGE = 20;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -105,8 +102,6 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
     )
   );
   const [subs, setSubs] = useState<SubstitutionInput[]>([...props.initialSubs]);
-  const [extraTime, setExtraTime] = useState(props.initialExtraTime);
-  const [stops, setStops] = useState<number[]>([...props.initialStoppage]);
   const [editing, setEditing] = useState(
     () => slots.filter(Boolean).length < STARTER_COUNT
   );
@@ -119,17 +114,9 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
 
   const starterIds = slots.filter((id): id is string => id !== null);
   const lineup = { starterIds, benchIds: bench, substitutions: subs };
-  const played = minutesPlayedByPlayer({
-    ...lineup,
-    extraTime,
-    stoppageFirst: stops[0] ?? 0,
-    stoppageSecond: stops[1] ?? 0,
-    stoppageExtraFirst: stops[2] ?? 0,
-    stoppageExtraSecond: stops[3] ?? 0,
-  });
+  const played = minutesPlayedByPlayer(lineup);
   const changeError = substitutionError(lineup);
-  const lastMinute = extraTime ? 120 : 90;
-  const changeMinute = Math.min(minute, lastMinute);
+  const changeMinute = Math.min(minute, REGULATION_END_MINUTE);
   // The composer only offers what is legal once the changes up to its minute happened.
   const now = pitchState({
     ...lineup,
@@ -191,11 +178,6 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       formation,
       starterIds,
       benchIds: bench,
-      extraTime,
-      stoppageFirst: stops[0] ?? 0,
-      stoppageSecond: stops[1] ?? 0,
-      stoppageExtraFirst: stops[2] ?? 0,
-      stoppageExtraSecond: stops[3] ?? 0,
       substitutions: subs,
     });
     setPending(false);
@@ -343,7 +325,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           <Stepper
             label="Minuto del cambio"
             onStep={(step) =>
-              setMinute(clamp(changeMinute + step, 1, lastMinute))
+              setMinute(clamp(changeMinute + step, 1, REGULATION_END_MINUTE))
             }
             steps={[-5, -1, 1, 5]}
             value={`${changeMinute}'`}
@@ -416,39 +398,6 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             </li>
           ))}
         </ul>
-      </Section>
-
-      <Section title="Descuento">
-        {STOPPAGE_LABELS.slice(0, extraTime ? 4 : 2).map((label, index) => (
-          <div
-            className="flex items-center justify-between border-border-secondary border-t pt-2 text-sm"
-            key={label}
-          >
-            {label}
-            <Stepper
-              label={`Descuento ${label}`}
-              onStep={(step) =>
-                setStops((current) =>
-                  current.map((value, position) =>
-                    position === index
-                      ? clamp(value + step, 0, MAX_STOPPAGE)
-                      : value
-                  )
-                )
-              }
-              steps={[-1, 1]}
-              value={`${stops[index] ?? 0}`}
-            />
-          </div>
-        ))}
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            checked={extraTime}
-            onChange={(event) => setExtraTime(event.target.checked)}
-            type="checkbox"
-          />
-          Prórroga
-        </label>
       </Section>
 
       <div className="sticky bottom-0 z-10 flex flex-col gap-1 bg-bg-primary py-2">

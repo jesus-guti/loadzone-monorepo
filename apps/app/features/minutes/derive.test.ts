@@ -18,90 +18,61 @@ const base = {
     playerOutId: string;
     playerInId: string | null;
   }[],
-  stoppageFirst: 2,
-  stoppageSecond: 4,
-  extraTime: false,
-  stoppageExtraFirst: 1,
-  stoppageExtraSecond: 1,
 };
 
 describe("minutesPlayedByPlayer", () => {
-  it("credits starters with open play plus stoppage and leaves the bench at 0", () => {
+  it("credits a full starter with 95 and leaves the bench at 0", () => {
     const played = minutesPlayedByPlayer(base);
-    expect(played.a).toBe(90 + 2 + 4);
+    expect(played.a).toBe(95);
+    expect(played.b).toBe(95);
     expect(played.c).toBe(0);
-    expect(fullMatchLength(base)).toBe(96);
+    expect(fullMatchLength()).toBe(95);
   });
 
-  it("stops a sending-off and does not give those minutes to anyone else", () => {
+  it("stops a sending-off at that minute", () => {
     const played = minutesPlayedByPlayer({
       ...base,
-      substitutions: [{ minute: 70, playerOutId: "a", playerInId: null }],
+      substitutions: [{ minute: 30, playerOutId: "a", playerInId: null }],
     });
-    expect(played.a).toBe(70 + 2);
-    expect(played.b).toBe(96);
+    expect(played.a).toBe(30);
+    expect(played.b).toBe(95);
     expect(played.c).toBe(0);
   });
 
-  it("gives the substitute the rest of the match including second-half stoppage only", () => {
+  it("gives a substitute who enters at 60 the remaining 35", () => {
     const played = minutesPlayedByPlayer({
       ...base,
-      substitutions: [{ minute: 60, playerOutId: "a", playerInId: "c" }],
-    });
-    expect(played.a).toBe(60 + 2);
-    expect(played.c).toBe(30 + 4);
-  });
-
-  it("does not add penalty-shoot-out time and does add two extra-time halves", () => {
-    const withExtra = minutesPlayedByPlayer({
-      ...base,
-      extraTime: true,
-    });
-    expect(withExtra.a).toBe(120 + 2 + 4 + 1 + 1);
-    expect(fullMatchLength({ ...base, extraTime: true })).toBe(128);
-  });
-});
-
-describe("a lineup with no stoppage marked", () => {
-  const unmarked = {
-    ...base,
-    stoppageFirst: 0,
-    stoppageSecond: 0,
-    stoppageExtraFirst: 0,
-    stoppageExtraSecond: 0,
-  };
-
-  it("counts 95 for whoever finishes the match", () => {
-    const played = minutesPlayedByPlayer({
-      ...unmarked,
       substitutions: [{ minute: 60, playerOutId: "a", playerInId: "c" }],
     });
     expect(played).toEqual({ a: 60, b: 95, c: 35 });
-    expect(fullMatchLength(unmarked)).toBe(95);
   });
 
-  it("keeps the marked figures once either half has stoppage", () => {
-    expect(fullMatchLength({ ...unmarked, stoppageFirst: 2 })).toBe(92);
-    expect(fullMatchLength({ ...unmarked, stoppageSecond: 3 })).toBe(93);
+  it("does not add the tail when a player leaves at minute 90", () => {
+    const played = minutesPlayedByPlayer({
+      ...base,
+      substitutions: [{ minute: 90, playerOutId: "a", playerInId: "c" }],
+    });
+    expect(played.a).toBe(90);
+    expect(played.c).toBe(5);
   });
 });
 
 describe("teamDayMinutes", () => {
-  it("sums both full match lengths and ignores training on a match day", () => {
+  it("counts 95 per match and ignores training on a match day", () => {
     expect(
       teamDayMinutes([
-        { type: "MATCH", sharedMinutes: null, fullMatchLength: 96 },
-        { type: "MATCH", sharedMinutes: null, fullMatchLength: 90 },
-        { type: "TRAINING", sharedMinutes: 80, fullMatchLength: null },
+        { type: "MATCH", sharedMinutes: null },
+        { type: "MATCH", sharedMinutes: null },
+        { type: "TRAINING", sharedMinutes: 80 },
       ])
-    ).toBe(186);
+    ).toBe(190);
   });
 
   it("uses 80 per training when shared minutes are unset", () => {
     expect(
       teamDayMinutes([
-        { type: "TRAINING", sharedMinutes: null, fullMatchLength: null },
-        { type: "RECOVERY", sharedMinutes: 40, fullMatchLength: null },
+        { type: "TRAINING", sharedMinutes: null },
+        { type: "RECOVERY", sharedMinutes: 40 },
       ])
     ).toBe(120);
   });

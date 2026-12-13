@@ -5,7 +5,10 @@ import {
 } from "@repo/database/recoverable-streak";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { shouldPromptMinutes } from "@/features/minutes/derive";
+import {
+  DEFAULT_PROMPT_HOUR,
+  shouldPromptMinutes,
+} from "@/features/minutes/derive";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 function teamHour(timeZone: string, now: Date): number {
@@ -48,7 +51,7 @@ export async function MinutesBanner(): Promise<ReactElement | null> {
   const todayRows = rows.filter(
     (row) => toCivilDateString(row.startsAt, team.timezone) === today
   );
-  const promptHour = team.minutesPromptHour ?? 20;
+  const promptHour = team.minutesPromptHour ?? DEFAULT_PROMPT_HOUR;
   const visible = shouldPromptMinutes({
     hour: teamHour(team.timezone, now),
     promptHour,

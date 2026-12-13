@@ -5,7 +5,7 @@ import {
   civilDateToUtcMidnight,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
-import { fullMatchLength, teamDayMinutes } from "@/features/minutes/derive";
+import { teamDayMinutes } from "@/features/minutes/derive";
 import { buildMicrocycleSheet, type MicrocycleSheet } from "./microcycles";
 
 export async function loadMicrocycleSheet(
@@ -44,15 +44,6 @@ export async function loadMicrocycleSheet(
         type: true,
         startsAt: true,
         sharedMinutes: true,
-        lineup: {
-          select: {
-            extraTime: true,
-            stoppageFirst: true,
-            stoppageSecond: true,
-            stoppageExtraFirst: true,
-            stoppageExtraSecond: true,
-          },
-        },
       },
     }),
     database.dailyEntry.findMany({
@@ -86,7 +77,6 @@ export async function loadMicrocycleSheet(
     {
       type: "MATCH" | "TRAINING" | "RECOVERY" | "OTHER";
       sharedMinutes: number | null;
-      fullMatchLength: number | null;
     }[]
   >();
   for (const session of sessions) {
@@ -99,18 +89,6 @@ export async function loadMicrocycleSheet(
     bucket.push({
       type: session.type,
       sharedMinutes: session.sharedMinutes,
-      fullMatchLength: session.lineup
-        ? fullMatchLength({
-            starterIds: [],
-            benchIds: [],
-            substitutions: [],
-            stoppageFirst: session.lineup.stoppageFirst,
-            stoppageSecond: session.lineup.stoppageSecond,
-            extraTime: session.lineup.extraTime,
-            stoppageExtraFirst: session.lineup.stoppageExtraFirst,
-            stoppageExtraSecond: session.lineup.stoppageExtraSecond,
-          })
-        : null,
     });
     sessionsByDate.set(date, bucket);
   }
