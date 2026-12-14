@@ -60,10 +60,11 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
     "@types/ws": "^8.18.1",
-    "vitest": "^4.0.15",
+    "@vercel/blob": "^2.3.3",
     "bufferutil": "^4.0.9",
     "prisma": "7.1.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
   }
 }

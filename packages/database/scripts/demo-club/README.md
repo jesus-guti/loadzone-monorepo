@@ -6,8 +6,9 @@ change. The marker is the club slug `loadzone-demo` together with the name
 
 ## What the seed creates
 
-- One club, one team ("Primer Equipo"), the current season, 20 invented
-  players (no photos).
+- One club, one team ("Primer Equipo"), the current season and 20 invented
+  players, with a crest and player photos when the images are committed (see
+  "Photos and crest").
 - About 7 weeks of history up to today: trainings named MD+1, MD-4, MD-3 and
   MD-2 plus a Sunday match each week with lineup, substitutions and minutes,
   attendance, wellness and RPE check-ins, and 3 injuries (one still open).
@@ -24,7 +25,8 @@ read `.env*` files. They print the database host and nothing else about the
 connection.
 
 ```sh
-export DATABASE_URL=...   # the target database
+export DATABASE_URL=...           # the target database
+export BLOB_READ_WRITE_TOKEN=...  # optional: upload the crest and photos
 
 # Preview. Reads the demo club, writes nothing.
 pnpm --filter @repo/database demo-club:seed -- --dry-run
@@ -52,6 +54,19 @@ If a run stops part-way, rerun with `--regenerate` or run the teardown.
 The seed prints the user email, the sign-in URL and one player link
 (`https://player.loadzone.app/<token>`). The password is printed once, or
 written to the credentials file.
+
+## Photos and crest
+
+Images live in `media/`: `crest.png` and `players/<shirt number>.jpg` (also
+`.webp` or `.png`). The seed uploads each one to the private Vercel Blob store
+under the app's own upload keys and stores the `/api/blob?pathname=` value, so
+both the staff app and the player app show them. It needs
+`BLOB_READ_WRITE_TOKEN` for the same store the apps use. Without the token, or
+without the files, the club is seeded with no images.
+
+Teardown (and `--regenerate`) deletes those files first, while the rows still
+say which files they are. It deletes only private paths under the demo club or
+its teams.
 
 ## Teardown scope
 

@@ -532,6 +532,9 @@ importers:
       '@types/ws':
         specifier: ^8.18.1
         version: 8.18.1
+      '@vercel/blob':
+        specifier: ^2.3.3
+        version: 2.3.3
       bufferutil:
         specifier: ^4.0.9
         version: 4.0.9

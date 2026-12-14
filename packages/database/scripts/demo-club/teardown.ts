@@ -13,6 +13,7 @@ import {
 } from "./cli";
 import { DEMO_USER_EMAIL } from "./constants";
 import { openDatabase } from "./database";
+import { blobToken, removeDemoMedia } from "./media-store";
 import { formatTeardown } from "./report";
 import { runTeardown, TeardownRefusedError } from "./teardown-core";
 import { prismaTeardownStore } from "./teardown-store";
@@ -38,6 +39,9 @@ async function main(): Promise<void> {
   try {
     const email =
       typeof flags.email === "string" ? flags.email : DEMO_USER_EMAIL;
+    console.log(
+      await removeDemoMedia(db, { token: blobToken(process.env), dryRun })
+    );
     const report = await runTeardown(prismaTeardownStore(db), {
       email: email.trim().toLowerCase(),
       dryRun,

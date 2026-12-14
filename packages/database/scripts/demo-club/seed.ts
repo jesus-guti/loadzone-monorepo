@@ -35,6 +35,7 @@ import {
 } from "./constants";
 import { openDatabase } from "./database";
 import { generateDemoClub, summarizeDemoClub } from "./generate";
+import { blobToken, removeDemoMedia, uploadDemoMedia } from "./media-store";
 import { formatSummary, formatTeardown } from "./report";
 import { type TemplateRef, writeDemoData } from "./seed-writes";
 import { isDemoClub, runTeardown, TeardownRefusedError } from "./teardown-core";
@@ -186,6 +187,12 @@ async function main(): Promise<void> {
         return;
       }
       if (existing) {
+        console.log(
+          await removeDemoMedia(db, {
+            token: blobToken(process.env),
+            dryRun: true,
+          })
+        );
         for (const line of formatTeardown(
           await runTeardown(store, { email, dryRun: true })
         )) {
@@ -204,6 +211,12 @@ async function main(): Promise<void> {
       return;
     }
     if (existing) {
+      console.log(
+        await removeDemoMedia(db, {
+          token: blobToken(process.env),
+          dryRun: false,
+        })
+      );
       for (const line of formatTeardown(
         await runTeardown(store, { email, dryRun: false })
       )) {
@@ -224,7 +237,7 @@ async function main(): Promise<void> {
     const password = randomBytes(PASSWORD_BYTES).toString("base64url");
     try {
       const clubId = await createDemoAccess(db, email, password);
-      const { firstPlayerToken } = await writeDemoData(
+      const { firstPlayerToken, teamId, players } = await writeDemoData(
         db,
         {
           clubId,
@@ -235,6 +248,22 @@ async function main(): Promise<void> {
         },
         plan
       );
+      const token = blobToken(process.env);
+      if (token) {
+        const media = await uploadDemoMedia(db, {
+          token,
+          clubId,
+          teamId,
+          players,
+        });
+        console.log(
+          `Media: crest ${media.crest ? "uploaded" : "missing"}, ${media.photos}/${players.length} player photos.`
+        );
+      } else {
+        console.log(
+          "Media: BLOB_READ_WRITE_TOKEN is not set, so the club has no crest or photos."
+        );
+      }
       printResult({ email, password, credentialsFile, firstPlayerToken });
     } catch (error) {
       console.error(

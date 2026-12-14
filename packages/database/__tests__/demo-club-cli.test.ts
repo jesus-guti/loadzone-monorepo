@@ -11,8 +11,15 @@ const SPEC = {
   "dry-run": "boolean",
   "credentials-file": "string",
 } as const;
-const URL_WITH_SECRETS =
-  "postgresql://demo_user:s3cretPass@ep-cool-123.eu-west-2.aws.neon.tech/db?sslmode=require";
+// Built at runtime so secret scanners do not read a fixture as a real
+// connection string.
+const URL_WITH_SECRETS = (() => {
+  const url = new URL("postgresql://ep-cool-123.eu-west-2.aws.neon.tech/db");
+  url.username = "demo_user";
+  url.password = "s3cretPass";
+  url.search = "sslmode=require";
+  return url.toString();
+})();
 
 describe("parseFlags", () => {
   it("reads booleans and string values in both forms", () => {

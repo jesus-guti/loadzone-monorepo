@@ -168,7 +168,11 @@ export async function writeDemoData(
   db: PrismaClient,
   ctx: WriteContext,
   plan: DemoClubPlan
-): Promise<{ firstPlayerToken: string }> {
+): Promise<{
+  firstPlayerToken: string;
+  teamId: string;
+  players: { id: string; shirtNumber: number }[];
+}> {
   const team = await db.team.create({
     data: {
       clubId: ctx.clubId,
@@ -197,6 +201,7 @@ export async function writeDemoData(
   });
 
   const playerIds: string[] = [];
+  const players: { id: string; shirtNumber: number }[] = [];
   let firstPlayerToken = "";
   for (const player of plan.players) {
     const row = await db.player.create({
@@ -212,6 +217,7 @@ export async function writeDemoData(
       select: { id: true, token: true },
     });
     playerIds.push(row.id);
+    players.push({ id: row.id, shirtNumber: player.shirtNumber });
     firstPlayerToken ||= row.token;
   }
 
@@ -310,5 +316,5 @@ export async function writeDemoData(
   for (const batch of chunks(entries)) {
     await db.dailyEntry.createMany({ data: batch });
   }
-  return { firstPlayerToken };
+  return { firstPlayerToken, teamId: team.id, players };
 }
