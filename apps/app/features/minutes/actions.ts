@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   changeWindow,
+  kickoffInstant,
   substitutionsUnchanged,
 } from "@/features/minutes/changes-window";
 import {
@@ -126,7 +127,7 @@ export async function saveMatchLineup(
       return { success: false, error: "Esta sesión no es un partido" };
     }
     const kickoff = changeWindow({
-      startsAt: session.startsAt,
+      startsAt: kickoffInstant(session.startsAt, session.team.timezone),
       timeZone: session.team.timezone,
       now: new Date(),
     });

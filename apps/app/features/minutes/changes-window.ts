@@ -24,6 +24,55 @@ function kickoffLabel(startsAt: Date, timeZone: string): string {
   }
 }
 
+function zoneOffsetMs(instant: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((entry) => entry.type === type)?.value);
+  const wall = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second")
+  );
+  return wall - (instant - (instant % 1000));
+}
+
+function wallClockIn(wall: number, timeZone: string): Date {
+  const first = wall - zoneOffsetMs(wall, timeZone);
+  return new Date(wall - zoneOffsetMs(first, timeZone));
+}
+
+/**
+ * Sessions are typed and shown as the server's own wall clock (UTC on
+ * Vercel), so the kickoff the staff see is that wall clock in team time.
+ */
+export function kickoffInstant(startsAt: Date, timeZone: string): Date {
+  const wall = Date.UTC(
+    startsAt.getFullYear(),
+    startsAt.getMonth(),
+    startsAt.getDate(),
+    startsAt.getHours(),
+    startsAt.getMinutes()
+  );
+  const zone = timeZone.trim() || TEAM_TIME_ZONE;
+  try {
+    return wallClockIn(wall, zone);
+  } catch {
+    return wallClockIn(wall, TEAM_TIME_ZONE);
+  }
+}
+
 export function changesAreOpen(window: ChangeWindow): boolean {
   switch (window.status) {
     case "open":
