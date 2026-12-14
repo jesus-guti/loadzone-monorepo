@@ -82,3 +82,17 @@ function qualifyingMinutes(
   }
   return row.minutesPlayed;
 }
+
+/** Most season match minutes first. Ties by name A→Z (Spanish collation). Missing totals count as 0. */
+export function sortPlayersByMinutes<
+  T extends { readonly id: string; readonly name: string },
+>(
+  players: readonly T[],
+  minutesByPlayer: Readonly<Record<string, number>>
+): T[] {
+  return [...players].sort(
+    (a, b) =>
+      (minutesByPlayer[b.id] ?? 0) - (minutesByPlayer[a.id] ?? 0) ||
+      a.name.localeCompare(b.name, "es")
+  );
+}
