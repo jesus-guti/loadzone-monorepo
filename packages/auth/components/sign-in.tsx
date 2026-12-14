@@ -23,6 +23,7 @@ type SignInProps = {
 type SignInState = {
   rememberMe: boolean;
   error: string | null;
+  notice: string | null;
   showPassword: boolean;
 };
 
@@ -69,6 +70,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
   const [state, setState] = useState<SignInState>({
     rememberMe: false,
     error: null,
+    notice: null,
     showPassword: false,
   });
 
@@ -79,9 +81,17 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
       }
     });
 
-    const signInError = new URLSearchParams(window.location.search).get(
-      "error"
-    );
+    const searchParams = new URLSearchParams(window.location.search);
+    const signInError = searchParams.get("error");
+    const joinedClub = searchParams.get("joined")?.trim();
+    const invitedEmail = searchParams.get("email")?.trim() ?? "";
+
+    if (joinedClub) {
+      setState((currentState) => ({
+        ...currentState,
+        notice: `Ya formas parte de ${joinedClub}. Entra con tu contraseña.`,
+      }));
+    }
 
     if (signInError) {
       setState((currentState) => ({
@@ -104,10 +114,10 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
         emailInput instanceof HTMLInputElement &&
         emailInput.value.trim() === ""
       ) {
-        const rememberedEmail = loadRememberedEmail();
+        const prefillEmail = invitedEmail || loadRememberedEmail();
 
-        if (rememberedEmail) {
-          emailInput.value = rememberedEmail;
+        if (prefillEmail) {
+          emailInput.value = prefillEmail;
         }
       }
     } catch {
@@ -115,12 +125,18 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
     }
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const form = event.currentTarget;
     const emailInput = form.elements.namedItem("email");
+    const csrfInput = form.elements.namedItem("csrfToken");
 
-    if (!(emailInput instanceof HTMLInputElement)) {
-      event.preventDefault();
+    if (
+      !(
+        emailInput instanceof HTMLInputElement &&
+        csrfInput instanceof HTMLInputElement
+      )
+    ) {
       return;
     }
 
@@ -132,6 +148,16 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
     } catch {
       // Ignore storage access errors and continue with sign-in.
     }
+
+    // On a fresh browser the mount-time token can lose a race with the
+    // session request, which rewrites the CSRF cookie. Read it again now that
+    // the cookie is settled, or NextAuth rejects the first sign-in.
+    const freshToken = await getCsrfToken().catch(() => null);
+    if (freshToken) {
+      csrfInput.value = freshToken;
+      setCsrfToken(freshToken);
+    }
+    form.submit();
   }
 
   const fieldClassName =
@@ -145,6 +171,12 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
       <h1 className="mx-auto mt-6 w-fit border-text-primary border-b-2 pb-2 text-center font-semibold text-lg text-text-primary">
         Iniciar sesión
       </h1>
+
+      {state.notice ? (
+        <output className="mt-6 block rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-primary">
+          {state.notice}
+        </output>
+      ) : null}
 
       <form
         action="/api/auth/callback/credentials"
