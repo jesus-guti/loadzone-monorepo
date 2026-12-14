@@ -152,7 +152,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
     // On a fresh browser the mount-time token can lose a race with the
     // session request, which rewrites the CSRF cookie. Read it again now that
     // the cookie is settled, or NextAuth rejects the first sign-in.
-    const freshToken = await getCsrfToken().catch(() => {});
+    const freshToken = await getCsrfToken().catch(() => null);
     if (freshToken) {
       csrfInput.value = freshToken;
       setCsrfToken(freshToken);
@@ -173,12 +173,9 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
       </h1>
 
       {state.notice ? (
-        <p
-          className="mt-6 rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-primary"
-          role="status"
-        >
+        <output className="mt-6 block rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-primary">
           {state.notice}
-        </p>
+        </output>
       ) : null}
 
       <form
