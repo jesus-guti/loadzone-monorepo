@@ -24,6 +24,7 @@ import {
   PlayerPhotoCell,
 } from "@/features/players";
 import { loadTotalMatchMinutes } from "@/features/players/load-total-match-minutes";
+import { sortPlayersByMinutes } from "@/features/players/total-match-minutes";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -79,7 +80,10 @@ const PlayersPage = async () => {
     season: staffContext.activeSeason,
     timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
   });
-  const playersWithResolvedImages = players.map((player) => ({
+  const playersWithResolvedImages = sortPlayersByMinutes(
+    players,
+    minutesByPlayer
+  ).map((player) => ({
     ...player,
     currentStreak: effectiveCurrentStreak({
       currentStreak: player.currentStreak,
@@ -141,7 +145,7 @@ const PlayersPage = async () => {
                 <TableHead className="text-right font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Minutos
                 </TableHead>
-                <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
+                <TableHead className="pl-8 font-medium text-text-secondary text-xs uppercase tracking-wide">
                   Racha
                 </TableHead>
                 <TableHead className="font-medium text-text-secondary text-xs uppercase tracking-wide">
@@ -178,7 +182,7 @@ const PlayersPage = async () => {
                   <TableCell className="text-right text-sm text-text-primary tabular-nums">
                     {minutesByPlayer[player.id]}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="pl-8">
                     {player.currentStreak > 0 && (
                       <span className="flex items-center gap-1 text-sm">
                         <StreakFireIcon
