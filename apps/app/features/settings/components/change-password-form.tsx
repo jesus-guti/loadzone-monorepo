@@ -61,7 +61,7 @@ export function ChangePasswordForm() {
           />
         </SettingsRow>
         {error ? (
-          <p className="bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
+          <p className="bg-danger/10 px-3 py-2 text-danger text-sm">{error}</p>
         ) : null}
         <div className="flex justify-end border-border-secondary border-t py-3">
           <Button disabled={isPending} size="sm" type="submit">

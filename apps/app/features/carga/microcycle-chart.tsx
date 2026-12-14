@@ -50,9 +50,9 @@ export function MicrocycleChart({
   return (
     <section
       aria-label="Carga por microciclo"
-      className="shrink-0 border-t border-border-primary px-3 py-2"
+      className="shrink-0 border-border-primary border-t px-3 py-2"
     >
-      <div className="flex flex-wrap justify-between gap-x-3 text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+      <div className="flex flex-wrap justify-between gap-x-3 text-[11px] text-text-secondary uppercase tracking-[0.14em]">
         <h2 className="font-semibold">Carga por microciclo</h2>
         <p aria-live="polite" className="tabular-nums">
           Microciclo {selected.index} · {selected.loadSum}
@@ -77,7 +77,7 @@ export function MicrocycleChart({
                   onSelect(monday);
                 }
               }}
-              ref={isCurrent ? currentRef : undefined}
+              ref={isCurrent ? currentRef : null}
               title={label}
               type="button"
             >
@@ -86,7 +86,9 @@ export function MicrocycleChart({
                   className={cn(
                     "min-h-0.5 w-full max-w-7 rounded-t-sm",
                     isSelected ? "bg-brand" : "bg-brand/50",
-                    isCurrent && "border border-brand border-dashed bg-brand/20"
+                    isCurrent
+                      ? "border border-brand border-dashed bg-brand/20"
+                      : null
                   )}
                   style={{ height: `${(microcycle.loadSum / max) * 100}%` }}
                 />

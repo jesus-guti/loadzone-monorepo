@@ -37,6 +37,7 @@ export function CloseInjuryDialog({
   const [endDate, setEndDate] = useState(todayCivil);
   const [state, formAction, pending] = useActionState(closeInjury, emptyResult);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the end date when the dialog opens for a different injury
   useEffect(() => {
     if (open) {
       setEndDate(todayCivil);

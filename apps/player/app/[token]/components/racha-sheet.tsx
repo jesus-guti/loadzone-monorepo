@@ -56,6 +56,8 @@ function HeaderPhotoDisc({
 
   return (
     <span className="relative block size-7 overflow-hidden rounded-full">
+      {/* biome-ignore lint/performance/noImgElement: player photo is an arbitrary remote URL, not a configured next/image host */}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError only swaps to the fallback icon, it is not a user interaction */}
       <img
         alt=""
         className="size-full object-cover object-[50%_18%]"
@@ -137,17 +139,17 @@ export function RachaSheet({
           />
         }
       >
-        <span className="flex h-10 items-center overflow-hidden rounded-full border-2 border-text-primary/20 bg-bg-primary pl-2.5 pr-1">
+        <span className="flex h-10 items-center overflow-hidden rounded-full border-2 border-text-primary/20 bg-bg-primary pr-1 pl-2.5">
           <StreakFireIcon
             backColor={STREAK_FIRE_TONE.back}
             className="h-5 w-5"
             frontColor={STREAK_FIRE_TONE.front}
           />
-          <span className="pl-1 pr-2.5 text-sm font-semibold tabular-nums text-text-primary">
+          <span className="pr-2.5 pl-1 font-semibold text-sm text-text-primary tabular-nums">
             {streakCount}
           </span>
           <span aria-hidden className="h-6 w-0.5 shrink-0 bg-text-primary/20" />
-          <span className="py-1 pl-2 pr-0.5">
+          <span className="py-1 pr-0.5 pl-2">
             <HeaderPhotoDisc imageUrl={imageUrl} key={imageUrl ?? "none"} />
           </span>
         </span>
@@ -162,7 +164,7 @@ export function RachaSheet({
         style={{ translate: `0 ${dragY}px` }}
       >
         <SheetHeader
-          className="relative shrink-0 touch-none space-y-1 bg-bg-primary px-4 pb-1 pt-2"
+          className="relative shrink-0 touch-none space-y-1 bg-bg-primary px-4 pt-2 pb-1"
           onPointerCancel={onSwipePointerUp}
           onPointerDown={onSwipePointerDown}
           onPointerMove={onSwipePointerMove}
@@ -183,7 +185,7 @@ export function RachaSheet({
         </SheetHeader>
 
         <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-between overflow-visible px-4 pt-2">
-          <div className="relative z-10 flex w-full min-h-0 flex-1 items-start justify-center overflow-visible">
+          <div className="relative z-10 flex min-h-0 w-full flex-1 items-start justify-center overflow-visible">
             <StreakCromo
               clubCrestUrl={cromoProperties.clubCrestUrl}
               imageUrl={cromoProperties.imageUrl}
@@ -203,7 +205,7 @@ export function RachaSheet({
               className="size-7"
               frontColor={STREAK_FIRE_TONE.front}
             />
-            <p className="text-xl font-semibold tracking-tight text-text-primary">
+            <p className="font-semibold text-text-primary text-xl tracking-tight">
               {FOCUS_COPY.streakHero(streakCount)}
             </p>
           </div>
@@ -220,7 +222,7 @@ export function RachaSheet({
                 >
                   <span
                     className={cn(
-                      "text-xs font-medium",
+                      "font-medium text-xs",
                       day.isToday
                         ? "text-text-primary underline decoration-brand underline-offset-4"
                         : "text-text-secondary"

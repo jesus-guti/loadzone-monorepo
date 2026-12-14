@@ -16,25 +16,28 @@ export function FocusProgress({
   label,
 }: FocusProgressProperties): JSX.Element {
   const clamped = Math.min(Math.max(current, 0), Math.max(total - 1, 0));
+  const dotClass = (index: number): string => {
+    if (index < clamped) {
+      return "bg-brand";
+    }
+    if (index === clamped) {
+      return "scale-125 bg-text-primary";
+    }
+    return "bg-bg-tertiary";
+  };
 
   return (
     <div className="space-y-2">
       <div aria-hidden className="flex items-center justify-center gap-2">
         {Array.from({ length: total }, (_, index) => (
           <span
-            className={cn(
-              "size-2 rounded-full transition",
-              index < clamped
-                ? "bg-brand"
-                : index === clamped
-                  ? "scale-125 bg-text-primary"
-                  : "bg-bg-tertiary"
-            )}
+            className={cn("size-2 rounded-full transition", dotClass(index))}
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length decorative dots that are never reordered
             key={index}
           />
         ))}
       </div>
-      <p className="text-center text-xs font-medium uppercase tracking-wide text-text-tertiary">
+      <p className="text-center font-medium text-text-tertiary text-xs uppercase tracking-wide">
         {label}
       </p>
     </div>

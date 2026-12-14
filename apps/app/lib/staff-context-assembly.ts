@@ -155,21 +155,22 @@ export function assembleStaffContext(input: AssembleInput): StaffContext {
     seasonSummaries.find((season) => season.id === activeSeasonRecord?.id) ??
     null;
 
-  const assembledClub: StaffClubSummary | null = membership
-    ? {
-        id: membership.clubId,
-        name: club?.name ?? membership.clubName,
-        logoUrl: club?.logoUrl ?? null,
-        ageBandPolicy: clubAgeBandPolicy,
-      }
-    : club
-      ? {
-          id: club.id,
-          name: club.name,
-          logoUrl: club.logoUrl,
-          ageBandPolicy: clubAgeBandPolicy,
-        }
-      : null;
+  let assembledClub: StaffClubSummary | null = null;
+  if (membership) {
+    assembledClub = {
+      id: membership.clubId,
+      name: club?.name ?? membership.clubName,
+      logoUrl: club?.logoUrl ?? null,
+      ageBandPolicy: clubAgeBandPolicy,
+    };
+  } else if (club) {
+    assembledClub = {
+      id: club.id,
+      name: club.name,
+      logoUrl: club.logoUrl,
+      ageBandPolicy: clubAgeBandPolicy,
+    };
+  }
 
   return {
     user,

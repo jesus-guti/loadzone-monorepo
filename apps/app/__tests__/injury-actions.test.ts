@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StaffContext } from "@/lib/auth-context";
 
+const ZONE_ERROR = /zona/i;
+const CAUSE_ERROR = /causa/i;
+const END_ERROR = /fin/i;
+const TEAM_ERROR = /equipo/i;
+const PLAYER_ERROR = /jugador/i;
+
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
@@ -155,14 +161,14 @@ describe("injury actions (JES-51)", () => {
   it("createInjury rejects zero regions", async () => {
     const result = await createInjury(noopPrev, createForm({ regionIds: [] }));
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/zona/i);
+    expect(result.error).toMatch(ZONE_ERROR);
     expect(stubs.injuryCreate).not.toHaveBeenCalled();
   });
 
   it("createInjury rejects empty cause", async () => {
     const result = await createInjury(noopPrev, createForm({ cause: "  " }));
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/causa/i);
+    expect(result.error).toMatch(CAUSE_ERROR);
     expect(stubs.injuryCreate).not.toHaveBeenCalled();
   });
 
@@ -202,7 +208,7 @@ describe("injury actions (JES-51)", () => {
 
     const result = await closeInjury(noopPrev, fd);
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/fin/i);
+    expect(result.error).toMatch(END_ERROR);
     expect(stubs.injuryUpdate).not.toHaveBeenCalled();
   });
 
@@ -273,7 +279,7 @@ describe("injury actions (JES-51)", () => {
     stubs.getCurrentStaffContext.mockResolvedValue(null);
     const result = await createInjury(noopPrev, createForm());
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/equipo/i);
+    expect(result.error).toMatch(TEAM_ERROR);
     expect(stubs.injuryCreate).not.toHaveBeenCalled();
   });
 
@@ -281,7 +287,7 @@ describe("injury actions (JES-51)", () => {
     stubs.playerFindFirst.mockResolvedValue(null);
     const result = await createInjury(noopPrev, createForm());
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/jugador/i);
+    expect(result.error).toMatch(PLAYER_ERROR);
     expect(stubs.injuryCreate).not.toHaveBeenCalled();
   });
 

@@ -60,7 +60,7 @@ export function PlayerFace({
       {player.imageUrl ? (
         <AvatarImage alt="" className="object-cover" src={player.imageUrl} />
       ) : null}
-      <AvatarFallback className="bg-bg-secondary text-[11px] font-medium text-text-primary">
+      <AvatarFallback className="bg-bg-secondary font-medium text-[11px] text-text-primary">
         {playerInitials(player.name)}
       </AvatarFallback>
     </Avatar>

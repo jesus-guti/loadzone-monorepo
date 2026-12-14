@@ -10,6 +10,8 @@ type UserButtonProperties = {
   };
 };
 
+const WHITESPACE_PATTERN = /\s+/;
+
 function getInitials(
   name: string | null | undefined,
   email: string | null
@@ -17,7 +19,7 @@ function getInitials(
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");
@@ -31,7 +33,7 @@ export function UserButton({ showName = false }: UserButtonProperties) {
 
   if (status === "loading") {
     return (
-      <div className="flex w-full items-center justify-between gap-3  px-2 py-1.5">
+      <div className="flex w-full items-center justify-between gap-3 px-2 py-1.5">
         <div className="h-10 w-full animate-pulse rounded-lg bg-muted/50" />
       </div>
     );
@@ -40,7 +42,7 @@ export function UserButton({ showName = false }: UserButtonProperties) {
   if (!session?.user) {
     return (
       <Link
-        className="w-full rounded-lg px-2 py-1.5 text-sm font-medium text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
+        className="w-full rounded-lg px-2 py-1.5 font-medium text-sm text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
         href="/sign-in"
       >
         Iniciar sesión
@@ -51,17 +53,17 @@ export function UserButton({ showName = false }: UserButtonProperties) {
   const displayName = session.user.name ?? session.user.email ?? "Usuario";
 
   return (
-    <div className="flex w-full items-center justify-between gap-3  px-2 py-1.5">
+    <div className="flex w-full items-center justify-between gap-3 px-2 py-1.5">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-bg-tertiary text-xs font-semibold text-text-primary">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-bg-tertiary font-semibold text-text-primary text-xs">
           {getInitials(session.user.name, session.user.email ?? null)}
         </div>
         {showName ? (
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-text-primary">
+            <p className="truncate font-medium text-sm text-text-primary">
               {displayName}
             </p>
-            <p className="truncate text-xs text-text-secondary">
+            <p className="truncate text-text-secondary text-xs">
               {session.user.email}
             </p>
           </div>
@@ -69,7 +71,7 @@ export function UserButton({ showName = false }: UserButtonProperties) {
       </div>
 
       <button
-        className="rounded-lg px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-bg-secondary hover:text-text-primary"
+        className="rounded-lg px-2 py-1 font-medium text-text-secondary text-xs transition hover:bg-bg-secondary hover:text-text-primary"
         onClick={() => signOut({ callbackUrl: "/sign-in" })}
         type="button"
       >

@@ -386,7 +386,7 @@ export function getDailyStateLabel(state: DailyPlayerState): string {
       return "Completado";
     case "EXEMPTED":
       return "Exento";
-    case "NOT_COMPLETED":
+    default:
       return "Pendiente";
   }
 }

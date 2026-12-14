@@ -59,7 +59,7 @@ export async function getCurrentStaffContext(): Promise<StaffContext | null> {
   if (user.platformRole === "SUPER_ADMIN") {
     const clubs = await adapter.listClubs();
     const cookieClub = requestedClubId
-      ? (clubs.find((club) => club.id === requestedClubId) ?? null)
+      ? (clubs.find((candidate) => candidate.id === requestedClubId) ?? null)
       : null;
     const fallbackClub =
       cookieClub ??

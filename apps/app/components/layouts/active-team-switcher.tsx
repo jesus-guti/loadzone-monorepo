@@ -30,7 +30,7 @@ export function ActiveTeamSwitcher() {
   const defaultTimezone = activeTeam?.timezone ?? "Europe/Madrid";
 
   return (
-    <div className="flex min-w-0 items-center gap-2 ">
+    <div className="flex min-w-0 items-center gap-2">
       <Select
         disabled={isPending || teams.length === 0}
         onValueChange={(teamId: string | null) => {
@@ -52,11 +52,11 @@ export function ActiveTeamSwitcher() {
         <SelectTrigger
           aria-label="Equipo activo"
           className={cn(
-            "group h-auto min-h-9 data-[size=default]:h-auto data-[size=default]:min-h-9 w-auto min-w-0 max-w-[min(65vw,20rem)] md:max-w-[24rem] border-0 bg-transparent px-3 py-1.5 shadow-none transition-transform duration-200 ease-out active:scale-[0.98] hover:-translate-y-0.5 hover:bg-transparent data-[state=open]:bg-transparent focus-visible:bg-transparent focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:ring-ring/45 motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:hover:translate-y-0 [&_svg]:shrink-0 [&_svg]:duration-200 [&_svg]:ease-out [&_svg]:transition-transform [&_svg]:group-hover:translate-y-px motion-reduce:[&_svg]:transition-none motion-reduce:[&_svg]:group-hover:translate-y-0"
+            "group hover:-translate-y-0.5 h-auto min-h-9 w-auto min-w-0 max-w-[min(65vw,20rem)] border-0 bg-transparent px-3 py-1.5 shadow-none transition-transform duration-200 ease-out hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-0 active:scale-[0.98] data-[size=default]:h-auto data-[size=default]:min-h-9 data-[state=open]:bg-transparent motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:hover:translate-y-0 md:max-w-[24rem] [&_svg]:shrink-0 [&_svg]:transition-transform [&_svg]:duration-200 [&_svg]:ease-out [&_svg]:group-hover:translate-y-px motion-reduce:[&_svg]:transition-none motion-reduce:[&_svg]:group-hover:translate-y-0"
           )}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-semibold text-sm text-text-primary font-mono">
+            <span className="truncate font-mono font-semibold text-sm text-text-primary">
               {activeTeam?.name ?? "Selecciona equipo"}
             </span>
             {activeTeam?.category ? (
@@ -77,7 +77,7 @@ export function ActiveTeamSwitcher() {
                 <span className="flex min-w-0 items-center gap-2 pr-4">
                   <span className="truncate">{team.name}</span>
                   {team.category ? (
-                    <span className="border border-border-secondary px-1.5 py-0 rounded-sm text-[10px] text-text-secondary uppercase tracking-[0.12em]">
+                    <span className="rounded-sm border border-border-secondary px-1.5 py-0 text-[10px] text-text-secondary uppercase tracking-[0.12em]">
                       {team.category}
                     </span>
                   ) : null}

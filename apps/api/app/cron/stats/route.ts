@@ -208,7 +208,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           },
         });
 
-        processedCount++;
+        processedCount += 1;
       }
     }
 

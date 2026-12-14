@@ -46,7 +46,7 @@ export function labelForOperationalPath(pathname: string): string {
     return "Wellness";
   }
 
-  const segment = pathname.split("/").filter(Boolean)[0];
+  const segment = pathname.split("/").find(Boolean);
   if (!segment) {
     return "Wellness";
   }

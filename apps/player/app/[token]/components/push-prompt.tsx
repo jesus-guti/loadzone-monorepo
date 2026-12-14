@@ -51,8 +51,8 @@ function CalmNote({
           />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">{title}</p>
-          <p className="mt-1 text-xs text-text-secondary">{body}</p>
+          <p className="font-medium text-sm text-text-primary">{title}</p>
+          <p className="mt-1 text-text-secondary text-xs">{body}</p>
         </div>
       </div>
     </div>
@@ -193,7 +193,7 @@ export function PushPrompt({
       });
 
       if (!response.ok) {
-        await subscription.unsubscribe().catch(() => {});
+        await subscription.unsubscribe().catch(() => null);
         setLoading(false);
         return;
       }
@@ -218,7 +218,7 @@ export function PushPrompt({
       }
 
       const endpoint = existing.endpoint;
-      await existing.unsubscribe().catch(() => {});
+      await existing.unsubscribe().catch(() => null);
 
       await fetch(`${apiUrl}/api/push/unsubscribe`, {
         method: "POST",
@@ -235,6 +235,16 @@ export function PushPrompt({
   }
 
   const isAssisted = uiMode === "offer_assisted_adult";
+  let title = "Activar notificaciones";
+  let body = "Recibe recordatorios para rellenar tu registro diario.";
+  if (showOptOut) {
+    title = "Recordatorios activos";
+    body = "Puedes desactivar los recordatorios push cuando quieras.";
+  } else if (isAssisted) {
+    title = "Activar recordatorios (adulto)";
+    body =
+      "Con el consentimiento del tutor, activa los recordatorios en este dispositivo (adulto presente).";
+  }
 
   return (
     <div className="rounded-3xl bg-bg-secondary p-4">
@@ -243,20 +253,8 @@ export function PushPrompt({
           <BellIcon className="h-5 w-5 text-text-brand" weight="regular" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">
-            {showOptOut
-              ? "Recordatorios activos"
-              : isAssisted
-                ? "Activar recordatorios (adulto)"
-                : "Activar notificaciones"}
-          </p>
-          <p className="mt-1 text-xs text-text-secondary">
-            {showOptOut
-              ? "Puedes desactivar los recordatorios push cuando quieras."
-              : isAssisted
-                ? "Con el consentimiento del tutor, activa los recordatorios en este dispositivo (adulto presente)."
-                : "Recibe recordatorios para rellenar tu registro diario."}
-          </p>
+          <p className="font-medium text-sm text-text-primary">{title}</p>
+          <p className="mt-1 text-text-secondary text-xs">{body}</p>
         </div>
         {showOptOut ? (
           <Button

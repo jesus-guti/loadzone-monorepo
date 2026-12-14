@@ -62,7 +62,7 @@ export function ClubMembersSection({
                   <p className="truncate text-sm text-text-primary">
                     {member.name ?? member.email}
                   </p>
-                  <p className="text-xs text-text-secondary">
+                  <p className="text-text-secondary text-xs">
                     {member.email} · {roleLabel(member.role)}
                   </p>
                 </div>

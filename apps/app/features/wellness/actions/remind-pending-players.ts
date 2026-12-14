@@ -27,6 +27,8 @@ import {
 } from "@repo/push-notifications";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export type ReminderResult = {
   targetedPlayers: number;
   sentNotifications: number;
@@ -38,7 +40,7 @@ export type ReminderResult = {
 };
 
 function parseDateValue(dateValue: string): Date {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+  if (!ISO_DATE_PATTERN.test(dateValue)) {
     throw new Error("Fecha no válida.");
   }
 

@@ -48,7 +48,7 @@ function membershipRoleLabel(
       return "Coordinación";
     case "STAFF":
       return "Staff";
-    case "PLAYER":
+    default:
       return "Jugador/a";
   }
 }
@@ -78,7 +78,7 @@ export function SidebarUserMenu() {
                         src={user.image}
                       />
                     ) : null}
-                    <AvatarFallback className="bg-bg-secondary text-xs font-semibold text-text-primary">
+                    <AvatarFallback className="bg-bg-secondary font-semibold text-text-primary text-xs">
                       {getInitials(user?.name, user?.email ?? null)}
                     </AvatarFallback>
                   </Avatar>
@@ -86,7 +86,7 @@ export function SidebarUserMenu() {
                     <span className="truncate font-semibold text-text-primary">
                       {user?.name ?? "Usuario"}
                     </span>
-                    <span className="truncate text-xs text-text-secondary">
+                    <span className="truncate text-text-secondary text-xs">
                       {membershipRoleLabel(role, platformRole)}
                     </span>
                   </div>
@@ -100,7 +100,7 @@ export function SidebarUserMenu() {
                     <p className="truncate font-medium text-sm text-text-primary">
                       {user?.name ?? "Usuario"}
                     </p>
-                    <p className="truncate text-xs text-text-secondary">
+                    <p className="truncate text-text-secondary text-xs">
                       {user?.email ?? ""}
                     </p>
                   </div>

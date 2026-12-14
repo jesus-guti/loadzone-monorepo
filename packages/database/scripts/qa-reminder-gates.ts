@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     "QA Guided OptedOut 12",
     "QA Assisted 08",
   ];
-  const rows = [];
+  const rows: Record<string, unknown>[] = [];
   for (const name of names) {
     rows.push(await gateFor(name));
   }

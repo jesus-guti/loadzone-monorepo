@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
       </div>
       <div className="space-y-1">
         <label
-          className="text-sm font-medium text-text-primary"
+          className="font-medium text-sm text-text-primary"
           htmlFor="forgot-email"
         >
           Email
@@ -71,7 +71,7 @@ export function ForgotPasswordForm() {
         />
       </div>
       {error ? (
-        <p className="bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
+        <p className="bg-danger/10 px-3 py-2 text-danger text-sm">{error}</p>
       ) : null}
       <Button disabled={isPending} type="submit">
         Enviar enlace

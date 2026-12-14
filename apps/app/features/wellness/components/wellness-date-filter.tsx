@@ -101,8 +101,8 @@ export function WellnessDateFilter({
         }
       />
       <PopoverContent align="end" className="w-auto p-0">
-        <div className="border-b border-border-secondary px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+        <div className="border-border-secondary border-b px-4 py-3">
+          <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
             Día evaluado
           </p>
         </div>
@@ -115,7 +115,7 @@ export function WellnessDateFilter({
             selected={selectedDate}
           />
         ) : null}
-        <div className="flex justify-end border-t border-border-secondary px-3 py-3">
+        <div className="flex justify-end border-border-secondary border-t px-3 py-3">
           <Button
             className="rounded-md"
             disabled={isPending}

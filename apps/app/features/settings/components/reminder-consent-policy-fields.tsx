@@ -81,18 +81,18 @@ export function ReminderConsentPolicyFields({
 }: ReminderConsentPolicyFieldsProperties) {
   return (
     <div className="space-y-0">
-      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">
+      <p className="mb-3 font-medium text-text-secondary text-xs uppercase tracking-wide">
         Consentimiento de recordatorios por tramo
       </p>
       {BAND_ROWS.map((row) => {
         const band = policy[row.key];
         return (
           <div
-            className="border-t border-border-secondary py-4 first:border-t-0 first:pt-0"
+            className="border-border-secondary border-t py-4 first:border-t-0 first:pt-0"
             key={row.key}
           >
-            <p className="text-sm font-medium text-text-primary">{row.title}</p>
-            <p className="mt-0.5 text-xs text-text-secondary">
+            <p className="font-medium text-sm text-text-primary">{row.title}</p>
+            <p className="mt-0.5 text-text-secondary text-xs">
               {row.description}
             </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -127,10 +127,10 @@ export function ReminderConsentPolicyFields({
                   type="checkbox"
                 />
                 <span className="space-y-0.5">
-                  <span className="block text-sm font-medium text-text-primary">
+                  <span className="block font-medium text-sm text-text-primary">
                     Tutor puede recibir avisos
                   </span>
-                  <span className="block text-xs text-text-secondary">
+                  <span className="block text-text-secondary text-xs">
                     Falta y alertas de cuidado (el envío es otro trabajo). Solo
                     aplica con capa parental activa.
                   </span>

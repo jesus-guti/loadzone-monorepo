@@ -9,10 +9,12 @@ function isAbsoluteUrl(value: string): boolean {
   }
 }
 
+const LEADING_SLASHES_PATTERN = /^\/+/;
+
 function getPathnameFromUrl(value: string): string | null {
   try {
     const url = new URL(value);
-    return url.pathname.replace(/^\/+/, "") || null;
+    return url.pathname.replace(LEADING_SLASHES_PATTERN, "") || null;
   } catch {
     return null;
   }

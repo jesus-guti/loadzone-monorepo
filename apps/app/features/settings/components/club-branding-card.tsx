@@ -134,7 +134,7 @@ export function ClubBrandingCard({
   };
 
   return (
-    <Card className=" border-border-secondary">
+    <Card className="border-border-secondary">
       <CardHeader>
         <CardTitle className="text-base text-text-primary">
           Branding del club
@@ -161,7 +161,7 @@ export function ClubBrandingCard({
               </AvatarFallback>
             </Avatar>
             {canEdit ? (
-              <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
+              <span className="-bottom-1 -right-1 absolute flex size-8 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
                 <CameraIcon className="size-4" />
               </span>
             ) : null}

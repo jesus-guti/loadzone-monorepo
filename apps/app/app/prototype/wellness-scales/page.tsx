@@ -27,11 +27,11 @@ function SizePair({
 }) {
   return (
     <div className="space-y-3 rounded-md border border-border-secondary bg-bg-primary p-4">
-      <h3 className="text-sm font-medium text-text-primary">{label}</h3>
+      <h3 className="font-medium text-sm text-text-primary">{label}</h3>
       <div className="flex flex-wrap items-end gap-8">
         {SIZES.map((size) => (
           <div className="space-y-2" key={size}>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-text-tertiary">
+            <p className="font-medium text-[11px] text-text-tertiary uppercase tracking-wide">
               {size}
             </p>
             {children(size)}
@@ -49,11 +49,11 @@ function SizePair({
 export default function WellnessScalesPrototypePage() {
   return (
     <div className="mx-auto flex min-h-svh max-w-4xl flex-col gap-8 px-4 py-8">
-      <header className="space-y-2 border-b border-border-secondary pb-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+      <header className="space-y-2 border-border-secondary border-b pb-4">
+        <p className="font-medium text-text-tertiary text-xs uppercase tracking-wide">
           Prototype · throwaway · wellness scales
         </p>
-        <h1 className="text-2xl font-semibold text-text-primary">
+        <h1 className="font-semibold text-2xl text-text-primary">
           Escalas visuales — smoke check
         </h1>
         <p className="text-sm text-text-secondary">
@@ -61,7 +61,7 @@ export default function WellnessScalesPrototypePage() {
           No es diseño final ni DS compartido.
         </p>
         <Link
-          className="text-sm text-brand underline-offset-2 hover:underline"
+          className="text-brand text-sm underline-offset-2 hover:underline"
           href="/prototype/form-system"
         >
           ← Otros prototipos
@@ -69,7 +69,7 @@ export default function WellnessScalesPrototypePage() {
       </header>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-medium text-text-primary">
+        <h2 className="font-medium text-lg text-text-primary">
           Primitivos sm / md
         </h2>
 

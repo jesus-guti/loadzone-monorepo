@@ -50,6 +50,7 @@ function SleepHoursNumber({
         "font-semibold text-sm tabular-nums",
         wellnessValueClass(tone)
       )}
+      role="img"
     >
       {formatSleepHours(value)}
     </div>
@@ -71,6 +72,7 @@ function RpeNumber({ value }: { readonly value: number | null }): ReactElement {
         "font-semibold text-sm tabular-nums",
         wellnessValueClass(tone)
       )}
+      role="img"
     >
       {level}
     </div>

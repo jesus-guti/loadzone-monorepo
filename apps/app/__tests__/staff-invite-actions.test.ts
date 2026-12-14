@@ -1,6 +1,10 @@
 import { StaffIdentityError } from "@repo/database/staff-identity";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+function noop(): void {
+  // intentionally empty
+}
+
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
@@ -105,7 +109,7 @@ describe("issueClubStaffInvitation", () => {
   });
 
   it("logs delivery without the accept URL or token", async () => {
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(noop);
     stubs.getCurrentStaffContext.mockResolvedValue({
       user: { id: "u1" },
       club: { id: "club_a" },

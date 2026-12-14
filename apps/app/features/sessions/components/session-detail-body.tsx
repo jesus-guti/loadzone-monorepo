@@ -99,7 +99,7 @@ export function SessionDetailBody({
       <div className="space-y-6">
         <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
           <CardHeader className="px-0 pb-0">
-            <CardTitle className="text-xl font-semibold tracking-tight text-text-primary">
+            <CardTitle className="font-semibold text-text-primary text-xl tracking-tight">
               {session.title}
             </CardTitle>
             {session.description ? (
@@ -132,7 +132,7 @@ export function SessionDetailBody({
             {isMatch ? null : (
               <p className="mt-3">
                 <Link
-                  className="text-sm text-brand underline"
+                  className="text-brand text-sm underline"
                   href={`/sessions/${session.id}/minutos`}
                 >
                   Minutos de la sesión
@@ -140,21 +140,18 @@ export function SessionDetailBody({
               </p>
             )}
             {session.notes ? (
-              <blockquote className="mt-3 border-l-2 border-brand/40 pl-4 text-sm text-text-secondary">
+              <blockquote className="mt-3 border-brand/40 border-l-2 pl-4 text-sm text-text-secondary">
                 {session.notes}
               </blockquote>
             ) : null}
           </CardContent>
         </Card>
 
-        {isMatch ? (
-          lineup ? (
-            <MinutesEditor {...lineup} />
-          ) : null
-        ) : (
+        {lineup !== null && isMatch ? <MinutesEditor {...lineup} /> : null}
+        {isMatch ? null : (
           <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
             <CardHeader className="px-0 pb-0">
-              <CardTitle className="text-base font-semibold text-text-primary">
+              <CardTitle className="font-semibold text-base text-text-primary">
                 Asistencia
               </CardTitle>
             </CardHeader>
@@ -174,7 +171,7 @@ export function SessionDetailBody({
       <aside className="space-y-4">
         <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
           <CardHeader className="px-0 pb-0">
-            <CardTitle className="text-base font-semibold text-text-primary">
+            <CardTitle className="font-semibold text-base text-text-primary">
               Recordatorios
             </CardTitle>
           </CardHeader>

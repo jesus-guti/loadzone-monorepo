@@ -10,8 +10,10 @@ import {
   getCurrentStaffContext,
 } from "@/lib/auth-context";
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 function parseDateValue(dateValue: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+  if (!ISO_DATE_PATTERN.test(dateValue)) {
     return null;
   }
 

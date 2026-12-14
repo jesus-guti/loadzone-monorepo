@@ -13,7 +13,6 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
       aria-label="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       data-slot="pagination"
-      role="navigation"
       {...props}
     />
   );
@@ -53,7 +52,7 @@ function PaginationLink({
       nativeButton={false}
       render={
         <a
-          aria-current={isActive ? "page" : undefined}
+          {...(isActive ? { "aria-current": "page" } : {})}
           data-active={isActive}
           data-slot="pagination-link"
           {...props}

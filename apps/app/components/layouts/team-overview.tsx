@@ -284,12 +284,12 @@ export function TeamOverview({
               >
                 {getStatusLabel(player.status)}
               </Badge>
-              {latestEntry?.physioAlert && (
+              {latestEntry?.physioAlert ? (
                 <Badge className="gap-1 rounded-sm" variant="destructive">
                   <ShieldWarningIcon className="size-3" />
                   Fisio
                 </Badge>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -333,10 +333,10 @@ export function TeamOverview({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-text-secondary">
+          <p className="font-medium text-text-secondary text-xs uppercase tracking-[0.18em]">
             Dashboard del equipo
           </p>
-          <h2 className="text-3xl font-semibold tracking-tight text-text-primary">
+          <h2 className="font-semibold text-3xl text-text-primary tracking-tight">
             {teamName}
           </h2>
           {seasonName ? (
@@ -352,13 +352,13 @@ export function TeamOverview({
         </div>
 
         <div className="rounded-md border border-border-secondary bg-bg-secondary px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+          <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
             Resumen
           </p>
-          <p className="mt-1 text-sm font-medium text-text-primary">
+          <p className="mt-1 font-medium text-sm text-text-primary">
             {priorityPlayers.length} jugadores requieren acción hoy
           </p>
-          <p className="mt-1 text-xs text-text-secondary">
+          <p className="mt-1 text-text-secondary text-xs">
             Corte diario: {todayLabel}
           </p>
         </div>
@@ -371,24 +371,24 @@ export function TeamOverview({
             key={card.title}
           >
             <CardHeader className="flex flex-row items-start justify-between px-4 pb-0">
-              <CardTitle className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+              <CardTitle className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
                 {card.title}
               </CardTitle>
               {card.icon}
             </CardHeader>
             <CardContent className="px-4">
-              <div className="text-2xl font-semibold tracking-tight text-text-primary">
+              <div className="font-semibold text-2xl text-text-primary tracking-tight">
                 {card.value}
               </div>
-              <p className="mt-1 text-xs text-text-secondary">{card.detail}</p>
+              <p className="mt-1 text-text-secondary text-xs">{card.detail}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <Card className="gap-0 rounded-md border-border-secondary bg-bg-primary py-0">
-        <CardHeader className="border-b border-border-secondary px-4 py-4">
-          <CardTitle className="text-base font-semibold text-text-primary">
+        <CardHeader className="border-border-secondary border-b px-4 py-4">
+          <CardTitle className="font-semibold text-base text-text-primary">
             Resumen wellness del equipo
           </CardTitle>
           <p className="mt-1 text-sm text-text-secondary">
@@ -397,26 +397,26 @@ export function TeamOverview({
         </CardHeader>
         <CardContent className="grid gap-4 px-4 py-4 md:grid-cols-3">
           <div className="rounded-md border border-border-secondary bg-bg-secondary px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+            <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
               Recuperación media
             </p>
-            <p className="mt-1 text-2xl font-semibold text-text-primary">
+            <p className="mt-1 font-semibold text-2xl text-text-primary">
               {formatAverage(summary.recoveryAverage)}
             </p>
           </div>
           <div className="rounded-md border border-border-secondary bg-bg-secondary px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+            <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
               Energía media
             </p>
-            <p className="mt-1 text-2xl font-semibold text-text-primary">
+            <p className="mt-1 font-semibold text-2xl text-text-primary">
               {formatAverage(summary.energyAverage)}
             </p>
           </div>
           <div className="rounded-md border border-border-secondary bg-bg-secondary px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-text-secondary">
+            <p className="font-medium text-[11px] text-text-secondary uppercase tracking-[0.16em]">
               Dolor muscular medio
             </p>
-            <p className="mt-1 text-2xl font-semibold text-text-primary">
+            <p className="mt-1 font-semibold text-2xl text-text-primary">
               {formatAverage(summary.sorenessAverage)}
             </p>
           </div>
@@ -424,16 +424,16 @@ export function TeamOverview({
       </Card>
 
       <Card className="gap-0 rounded-md border-border-secondary bg-bg-primary py-0">
-        <CardHeader className="flex flex-row items-end justify-between gap-4 border-b border-border-secondary px-4 py-4">
+        <CardHeader className="flex flex-row items-end justify-between gap-4 border-border-secondary border-b px-4 py-4">
           <div>
-            <CardTitle className="text-base font-semibold text-text-primary">
+            <CardTitle className="font-semibold text-base text-text-primary">
               Estado del equipo
             </CardTitle>
             <p className="mt-1 text-sm text-text-secondary">
               Vista operativa de disponibilidad, alertas y adherencia diaria.
             </p>
           </div>
-          <div className="hidden text-xs uppercase tracking-[0.16em] text-text-secondary md:block">
+          <div className="hidden text-text-secondary text-xs uppercase tracking-[0.16em] md:block">
             {players.length} registros
           </div>
         </CardHeader>
@@ -454,7 +454,7 @@ export function TeamOverview({
             <div className="divide-y divide-border-secondary">
               {priorityPlayers.length > 0 && (
                 <div>
-                  <div className="border-b border-border-secondary bg-bg-secondary px-4 py-3 text-xs font-medium uppercase tracking-[0.16em] text-text-secondary">
+                  <div className="border-border-secondary border-b bg-bg-secondary px-4 py-3 font-medium text-text-secondary text-xs uppercase tracking-[0.16em]">
                     Pendientes de hoy
                   </div>
                   <div className="divide-y divide-border-secondary">
@@ -465,7 +465,7 @@ export function TeamOverview({
 
               {completedPlayers.length > 0 && (
                 <div>
-                  <div className="border-b border-border-secondary bg-bg-secondary px-4 py-3 text-xs font-medium uppercase tracking-[0.16em] text-text-secondary">
+                  <div className="border-border-secondary border-b bg-bg-secondary px-4 py-3 font-medium text-text-secondary text-xs uppercase tracking-[0.16em]">
                     Equipo al día
                   </div>
                   <div className="divide-y divide-border-secondary">

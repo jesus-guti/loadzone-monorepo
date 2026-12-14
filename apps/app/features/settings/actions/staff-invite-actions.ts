@@ -22,6 +22,8 @@ import { revalidatePath } from "next/cache";
 import { env } from "@/env";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
+const TRAILING_SLASH_PATTERN = /\/$/;
+
 export type StaffInviteActionResult = {
   success: boolean;
   error?: string;
@@ -33,7 +35,7 @@ const clock = { now: () => new Date() };
 const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function acceptUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
   return `${base}/invite/${rawToken}`;
 }
 

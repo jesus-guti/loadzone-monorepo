@@ -18,8 +18,12 @@ type ScaleInputProperties = {
 
 function defaultColor(value: number, max: number): string {
   const ratio = value / max;
-  if (ratio <= 0.35) return "bg-danger text-danger-foreground";
-  if (ratio <= 0.7) return "bg-premium text-premium-foreground";
+  if (ratio <= 0.35) {
+    return "bg-danger text-danger-foreground";
+  }
+  if (ratio <= 0.7) {
+    return "bg-premium text-premium-foreground";
+  }
   return "bg-brand text-brand-foreground";
 }
 
@@ -42,7 +46,21 @@ export function ScaleInput({
 
   function handleSelect(next: number) {
     onChange(next);
-    if (navigator.vibrate) navigator.vibrate(10);
+    if (navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+  }
+
+  let caption: ReactNode = null;
+  let showCaption = false;
+  if (value !== null) {
+    if (renderCaption) {
+      caption = renderCaption(value);
+      showCaption = true;
+    } else if (valueLabels?.[value]) {
+      caption = valueLabels[value];
+      showCaption = true;
+    }
   }
 
   return (
@@ -58,11 +76,15 @@ export function ScaleInput({
         {options.map((option) => {
           const isSelected = value === option;
           const color = getColor(option, max);
+          let label: ReactNode = option;
+          if (renderLabel) {
+            label = renderLabel(option);
+          }
           return (
             <button
               aria-pressed={isSelected}
               className={cn(
-                "relative flex aspect-square min-h-12 flex-col items-center justify-center rounded-2xl text-lg font-bold transition-all active:scale-95",
+                "relative flex aspect-square min-h-12 flex-col items-center justify-center rounded-2xl font-bold text-lg transition-all active:scale-95",
                 color,
                 isSelected
                   ? "scale-[1.04] ring-2 ring-text-primary/10"
@@ -72,26 +94,22 @@ export function ScaleInput({
               onClick={() => handleSelect(option)}
               type="button"
             >
-              {renderLabel ? renderLabel(option) : option}
+              {label}
             </button>
           );
         })}
       </div>
 
       {anchorLabels ? (
-        <div className="flex items-center justify-between px-1 text-xs font-medium text-text-secondary">
+        <div className="flex items-center justify-between px-1 font-medium text-text-secondary text-xs">
           <span>{anchorLabels[0]}</span>
           <span>{anchorLabels[1]}</span>
         </div>
       ) : null}
 
-      {renderCaption && value !== null ? (
-        <p className="text-center text-sm font-semibold text-text-primary">
-          {renderCaption(value)}
-        </p>
-      ) : value !== null && valueLabels?.[value] ? (
-        <p className="text-center text-sm font-semibold text-text-primary">
-          {valueLabels[value]}
+      {showCaption ? (
+        <p className="text-center font-semibold text-sm text-text-primary">
+          {caption}
         </p>
       ) : null}
     </div>

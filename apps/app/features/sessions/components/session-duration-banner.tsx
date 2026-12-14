@@ -67,7 +67,7 @@ export function SessionDurationBanner({
           }}
           type="button"
         >
-          <span className="text-sm font-medium text-text-primary">
+          <span className="font-medium text-sm text-text-primary">
             {isMatch ? "Anotar duración del partido" : "Anotar minutos"}
           </span>
           <span className="text-sm text-text-secondary tabular-nums">
@@ -102,7 +102,7 @@ export function SessionDurationBanner({
               Minutos
             </label>
             <input
-              className="w-24 border-0 bg-transparent text-center text-5xl font-semibold text-text-primary tabular-nums outline-none"
+              className="w-24 border-0 bg-transparent text-center font-semibold text-5xl text-text-primary tabular-nums outline-none"
               disabled={pending}
               id="session-duration-minutes"
               inputMode="numeric"
@@ -132,7 +132,7 @@ export function SessionDurationBanner({
               <PlusIcon className="size-7" weight="fill" />
             </Button>
           </div>
-          {error ? <p className="px-4 text-sm text-danger">{error}</p> : null}
+          {error ? <p className="px-4 text-danger text-sm">{error}</p> : null}
           <div className="px-4 pt-2 pb-4">
             <Button
               className="w-full"

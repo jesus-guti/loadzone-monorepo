@@ -103,7 +103,7 @@ function PendingPlayerBubble({ player }: PendingPlayerBubbleProperties) {
             src={player.imageUrl}
           />
         ) : null}
-        <AvatarFallback className="bg-bg-secondary text-[10px] font-semibold text-text-primary">
+        <AvatarFallback className="bg-bg-secondary font-semibold text-[10px] text-text-primary">
           {nameInitials(player.name)}
         </AvatarFallback>
       </Avatar>

@@ -145,7 +145,7 @@ export function ClubSettingsForm({
                 </AvatarFallback>
               </Avatar>
               {canEdit ? (
-                <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary">
+                <span className="-right-1 -bottom-1 absolute flex size-6 items-center justify-center rounded-full border border-border-secondary bg-bg-primary text-text-secondary">
                   <CameraIcon className="size-3" />
                 </span>
               ) : null}
@@ -192,7 +192,7 @@ export function ClubSettingsForm({
           </p>
         </SettingsRow>
         {canEdit ? null : (
-          <p className="pt-2 text-xs text-text-secondary">
+          <p className="pt-2 text-text-secondary text-xs">
             Solo los coordinadores pueden actualizar el logo del club.
           </p>
         )}

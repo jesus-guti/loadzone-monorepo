@@ -71,7 +71,9 @@ const PlayerDetailPage = async ({
 }: PlayerDetailPageProperties): Promise<React.JSX.Element> => {
   const { id } = await params;
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) notFound();
+  if (!staffContext?.activeTeam) {
+    notFound();
+  }
 
   const player = await database.player.findUnique({
     where: { id, teamId: staffContext.activeTeam.id },
@@ -87,7 +89,9 @@ const PlayerDetailPage = async ({
     },
   });
 
-  if (!player) notFound();
+  if (!player) {
+    notFound();
+  }
   const playerImageUrl = resolveStorageUrl(player.imageUrl);
 
   const displayStreak = effectiveCurrentStreak({

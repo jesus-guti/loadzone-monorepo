@@ -55,6 +55,20 @@ type DashboardScreenProps = {
   readonly query: DashboardQuery;
 };
 
+function renderPlayerPane(pane: PlayerPane) {
+  if (pane.status === "empty") {
+    return <EmptyRoster />;
+  }
+  if (pane.status === "missing") {
+    return (
+      <p className="text-sm text-text-secondary">
+        El enlace no corresponde a nadie del equipo activo. Elige otro jugador.
+      </p>
+    );
+  }
+  return <PlayerSlotGrid />;
+}
+
 function dashboardHeading(view: DashboardView, pane: PlayerPane): string {
   if (pane.status === "empty") {
     return "No hay jugadores";
@@ -83,7 +97,7 @@ function dashboardHeading(view: DashboardView, pane: PlayerPane): string {
 
 function EmptyRoster(): ReactElement {
   return (
-    <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-8 text-center">
+    <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-8 text-center">
       <p className="text-sm text-text-secondary">
         Añade un jugador para ver su dashboard.
       </p>
@@ -107,7 +121,7 @@ function PlayerSlotGrid(): ReactElement {
       {PLAYER_SLOTS.map((slot) => (
         <li key={slot.id}>
           <article className="flex h-full min-h-36 flex-col gap-2 border border-border-secondary bg-bg-primary p-4">
-            <h3 className="font-medium text-[11px] uppercase tracking-wide text-text-secondary">
+            <h3 className="font-medium text-[11px] text-text-secondary uppercase tracking-wide">
               {slot.title}
             </h3>
             <p className="text-sm text-text-primary">{slot.question}</p>
@@ -161,7 +175,7 @@ export function DashboardScreen({
         }}
         value={query.view}
       >
-        <div className="flex flex-col gap-3 border-b border-border-secondary pb-4">
+        <div className="flex flex-col gap-3 border-border-secondary border-b pb-4">
           <TabsList
             aria-label="Vista del dashboard"
             className="grid w-full grid-cols-2 md:flex md:w-fit"
@@ -227,24 +241,13 @@ export function DashboardScreen({
           </div>
         </div>
 
-        <TabsContent value="jugador">
-          {pane.status === "empty" ? (
-            <EmptyRoster />
-          ) : pane.status === "missing" ? (
-            <p className="text-sm text-text-secondary">
-              El enlace no corresponde a nadie del equipo activo. Elige otro
-              jugador.
-            </p>
-          ) : (
-            <PlayerSlotGrid />
-          )}
-        </TabsContent>
+        <TabsContent value="jugador">{renderPlayerPane(pane)}</TabsContent>
 
         <TabsContent value="equipo">
           {pane.status === "empty" ? (
             <EmptyRoster />
           ) : (
-            <div className="flex flex-col items-center justify-center border border-dashed border-border-secondary bg-bg-secondary/30 p-8 text-center">
+            <div className="flex flex-col items-center justify-center border border-border-secondary border-dashed bg-bg-secondary/30 p-8 text-center">
               <p className="max-w-md text-sm text-text-secondary">
                 Aquí verás el equipo de un vistazo. Todavía no hay lecturas.
               </p>

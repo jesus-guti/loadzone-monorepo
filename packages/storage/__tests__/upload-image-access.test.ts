@@ -17,7 +17,7 @@ vi.mock("../keys", () => ({
 }));
 
 vi.mock("../image-validation", () => ({
-  validateImageFile: vi.fn(async () => {}),
+  validateImageFile: vi.fn(() => Promise.resolve()),
 }));
 
 describe("uploadImage blob access", () => {

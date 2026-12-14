@@ -23,14 +23,14 @@ export function PrimerosPasosBadge({
     <button
       aria-label={`Primeros pasos ${completedCount} de ${totalCount}. Expandir.`}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-sm border border-brand bg-bg-primary px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-secondary",
+        "flex w-full items-center justify-between gap-2 rounded-sm border border-brand bg-bg-primary px-2.5 py-2 text-left font-medium text-text-primary text-xs transition-colors hover:bg-bg-secondary",
         className
       )}
       onClick={onExpand}
       type="button"
     >
       <span className="truncate">Primeros pasos</span>
-      <span className="shrink-0 tabular-nums text-text-secondary">
+      <span className="shrink-0 text-text-secondary tabular-nums">
         {completedCount}/{totalCount}
       </span>
     </button>

@@ -38,23 +38,23 @@ export function VariantCReward({
 
   if (completed) {
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 px-5 pb-36 pt-6">
+      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 px-5 pt-6 pb-36">
         <PrototypeMark />
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <StreakCromo restarted={simulateMiss} streakCount={cromoCount} />
-          <p className="text-center text-xl font-semibold text-text-primary">
+          <p className="text-center font-semibold text-text-primary text-xl">
             {COPY.completionTitle[band]}
           </p>
           <p className="max-w-xs text-center text-sm text-text-secondary">
             {COPY.completionBody[band]}
           </p>
-          {careTriggered && band !== "independent" && COPY.careSilentNote ? (
-            <p className="text-center text-xs text-text-tertiary">
+          {band !== "independent" && careTriggered ? (
+            <p className="text-center text-text-tertiary text-xs">
               {COPY.careSilentNote}
             </p>
           ) : null}
           {band !== "independent" && COPY.deferredBanner ? (
-            <p className="rounded-2xl bg-bg-tertiary px-4 py-3 text-center text-xs text-text-secondary">
+            <p className="rounded-2xl bg-bg-tertiary px-4 py-3 text-center text-text-secondary text-xs">
               {COPY.deferredBanner}
             </p>
           ) : null}
@@ -82,14 +82,14 @@ export function VariantCReward({
   }));
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-36 pt-6">
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pt-6 pb-36">
       <PrototypeMark />
       <div className="mt-4">
         <StreakCromo restarted={simulateMiss} streakCount={cromoCount} />
       </div>
 
-      {showDeferred && COPY.deferredBanner ? (
-        <p className="mt-4 rounded-2xl border border-dashed border-border-secondary bg-bg-secondary px-4 py-3 text-sm text-text-secondary">
+      {COPY.deferredBanner !== "" && showDeferred ? (
+        <p className="mt-4 rounded-2xl border border-border-secondary border-dashed bg-bg-secondary px-4 py-3 text-sm text-text-secondary">
           {COPY.deferredBanner}
         </p>
       ) : null}
@@ -107,11 +107,11 @@ export function VariantCReward({
       <div className="mt-6 rounded-3xl bg-bg-tertiary/40 px-4 py-5">
         <div className="flex items-center justify-between gap-3">
           <ProgressDots current={step} total={total} />
-          <span className="text-xs text-text-tertiary">
+          <span className="text-text-tertiary text-xs">
             {COPY.stepOf(step + 1, total)}
           </span>
         </div>
-        <h1 className="mt-5 text-xl font-semibold leading-snug text-text-primary">
+        <h1 className="mt-5 font-semibold text-text-primary text-xl leading-snug">
           {questionPrompt(question.key, band)}
         </h1>
         <div className="mt-4">
