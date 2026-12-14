@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CROMO_CLAIM,
+  CROMO_COPY,
   CROMO_SEAL_ARC_TOP,
   CROMO_SHIRT_OVERPRINT_ROTATION_DEG,
   CROMO_SHIRT_SEAL_ROTATION_DEG,
@@ -16,12 +17,7 @@ import {
   resolveCromoShirtNumber,
   resolveTeamStreakRank,
   streakCountToCromoTier,
-} from "../app/[token]/lib/streak-cromo";
-import {
-  DEMO_STREAK,
-  LAB_CROMO_STREAKS,
-  parseLabStreak,
-} from "../app/[token]/prototype-dd-05/constants";
+} from "../model";
 
 describe("streakCountToCromoTier", () => {
   it("maps Recoverable Streak days onto discrete cromo tiers", () => {
@@ -42,6 +38,13 @@ describe("streakCountToCromoTier", () => {
 });
 
 describe("Streak Cromo Spanish copy", () => {
+  it("keeps the on-card copy calm and in Spanish", () => {
+    expect(CROMO_COPY.streakCalm(3)).toBe("3 días");
+    expect(CROMO_COPY.streakCalm(0)).toBe("0 días");
+    expect(CROMO_COPY.restart).toBe("Empezamos de nuevo.");
+    expect(CROMO_COPY.selectLabel).toBe("Acercar cromo");
+  });
+
   it("uses material tier labels and claim without performance scoring", () => {
     expect(CROMO_TIER_LABEL[1]).toBe("Bronce");
     expect(CROMO_TIER_LABEL[2]).toBe("Plata");
@@ -73,23 +76,39 @@ describe("Streak Cromo Spanish copy", () => {
   it("paints each tier on the card article via data-streak-cromo-tier CSS", async () => {
     const { readFile } = await import("node:fs/promises");
     const { fileURLToPath } = await import("node:url");
-    const globalsPath = fileURLToPath(
-      new URL("../app/globals.css", import.meta.url)
+    const css = await readFile(
+      fileURLToPath(new URL("../streak-cromo.css", import.meta.url)),
+      "utf8"
     );
-    const foilPath = fileURLToPath(
-      new URL("../app/[token]/components/streak-cromo.css", import.meta.url)
-    );
-    const globals = await readFile(globalsPath, "utf8");
-    const foil = await readFile(foilPath, "utf8");
     for (const tier of CROMO_TIERS) {
-      expect(globals).toContain(`[data-streak-cromo-tier="${tier}"]`);
-      expect(globals).toContain(`--cromo-${tier}-top:`);
-      expect(foil).toContain(`[data-streak-cromo-tier="${tier}"]`);
+      expect(css).toContain(`[data-streak-cromo-tier="${tier}"]`);
+      expect(css).toContain(`--cromo-${tier}-top:`);
     }
-    expect(foil).toContain("linear-gradient(180deg, var(--cromo-top)");
-    expect(foil).toContain(".cromo-frame");
-    expect(foil).toContain(".cromo-shine");
-    expect(foil).toContain(".cromo-glare");
+    expect(css).toContain("linear-gradient(180deg, var(--cromo-top)");
+    expect(css).toContain(".cromo-frame");
+    expect(css).toContain(".cromo-shine");
+    expect(css).toContain(".cromo-glare");
+  });
+
+  it("ships its foil textures instead of reading an app's public folder", async () => {
+    const { existsSync } = await import("node:fs");
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const css = await readFile(
+      fileURLToPath(new URL("../streak-cromo.css", import.meta.url)),
+      "utf8"
+    );
+    const urls = [...css.matchAll(/url\("([^"]+)"\)/g)].map(
+      (match) => match[1]
+    );
+
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      expect(url.startsWith("./assets/")).toBe(true);
+      expect(
+        existsSync(fileURLToPath(new URL(`../${url}`, import.meta.url)))
+      ).toBe(true);
+    }
   });
 
   it("maps plate, holo, and spark onto existing CromoTiers", () => {
@@ -170,21 +189,5 @@ describe("cromoMediaUrl", () => {
     expect(cromoMediaUrl("crest")).toBe("/api/cromo-media?kind=crest");
     expect(cromoMediaUrl("photo")).not.toContain("token=");
     expect(cromoMediaUrl("crest")).not.toContain("token=");
-  });
-});
-
-describe("parseLabStreak", () => {
-  it("defaults to DEMO_STREAK and rejects invalid query values", () => {
-    expect(parseLabStreak(undefined)).toBe(DEMO_STREAK);
-    expect(parseLabStreak("")).toBe(DEMO_STREAK);
-    expect(parseLabStreak("nope")).toBe(DEMO_STREAK);
-    expect(parseLabStreak("-1")).toBe(DEMO_STREAK);
-    expect(parseLabStreak("14")).toBe(14);
-  });
-
-  it("lab presets land on all six cromo tiers", () => {
-    expect(LAB_CROMO_STREAKS.map(streakCountToCromoTier)).toEqual([
-      ...CROMO_TIERS,
-    ]);
   });
 });

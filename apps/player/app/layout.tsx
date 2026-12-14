@@ -2,10 +2,10 @@ import "./styles.css";
 import { Toaster } from "@repo/design-system/components/sonner";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { cn } from "@repo/design-system/lib/utils";
+import { cromoInstrument } from "@repo/streak-cromo/fonts";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
-import { cromoInstrument } from "../lib/cromo-fonts";
 import { ServiceWorkerRegister } from "./components/sw-register";
 
 export const metadata: Metadata = {

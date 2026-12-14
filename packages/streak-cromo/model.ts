@@ -63,6 +63,13 @@ export const CROMO_TIER_LABEL: Record<CromoTier, string> = {
 
 export const CROMO_CLAIM = "Tu constancia fuera del campo";
 
+/** Spanish UI copy rendered by the cromo itself. */
+export const CROMO_COPY = {
+  selectLabel: "Acercar cromo",
+  restart: "Empezamos de nuevo.",
+  streakCalm: (days: number): string => `${days} días`,
+} as const;
+
 export type CromoShellVars = {
   readonly "--cromo-top": string;
   readonly "--cromo-bottom": string;
@@ -73,7 +80,7 @@ export type CromoShellVars = {
 };
 
 /**
- * Shell var map — keep in sync with `[data-streak-cromo-tier]` in `globals.css`.
+ * Shell var map — keep in sync with `[data-streak-cromo-tier]` in `streak-cromo.css`.
  * Paint lives in CSS on `.cromo-shell` so the photo cannot cover the tier.
  * Do not mix brand sage into these shells — staff / design-system hue stays untouched.
  */
