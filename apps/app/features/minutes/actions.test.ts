@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
@@ -61,6 +69,15 @@ function lineupInput(minute?: number): SavedLineup {
       minute === undefined ? [] : [{ minute, playerOutId: "p0", playerInId }],
   };
 }
+
+// Vercel runs the server in UTC: a match typed as 17:00 is stored as 17:00Z.
+const originalTimeZone = process.env.TZ;
+beforeAll(() => {
+  process.env.TZ = "UTC";
+});
+afterAll(() => {
+  process.env.TZ = originalTimeZone;
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -127,8 +144,8 @@ describe("saveMatchLineup", () => {
   });
 
   it("rejects a new change before kickoff and allows the same list", async () => {
-    const kickoff = new Date("2026-12-13T17:00:00.000Z");
-    const before = new Date("2026-12-13T16:59:59.000Z");
+    const stored = new Date("2026-12-13T17:00:00.000Z");
+    const before = new Date("2026-12-13T15:59:00.000Z");
     const saved: SubstitutionInput = {
       minute: 60,
       playerOutId: "p0",
@@ -139,7 +156,7 @@ describe("saveMatchLineup", () => {
       teamId: "team-1",
       type: "MATCH",
       status: "SCHEDULED",
-      startsAt: kickoff,
+      startsAt: stored,
       team: { timezone: "Europe/Madrid" },
       lineup: { substitutions: [saved] },
     });
@@ -150,7 +167,7 @@ describe("saveMatchLineup", () => {
       const rejected = await saveMatchLineup(lineupInput(70));
       expect(rejected).toEqual({
         success: false,
-        error: "Los cambios se pueden anotar desde las 18:00",
+        error: "Los cambios se pueden anotar desde las 17:00",
       });
       expect(stubs.transaction).not.toHaveBeenCalled();
 
@@ -166,20 +183,30 @@ describe("saveMatchLineup", () => {
     }
   });
 
-  it("allows a new change at kickoff and after it", async () => {
-    const kickoff = new Date("2026-12-13T17:00:00.000Z");
+  it.each([
+    ["winter (CET)", "2026-12-13T17:00:00.000Z", "2026-12-13T16:00:00.000Z"],
+    ["summer (CEST)", "2026-06-13T17:00:00.000Z", "2026-06-13T15:00:00.000Z"],
+  ])("opens changes at 17:00 Madrid in %s, not before", async (_season, storedIso, kickoffIso) => {
+    const kickoff = new Date(kickoffIso);
     stubs.sessionFindFirst.mockResolvedValue({
       id: "session-1",
       teamId: "team-1",
       type: "MATCH",
       status: "SCHEDULED",
-      startsAt: kickoff,
+      startsAt: new Date(storedIso),
       team: { timezone: "Europe/Madrid" },
       lineup: null,
     });
 
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
+      vi.setSystemTime(new Date(kickoff.getTime() - 60_000));
+      const early = await saveMatchLineup(lineupInput(60));
+      expect(early).toEqual({
+        success: false,
+        error: "Los cambios se pueden anotar desde las 17:00",
+      });
+
       vi.setSystemTime(kickoff);
       const atKickoff = await saveMatchLineup(lineupInput(60));
       expect(atKickoff).toEqual({ success: true });
