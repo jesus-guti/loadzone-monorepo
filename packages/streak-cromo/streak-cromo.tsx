@@ -13,9 +13,9 @@ import {
   useState,
 } from "react";
 
-import { FOCUS_COPY } from "../lib/focus-copy";
 import {
   CROMO_CLAIM,
+  CROMO_COPY,
   CROMO_SEAL_ARC_TOP,
   CROMO_SHIRT_OVERPRINT_ROTATION_DEG,
   CROMO_SHIRT_SEAL_ROTATION_DEG,
@@ -26,7 +26,7 @@ import {
   resolveCromoShirtNumber,
   resolveTeamStreakRank,
   streakCountToCromoTier,
-} from "../lib/streak-cromo";
+} from "./model";
 import "./streak-cromo.css";
 import { usePointerTilt } from "./use-cromo-pointer-tilt";
 
@@ -291,7 +291,7 @@ function CromoCardFooter({
             className="relative z-[1] w-3.5 shrink-0 border-current border-x bg-[repeating-linear-gradient(-45deg,transparent,transparent_1px,currentColor_1px,currentColor_2px)]"
           />
           <span className="relative z-[1] min-w-0 flex-1 truncate px-1.5 py-1 text-right normal-case tracking-normal">
-            {FOCUS_COPY.streakCalm(streakCount)}
+            {CROMO_COPY.streakCalm(streakCount)}
           </span>
         </div>
         {trimmedTeamName ? (
@@ -381,7 +381,7 @@ export function StreakCromo({
       <div className="cromo-stage" style={rootStyle}>
         <div className="cromo-translater">
           <button
-            aria-label={FOCUS_COPY.streakCromoSelectLabel}
+            aria-label={CROMO_COPY.selectLabel}
             className="cromo-rotator"
             onPointerDown={onPointerDown}
             onPointerEnter={tilt.onPointerEnter}
@@ -431,9 +431,7 @@ export function StreakCromo({
         </div>
       </div>
       {showRestart ? (
-        <p className="text-sm text-text-secondary">
-          {FOCUS_COPY.streakRestart}
-        </p>
+        <p className="text-sm text-text-secondary">{CROMO_COPY.restart}</p>
       ) : null}
     </div>
   );

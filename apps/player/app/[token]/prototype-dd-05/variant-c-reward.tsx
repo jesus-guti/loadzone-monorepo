@@ -1,8 +1,8 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/button";
+import { StreakCromo } from "@repo/streak-cromo";
 import type { JSX } from "react";
-import { StreakCromo } from "../components/streak-cromo";
 import type { AgeBand } from "./constants";
 import { STUB_QUESTIONS } from "./constants";
 import { COPY, optionLabel, questionPrompt } from "./copy";

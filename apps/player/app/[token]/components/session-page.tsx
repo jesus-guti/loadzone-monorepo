@@ -21,6 +21,7 @@ import {
   TabsTrigger,
 } from "@repo/design-system/components/tabs";
 import { cn } from "@repo/design-system/lib/utils";
+import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -48,7 +49,6 @@ import { PostSessionForm } from "./post-session-form";
 import { PreSessionForm } from "./pre-session-form";
 import { PushPrompt } from "./push-prompt";
 import { RachaSheet } from "./racha-sheet";
-import { StreakCromo } from "./streak-cromo";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
 

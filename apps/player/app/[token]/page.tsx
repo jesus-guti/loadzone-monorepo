@@ -14,6 +14,7 @@ import {
   resolveEffectiveReminderConsentPolicy,
   resolvePushConsent,
 } from "@repo/database/reminder-consent";
+import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { env } from "@/env";
@@ -23,7 +24,6 @@ import {
   projectRachaWeek,
   rachaWeekQueryWindow,
 } from "./lib/racha-week";
-import { cromoMediaUrl } from "./lib/streak-cromo";
 import { PrototypeCheckinLab } from "./prototype-dd-05";
 import {
   isPrototypeLabToken,
