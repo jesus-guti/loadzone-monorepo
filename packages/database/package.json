@@ -37,6 +37,8 @@
     "bootstrap": "tsx ./scripts/bootstrap.ts",
     "seed-wellness-demo": "tsx ./scripts/seed-wellness-demo.ts",
     "seed-age-band-qa": "tsx ./scripts/seed-age-band-qa.ts",
+    "demo-club:seed": "tsx ./scripts/demo-club/seed.ts",
+    "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
     "test": "NODE_ENV=test vitest run"
