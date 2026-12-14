@@ -193,7 +193,7 @@ function InjuriesCard(): ReactElement {
         </span>
       </div>
       <div className="flex min-h-0 flex-1 gap-4 px-4 py-3">
-        <div className="flex shrink-0 items-start pt-1 [-webkit-mask-image:radial-gradient(ellipse_80%_78%_at_50%_46%,#000_52%,transparent_82%)] [mask-image:radial-gradient(ellipse_80%_78%_at_50%_46%,#000_52%,transparent_82%)] dark:[filter:invert(1)_hue-rotate(180deg)]">
+        <div className="flex shrink-0 items-start pt-1 [-webkit-mask-image:radial-gradient(ellipse_80%_78%_at_50%_46%,#000_52%,transparent_82%)] [mask-image:radial-gradient(ellipse_80%_78%_at_50%_46%,#000_52%,transparent_82%)]">
           <InjuryBodyFigure regionIds={regionIds} />
         </div>
         <div className="min-w-0 flex-1 space-y-2">

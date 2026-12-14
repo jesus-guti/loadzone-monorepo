@@ -1,7 +1,6 @@
 import { cromoInstrument } from "@repo/streak-cromo/fonts";
 import type { ReactElement } from "react";
 import "./sign-in-collage.css";
-import { SIGN_IN_FIXTURE } from "./sign-in-fixture";
 import { SignInScene } from "./sign-in-scene";
 
 const PEN = {
@@ -69,9 +68,6 @@ export function SignInCollage(): ReactElement {
         </p>
       </div>
       <SignInScene />
-      <p className="absolute bottom-5 left-12 z-10 text-[11px] text-text-tertiary xl:left-14">
-        Datos de ejemplo · {SIGN_IN_FIXTURE.club}
-      </p>
     </div>
   );
 }
