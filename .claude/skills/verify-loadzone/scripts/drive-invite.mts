@@ -38,9 +38,13 @@ const evidence = join(
 );
 mkdirSync(evidence, { recursive: true });
 
-const waitForCsrf = (page: { waitForFunction: (fn: () => boolean) => Promise<unknown> }) =>
+const waitForCsrf = (page: {
+  waitForFunction: (fn: () => boolean) => Promise<unknown>;
+}) =>
   page.waitForFunction(() => {
-    const input = document.querySelector<HTMLInputElement>('input[name="csrfToken"]');
+    const input = document.querySelector<HTMLInputElement>(
+      'input[name="csrfToken"]'
+    );
     return Boolean(input?.value);
   });
 
@@ -51,9 +55,9 @@ try {
   await staff.goto(`${BASE}/sign-in`);
   await waitForCsrf(staff);
   await staff.getByLabel("Correo electrónico").fill(constant("STAFF_EMAIL"));
-  await staff.getByLabel("Contraseña", { exact: true }).fill(
-    constant("STAFF_PASSWORD")
-  );
+  await staff
+    .getByLabel("Contraseña", { exact: true })
+    .fill(constant("STAFF_PASSWORD"));
   await staff.getByRole("button", { name: "Iniciar sesión" }).click();
   await staff.waitForURL((url) => !url.pathname.startsWith("/sign-in"), {
     timeout: 120_000,
@@ -94,7 +98,9 @@ try {
     /email=[^&]*/,
     "email=<redacted>"
   );
-  result.navigations = navigations.filter((path) => !path.startsWith("/invite/"));
+  result.navigations = navigations.filter(
+    (path) => !path.startsWith("/invite/")
+  );
   result.submitDisabled = await invitee
     .getByRole("button", { name: "Crear cuenta y unirme" })
     .isDisabled()
@@ -113,18 +119,19 @@ try {
   if (new URL(invitee.url()).pathname.startsWith("/sign-in")) {
     await waitForCsrf(invitee);
     await invitee.getByLabel("Correo electrónico").fill(inviteeEmail);
-    await invitee.getByLabel("Contraseña", { exact: true }).fill(
-      inviteePassword
-    );
+    await invitee
+      .getByLabel("Contraseña", { exact: true })
+      .fill(inviteePassword);
     navigations.length = 0;
     await invitee.getByRole("button", { name: "Iniciar sesión" }).click();
     await invitee.waitForTimeout(Number(process.env.WATCH_MS ?? 45_000));
     result.afterSignInPath = new URL(invitee.url()).pathname;
     result.afterSignInNavigations = navigations.slice(0, 30);
     result.afterSignInNavigationCount = navigations.length;
-    result.afterSignInText = (
-      await invitee.locator("body").innerText()
-    ).slice(0, 400);
+    result.afterSignInText = (await invitee.locator("body").innerText()).slice(
+      0,
+      400
+    );
     await invitee.screenshot({ path: join(evidence, "3-after-sign-in.png") });
   }
 } finally {

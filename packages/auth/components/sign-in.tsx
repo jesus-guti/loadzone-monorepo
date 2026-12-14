@@ -132,8 +132,10 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
     const csrfInput = form.elements.namedItem("csrfToken");
 
     if (
-      !(emailInput instanceof HTMLInputElement) ||
-      !(csrfInput instanceof HTMLInputElement)
+      !(
+        emailInput instanceof HTMLInputElement &&
+        csrfInput instanceof HTMLInputElement
+      )
     ) {
       return;
     }
@@ -150,7 +152,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
     // On a fresh browser the mount-time token can lose a race with the
     // session request, which rewrites the CSRF cookie. Read it again now that
     // the cookie is settled, or NextAuth rejects the first sign-in.
-    const freshToken = await getCsrfToken().catch(() => undefined);
+    const freshToken = await getCsrfToken().catch(() => {});
     if (freshToken) {
       csrfInput.value = freshToken;
       setCsrfToken(freshToken);

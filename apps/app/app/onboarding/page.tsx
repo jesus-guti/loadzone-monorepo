@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CreateTeamForm } from "@/features/teams";
-import { getCurrentStaffContext, getCurrentUserState } from "@/lib/auth-context";
+import {
+  getCurrentStaffContext,
+  getCurrentUserState,
+} from "@/lib/auth-context";
 
 export const metadata: Metadata = {
   title: "Configura tu equipo | LoadZone",
@@ -54,7 +57,9 @@ function ClubWithoutTeams({ clubName }: { readonly clubName: string | null }) {
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md space-y-4 text-center">
         <h1 className="font-bold text-2xl tracking-tight">
-          {clubName ? `Ya formas parte de ${clubName}` : "Ya formas parte del club"}
+          {clubName
+            ? `Ya formas parte de ${clubName}`
+            : "Ya formas parte del club"}
         </h1>
         <p className="text-muted-foreground text-sm">
           Todavía no tienes ningún equipo asignado. Pide a un coordinador del
