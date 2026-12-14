@@ -85,9 +85,20 @@ function daySurface(
 ): string {
   return cn(
     marks.striped.has(key) && WEEK_STRIPE,
-    marks.starts.has(key) && "border-l border-border-primary",
+    marks.starts.has(key) && "border-border-primary border-l",
     key === today && TODAY_COL
   );
+}
+
+function headSurface(
+  key: string,
+  today: string,
+  striped: ReadonlySet<string>
+): string {
+  if (key === today) {
+    return TODAY_COL;
+  }
+  return striped.has(key) ? WEEK_STRIPE : "bg-bg-primary";
 }
 
 function AcValue({ value }: { readonly value: number }) {
@@ -130,6 +141,7 @@ function RpeCell({ value }: { readonly value: number | null }) {
         "font-semibold tabular-nums",
         wellnessValueClass(rpeTrafficTone(level))
       )}
+      role="img"
     >
       {level}
     </span>
@@ -141,7 +153,7 @@ function DayHead({ day }: { readonly day: DayColumn }) {
     <div className="flex flex-col items-center gap-0.5">
       <span
         className={cn(
-          "text-[11px] uppercase tracking-[0.14em] text-text-secondary",
+          "text-[11px] text-text-secondary uppercase tracking-[0.14em]",
           (day.weekday === "S" || day.weekday === "D") && "font-extrabold"
         )}
       >
@@ -208,14 +220,14 @@ function SummaryRows({
               className={cn(
                 STICKY_NAME,
                 nameColumnClass(names),
-                "truncate border-t border-border-secondary py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+                "truncate border-border-secondary border-t py-2 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
               )}
               title={row.label}
             >
               {row.label === "A:C" ? (
                 <span className="flex flex-col gap-0.5">
                   <span>A:C</span>
-                  <span className="normal-case tracking-normal text-text-tertiary">
+                  <span className="text-text-tertiary normal-case tracking-normal">
                     Punto dulce 0,8–1,3
                   </span>
                 </span>
@@ -228,7 +240,7 @@ function SummaryRows({
             <td
               className={cn(
                 COL,
-                "border-t border-border-secondary py-2 text-text-primary",
+                "border-border-secondary border-t py-2 text-text-primary",
                 daySurface(day.key, today, marks)
               )}
               key={day.key}
@@ -244,7 +256,7 @@ function SummaryRows({
             className={cn(
               STICKY_NAME,
               nameColumnClass(names),
-              "truncate border-t border-border-secondary py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+              "truncate border-border-secondary border-t py-2 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
             )}
             title="Sumatorio del microciclo"
           >
@@ -254,9 +266,9 @@ function SummaryRows({
         {microcycles.map((microcycle) => (
           <td
             className={cn(
-              "border-t border-border-secondary px-3 py-2 text-center font-semibold tabular-nums text-text-primary",
+              "border-border-secondary border-t px-3 py-2 text-center font-semibold text-text-primary tabular-nums",
               microcycle.index % 2 === 0 && WEEK_STRIPE,
-              microcycle.index > 1 && "border-l border-border-primary"
+              microcycle.index > 1 && "border-border-primary border-l"
             )}
             colSpan={microcycle.days.length}
             key={microcycle.index}
@@ -289,7 +301,7 @@ function DayHistogram({
           className={cn(
             STICKY_NAME,
             nameColumnClass(names),
-            "truncate border-t border-border-secondary py-3 align-bottom text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+            "truncate border-border-secondary border-t py-3 align-bottom text-[11px] text-text-secondary uppercase tracking-[0.14em]"
           )}
           title="Carga media"
         >
@@ -302,17 +314,17 @@ function DayHistogram({
           <td
             className={cn(
               COL,
-              "border-t border-border-secondary py-3 align-bottom",
+              "border-border-secondary border-t py-3 align-bottom",
               daySurface(day.key, today, marks)
             )}
             key={day.key}
           >
             <div className="flex h-36 flex-col items-center justify-end gap-1">
-              <span className="text-xs tabular-nums text-text-secondary">
+              <span className="text-text-secondary text-xs tabular-nums">
                 {day.teamLoad}
               </span>
               <div
-                className="w-4 min-h-4 rounded-sm bg-brand"
+                className="min-h-4 w-4 rounded-sm bg-brand"
                 style={{ height: `${height}px` }}
               />
             </div>
@@ -378,7 +390,7 @@ export function MicrocycleSheetView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-border-secondary px-3 py-2">
+      <div className="flex items-center gap-2 border-border-secondary border-b px-3 py-2">
         {sheet.players.length > 0 ? (
           <>
             <NameModeButton
@@ -402,7 +414,7 @@ export function MicrocycleSheetView({
           </>
         ) : null}
         <button
-          className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-border-secondary bg-bg-primary px-2 text-xs text-text-secondary"
+          className="ml-auto inline-flex h-7 items-center gap-1 rounded-md border border-border-secondary bg-bg-primary px-2 text-text-secondary text-xs"
           onClick={() =>
             downloadCsvFile(
               buildCargaCsvFilename(sheet),
@@ -439,7 +451,7 @@ export function MicrocycleSheetView({
                         STICKY_NAME,
                         STICKY_HEAD,
                         nameColumnClass(names),
-                        "z-30 truncate bg-bg-primary py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+                        "z-30 truncate bg-bg-primary py-2 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
                       )}
                       data-carga-name=""
                     >
@@ -454,12 +466,12 @@ export function MicrocycleSheetView({
                         microcycle.index % 2 === 0
                           ? WEEK_STRIPE
                           : "bg-bg-primary",
-                        microcycle.index > 1 && "border-l border-border-primary"
+                        microcycle.index > 1 && "border-border-primary border-l"
                       )}
                       colSpan={7}
                       key={microcycle.index}
                     >
-                      <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+                      <span className="text-[11px] text-text-secondary uppercase tracking-[0.14em]">
                         Microciclo {microcycle.index}
                       </span>
                     </th>
@@ -481,14 +493,10 @@ export function MicrocycleSheetView({
                       className={cn(
                         STICKY_HEAD,
                         COL,
-                        "border-b border-border-secondary py-2 text-center font-normal",
-                        day.key === today
-                          ? TODAY_COL
-                          : marks.striped.has(day.key)
-                            ? WEEK_STRIPE
-                            : "bg-bg-primary",
+                        "border-border-secondary border-b py-2 text-center font-normal",
+                        headSurface(day.key, today, marks.striped),
                         marks.starts.has(day.key) &&
-                          "border-l border-border-primary"
+                          "border-border-primary border-l"
                       )}
                       data-carga-day={day.key}
                       key={day.key}
@@ -506,7 +514,7 @@ export function MicrocycleSheetView({
                         className={cn(
                           STICKY_NAME,
                           nameColumnClass(names),
-                          "truncate border-t border-border-secondary py-2"
+                          "truncate border-border-secondary border-t py-2"
                         )}
                         title={player.name}
                       >
@@ -519,7 +527,7 @@ export function MicrocycleSheetView({
                       <td
                         className={cn(
                           COL,
-                          "border-t border-border-secondary py-2 text-text-primary",
+                          "border-border-secondary border-t py-2 text-text-primary",
                           sheet.days[index]
                             ? daySurface(sheet.days[index].key, today, marks)
                             : false

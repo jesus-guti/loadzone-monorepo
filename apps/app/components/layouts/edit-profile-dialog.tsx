@@ -23,6 +23,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type EditProfileDialogProperties = {
   readonly email: string;
   readonly imageUrl: string | null;
@@ -35,7 +37,7 @@ function getInitials(name: string | null, email: string): string {
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");
@@ -106,11 +108,11 @@ export function EditProfileDialog({
                     src={displayImage}
                   />
                 ) : null}
-                <AvatarFallback className="bg-bg-secondary text-lg font-semibold text-text-primary">
+                <AvatarFallback className="bg-bg-secondary font-semibold text-lg text-text-primary">
                   {getInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1.5 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
+              <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1.5 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
                 <CameraIcon className="size-4" />
               </span>
             </button>

@@ -267,6 +267,8 @@ export function SessionPage({
   const firstName = useMemo(() => playerName.split(" ")[0], [playerName]);
   const allDone = preCompleted && postCompleted;
   const showCelebration = allDone && !editingPre && !editingPost;
+  const showPreDone = preCompleted && !editingPre;
+  const showPostDone = postCompleted && !editingPost;
   const showCareNote = shouldShowCareSilentNote(focusAgeBand, careTriggered);
   const reserveFixedSaveClearance = shouldReserveFixedSaveClearance({
     showCelebration,
@@ -293,12 +295,12 @@ export function SessionPage({
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h1 className="truncate text-[1.75rem] font-bold leading-tight tracking-tight text-text-primary">
+            <h1 className="truncate font-bold text-[1.75rem] text-text-primary leading-tight tracking-tight">
               Hola, {firstName}
             </h1>
             <button
               aria-label="Cambiar fecha"
-              className="flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
+              className="flex min-h-12 items-center gap-1.5 font-medium text-text-secondary text-xs transition hover:text-text-primary"
               onClick={() => setShowDateEdit((previous) => !previous)}
               type="button"
             >
@@ -372,10 +374,10 @@ export function SessionPage({
         {selectedSession ? (
           <div className="flex items-center justify-between rounded-2xl bg-bg-secondary px-4 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-text-primary">
+              <p className="truncate font-semibold text-sm text-text-primary">
                 {selectedSession.title}
               </p>
-              <p className="text-xs text-text-secondary">
+              <p className="text-text-secondary text-xs">
                 {new Date(selectedSession.startsAt).toLocaleTimeString(
                   "es-ES",
                   {
@@ -390,7 +392,7 @@ export function SessionPage({
                 })}
               </p>
             </div>
-            <span className="rounded-full bg-bg-primary px-2 py-0.5 text-xs font-medium text-text-secondary">
+            <span className="rounded-full bg-bg-primary px-2 py-0.5 font-medium text-text-secondary text-xs">
               {selectedSession.type}
             </span>
           </div>
@@ -400,7 +402,7 @@ export function SessionPage({
       {showCelebration ? (
         <div className="space-y-6">
           <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
-            <h2 className="text-3xl font-semibold tracking-tight text-text-primary">
+            <h2 className="font-semibold text-3xl text-text-primary tracking-tight">
               {FOCUS_COPY.completionTitle[focusAgeBand]}
             </h2>
             <p className="text-base text-text-secondary">
@@ -430,7 +432,7 @@ export function SessionPage({
             ) : null}
             <div className="mt-2 flex w-full flex-col gap-2">
               <Button
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                className="h-12 min-h-12 rounded-full font-semibold text-sm"
                 onClick={handleEditPre}
                 type="button"
                 variant="secondary"
@@ -438,7 +440,7 @@ export function SessionPage({
                 {FOCUS_COPY.editPre}
               </Button>
               <Button
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                className="h-12 min-h-12 rounded-full font-semibold text-sm"
                 onClick={handleEditPost}
                 type="button"
                 variant="secondary"
@@ -459,7 +461,7 @@ export function SessionPage({
         </div>
       ) : (
         <Tabs
-          className="flex-1 w-full min-w-0 space-y-4"
+          className="w-full min-w-0 flex-1 space-y-4"
           onValueChange={setActiveTab}
           value={activeTab}
         >
@@ -469,7 +471,7 @@ export function SessionPage({
           >
             <TabsTrigger
               className={cn(
-                "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
+                "h-10 min-h-10 gap-1.5 rounded-full font-semibold text-sm"
               )}
               value="pre"
             >
@@ -480,7 +482,7 @@ export function SessionPage({
             </TabsTrigger>
             <TabsTrigger
               className={cn(
-                "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
+                "h-10 min-h-10 gap-1.5 rounded-full font-semibold text-sm"
               )}
               value="post"
             >
@@ -492,9 +494,9 @@ export function SessionPage({
           </TabsList>
 
           <TabsContent className="mt-0" value="pre">
-            {preCompleted && !editingPre ? (
+            {showPreDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="text-base font-semibold text-text-primary">
+                <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.preDoneTitle}
                 </p>
                 <p className="text-sm text-text-secondary">
@@ -502,7 +504,7 @@ export function SessionPage({
                 </p>
                 <div className="mt-2 flex w-full flex-col gap-2">
                   <Button
-                    className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                    className="h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
                     onClick={handleEditPre}
                     type="button"
                     variant="secondary"
@@ -511,7 +513,7 @@ export function SessionPage({
                   </Button>
                   {postCompleted ? null : (
                     <Button
-                      className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                      className="h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
                       onClick={() => setActiveTab("post")}
                       type="button"
                     >
@@ -534,16 +536,16 @@ export function SessionPage({
           </TabsContent>
 
           <TabsContent className="mt-0" value="post">
-            {postCompleted && !editingPost ? (
+            {showPostDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="text-base font-semibold text-text-primary">
+                <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.postDoneTitle}
                 </p>
                 <p className="text-sm text-text-secondary">
                   {FOCUS_COPY.postDoneBody(firstName)}
                 </p>
                 <Button
-                  className="mt-2 h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                  className="mt-2 h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
                   onClick={handleEditPost}
                   type="button"
                   variant="secondary"
@@ -571,7 +573,7 @@ export function SessionPage({
           <SheetTrigger
             render={
               <button
-                className="inline-flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-danger"
+                className="inline-flex min-h-12 items-center gap-1.5 font-medium text-text-secondary text-xs transition hover:text-danger"
                 data-injury-report-trigger
                 type="button"
               >

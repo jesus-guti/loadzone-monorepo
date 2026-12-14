@@ -51,12 +51,12 @@ function LoadNumber({
 function DayHead({ day }: { readonly day: DayColumn }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+      <span className="text-[11px] text-text-secondary uppercase tracking-[0.14em]">
         {day.weekday}
       </span>
       <span className="text-text-primary">{day.dateLabel}</span>
       {day.matchDay ? (
-        <span className="text-[11px] font-medium text-brand">
+        <span className="font-medium text-[11px] text-brand">
           {day.matchDay}
         </span>
       ) : null}
@@ -110,13 +110,13 @@ function SummaryRows({ days }: { readonly days: readonly DayColumn[] }) {
           <th
             className={cn(
               STICKY_NAME,
-              "border-t border-border-secondary px-6 py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+              "border-border-secondary border-t px-6 py-2 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
             )}
           >
             {row.label === "A:C" ? (
               <span className="flex flex-col gap-0.5">
                 <span>A:C</span>
-                <span className="normal-case tracking-normal text-text-tertiary">
+                <span className="text-text-tertiary normal-case tracking-normal">
                   Punto dulce 0,8–1,3
                 </span>
               </span>
@@ -128,7 +128,7 @@ function SummaryRows({ days }: { readonly days: readonly DayColumn[] }) {
             <td
               className={cn(
                 COL,
-                "border-t border-border-secondary py-2 text-text-primary"
+                "border-border-secondary border-t py-2 text-text-primary"
               )}
               key={day.key}
             >
@@ -145,12 +145,12 @@ function DayHistogram({ days }: { readonly days: readonly DayColumn[] }) {
   const max = Math.max(...days.map((day) => day.teamLoad), 1);
 
   return (
-    <div className="border-t border-border-secondary">
+    <div className="border-border-secondary border-t">
       <div className="flex w-max items-end">
         <div
           className={cn(
             STICKY_NAME,
-            "flex min-w-36 items-end self-stretch px-6 py-3 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+            "flex min-w-36 items-end self-stretch px-6 py-3 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
           )}
         >
           Carga media
@@ -160,7 +160,7 @@ function DayHistogram({ days }: { readonly days: readonly DayColumn[] }) {
             className={cn(COL, "flex flex-col items-start gap-1 py-3")}
             key={day.key}
           >
-            <span className="text-xs tabular-nums text-text-secondary">
+            <span className="text-text-secondary text-xs tabular-nums">
               {day.teamLoad}
             </span>
             <div
@@ -180,7 +180,7 @@ function DayHistogram({ days }: { readonly days: readonly DayColumn[] }) {
 export function CargaPrototypeScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="px-6 pb-2 text-xs text-text-secondary">
+      <p className="px-6 pb-2 text-text-secondary text-xs">
         Prototipo · solo lectura · carga personal = RPE ×{" "}
         {FULL_MATCH_LENGTH_DEFAULT} min · la carga del día es la media de quien
         reportó
@@ -193,7 +193,7 @@ export function CargaPrototypeScreen() {
                 className={cn(
                   STICKY_NAME,
                   STICKY_HEAD,
-                  "z-30 min-w-36 px-6 py-2 text-[11px] uppercase tracking-[0.14em] text-text-secondary"
+                  "z-30 min-w-36 px-6 py-2 text-[11px] text-text-secondary uppercase tracking-[0.14em]"
                 )}
               >
                 Jugador
@@ -204,7 +204,7 @@ export function CargaPrototypeScreen() {
                   colSpan={7}
                   key={microcycle.index}
                 >
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+                  <span className="text-[11px] text-text-secondary uppercase tracking-[0.14em]">
                     Microciclo {microcycle.index}
                   </span>
                 </th>
@@ -217,7 +217,7 @@ export function CargaPrototypeScreen() {
                   className={cn(
                     STICKY_HEAD,
                     COL,
-                    "border-b border-border-secondary py-2 text-left font-normal"
+                    "border-border-secondary border-b py-2 text-left font-normal"
                   )}
                   key={day.key}
                 >
@@ -232,7 +232,7 @@ export function CargaPrototypeScreen() {
                 <th
                   className={cn(
                     STICKY_NAME,
-                    "border-t border-border-secondary px-6 py-2"
+                    "border-border-secondary border-t px-6 py-2"
                   )}
                 >
                   {player.name}
@@ -241,7 +241,7 @@ export function CargaPrototypeScreen() {
                   <td
                     className={cn(
                       COL,
-                      "border-t border-border-secondary py-2 text-text-primary tabular-nums"
+                      "border-border-secondary border-t py-2 text-text-primary tabular-nums"
                     )}
                     key={ALL_DAYS[index]?.key ?? index}
                   >

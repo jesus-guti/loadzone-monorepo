@@ -75,7 +75,7 @@ type MetricCellProperties = {
 function MetricCell({ label, children }: MetricCellProperties): ReactElement {
   return (
     <div className="min-w-0 space-y-1">
-      <p className="text-xs text-text-tertiary">{label}</p>
+      <p className="text-text-tertiary text-xs">{label}</p>
       {children}
     </div>
   );
@@ -93,13 +93,13 @@ export function TeamWellnessComparisonList({
   return (
     <ul
       aria-label="Comparativa de bienestar"
-      className="border-t border-border-tertiary"
+      className="border-border-tertiary border-t"
     >
       {players.map((player) => {
         const entry = getLatestEntry(player);
 
         return (
-          <li className="border-b border-border-tertiary py-3" key={player.id}>
+          <li className="border-border-tertiary border-b py-3" key={player.id}>
             <Link
               className="font-medium text-text-primary hover:text-brand"
               href={`/players/${player.id}`}

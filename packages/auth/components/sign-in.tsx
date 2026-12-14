@@ -53,12 +53,14 @@ function persistRememberedSignInState(
 ): void {
   if (rememberMe) {
     window.localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, email);
+    // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
     document.cookie = `${REMEMBER_ME_COOKIE_NAME}=true; ${getCookieAttributes(REMEMBER_ME_COOKIE_MAX_AGE_SECONDS)}`;
 
     return;
   }
 
   window.localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
   document.cookie = `${REMEMBER_ME_COOKIE_NAME}=; ${getCookieAttributes(0)}`;
 }
 
@@ -137,10 +139,10 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
   return (
     <div className="w-full">
-      <p className="text-center text-sm leading-6 text-text-secondary">
+      <p className="text-center text-sm text-text-secondary leading-6">
         Identifícate con tu cuenta de staff de LoadZone.
       </p>
-      <h1 className="mx-auto mt-6 w-fit border-b-2 border-text-primary pb-2 text-center text-lg font-semibold text-text-primary">
+      <h1 className="mx-auto mt-6 w-fit border-text-primary border-b-2 pb-2 text-center font-semibold text-lg text-text-primary">
         Iniciar sesión
       </h1>
 
@@ -162,7 +164,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
         <div className="space-y-2">
           <label
             className={
-              state.error ? "text-sm text-danger" : "text-sm text-text-primary"
+              state.error ? "text-danger text-sm" : "text-sm text-text-primary"
             }
             htmlFor="email"
           >
@@ -182,7 +184,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
             type="email"
           />
           {state.error ? (
-            <p className="text-sm text-danger">{state.error}</p>
+            <p className="text-danger text-sm">{state.error}</p>
           ) : null}
         </div>
 
@@ -204,7 +206,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
               aria-label={
                 state.showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
               }
-              className="flex size-12 shrink-0 rounded-md items-center justify-center border border-border-secondary text-text-secondary"
+              className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border-secondary text-text-secondary"
               onClick={() =>
                 setState((currentState) => ({
                   ...currentState,
@@ -240,7 +242,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
         </label>
 
         <button
-          className="h-12 w-full rounded-md bg-text-primary text-sm font-semibold text-bg-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-12 w-full rounded-md bg-text-primary font-semibold text-bg-primary text-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           disabled={!csrfToken}
           type="submit"
         >
@@ -261,6 +263,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
 function PasswordVisibilityIcon({ hidden }: { readonly hidden: boolean }) {
   return (
+    // biome-ignore lint/a11y/noSvgWithoutTitle: decorative icon hidden from assistive tech; the parent button carries the label
     <svg aria-hidden className="size-5" fill="none" viewBox="0 0 24 24">
       <path
         d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"

@@ -19,6 +19,7 @@ export function usePrototypeAutosave(options: {
     new Map()
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scopeKey is the trigger that invalidates in-flight saves and pending timers
   useEffect(() => {
     generationRef.current += 1;
     for (const timer of debounceTimers.current.values()) {

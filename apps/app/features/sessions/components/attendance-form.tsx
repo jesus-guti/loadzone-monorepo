@@ -25,7 +25,7 @@ type AttendanceRow = {
 type AttendanceFormProps = {
   readonly sessionId: string;
   readonly isMatch: boolean;
-  readonly initialRows: ReadonlyArray<AttendanceRow>;
+  readonly initialRows: readonly AttendanceRow[];
 };
 
 const STATUS_OPTIONS: ReadonlyArray<{
@@ -88,7 +88,7 @@ export function AttendanceForm({
     <div className="space-y-4">
       <div className="hidden overflow-hidden rounded-lg border border-border-tertiary md:block">
         <table className="w-full text-sm">
-          <thead className="bg-bg-secondary text-xs font-medium text-text-tertiary">
+          <thead className="bg-bg-secondary font-medium text-text-tertiary text-xs">
             <tr>
               <th className="px-4 py-3 text-left">Jugador</th>
               <th className="px-4 py-3 text-left">Estado</th>
@@ -103,7 +103,7 @@ export function AttendanceForm({
           <tbody>
             {rows.map((row) => (
               <tr
-                className="border-t border-border-tertiary"
+                className="border-border-tertiary border-t"
                 key={row.playerId}
               >
                 <td className="px-4 py-3 text-text-primary">
@@ -179,7 +179,7 @@ export function AttendanceForm({
             className="space-y-3 rounded-lg border border-border-tertiary bg-bg-primary p-4"
             key={row.playerId}
           >
-            <p className="text-base font-medium text-text-primary">
+            <p className="font-medium text-base text-text-primary">
               {row.playerName}
             </p>
             <Select
@@ -204,10 +204,14 @@ export function AttendanceForm({
             </Select>
             {isMatch ? (
               <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1 text-xs text-text-tertiary">
+                <label
+                  className="space-y-1 text-text-tertiary text-xs"
+                  htmlFor={`minutes-played-${row.playerId}`}
+                >
                   Min. jugados
                   <Input
                     className="w-full tabular-nums"
+                    id={`minutes-played-${row.playerId}`}
                     max={240}
                     min={0}
                     onChange={(event) =>
@@ -221,10 +225,14 @@ export function AttendanceForm({
                     value={row.minutesPlayed ?? ""}
                   />
                 </label>
-                <label className="space-y-1 text-xs text-text-tertiary">
+                <label
+                  className="space-y-1 text-text-tertiary text-xs"
+                  htmlFor={`started-minute-${row.playerId}`}
+                >
                   Min. entrada
                   <Input
                     className="w-full tabular-nums"
+                    id={`started-minute-${row.playerId}`}
                     max={240}
                     min={0}
                     onChange={(event) =>

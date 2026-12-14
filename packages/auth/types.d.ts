@@ -12,13 +12,13 @@ type MembershipSummary = {
 };
 
 declare module "next-auth" {
-  interface Session {
+  type Session = {
     user: DefaultSession["user"] & {
       id: string;
       platformRole: PlatformRole;
       memberships: MembershipSummary[];
     };
-  }
+  };
 }
 
 declare module "next-auth/jwt" {

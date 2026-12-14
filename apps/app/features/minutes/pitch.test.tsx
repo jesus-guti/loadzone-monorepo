@@ -15,12 +15,16 @@ const face: PlayerChip = {
   initials: "AG",
 };
 
+const noop = (): void => {
+  /* intentionally empty */
+};
+
 function renderPitch(imageUrl: string | null): void {
   render(
     <Pitch
       chip={() => ({ ...face, imageUrl })}
       formation="F_4_3_3"
-      onSlot={() => {}}
+      onSlot={noop}
       selectedId={null}
       slots={toSlots(["p1"], new Set(["p1"]))}
     />

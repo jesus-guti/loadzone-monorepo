@@ -20,6 +20,8 @@ import {
 import { resolveRecommendedSetup } from "@/lib/recommended-setup";
 import { getTeamWellnessWorkspaceData } from "@/lib/team-wellness";
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export const metadata: Metadata = {
   title: "Wellness | LoadZone",
   description: "Workspace diario del equipo activo",
@@ -34,7 +36,7 @@ const BASELINE_GATE_CLUB_FACTS = {
 } as const;
 
 function parseWellnessDateValue(dateValue: string | null): Date | null {
-  if (!(dateValue && /^\d{4}-\d{2}-\d{2}$/.test(dateValue))) {
+  if (!(dateValue && ISO_DATE_PATTERN.test(dateValue))) {
     return null;
   }
 
@@ -104,7 +106,7 @@ const WellnessPage = async () => {
           />
         </div>
       </Header>
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-6 pt-2 md:gap-8 md:px-6">
+      <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-6 md:gap-8 md:px-6">
         {showBaselineEmpty ? (
           <WellnessBaselineEmptyStates
             needsPlayers={needsPlayers}

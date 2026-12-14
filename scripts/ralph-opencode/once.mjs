@@ -62,7 +62,9 @@ async function main() {
     );
   } finally {
     if (session) {
-      await client.session.delete({ path: { id: session.id } }).catch(() => {});
+      await client.session
+        .delete({ path: { id: session.id } })
+        .catch(() => null);
     }
     close();
   }

@@ -16,6 +16,10 @@ const players = [
   { id: "p2", name: "Luis Pérez", imageUrl: null },
 ];
 
+const AVISAR_RE = /Avisar a partir de las/;
+const ANA_RE = /Ana G\./;
+const LUIS_RE = /Luis P\./;
+
 describe("MinutesEditor", () => {
   it("does not offer stoppage, extra time, or a prompt hour on a match", () => {
     render(
@@ -39,7 +43,7 @@ describe("MinutesEditor", () => {
     expect(screen.queryByText("Descuento")).toBeNull();
     expect(screen.queryByText("Prórroga")).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar hora" })).toBeNull();
-    expect(screen.queryByText(/Avisar a partir de las/)).toBeNull();
+    expect(screen.queryByText(AVISAR_RE)).toBeNull();
   });
 
   it("shows the photo on a starter who has one and initials on one who does not", () => {
@@ -65,11 +69,11 @@ describe("MinutesEditor", () => {
       />
     );
 
-    const ana = screen.getByRole("button", { name: /Ana G\./ });
+    const ana = screen.getByRole("button", { name: ANA_RE });
     expect(ana.querySelector("img")?.getAttribute("src")).toBe(
       "https://example.test/ana.jpg"
     );
-    const luis = screen.getByRole("button", { name: /Luis P\./ });
+    const luis = screen.getByRole("button", { name: LUIS_RE });
     expect(luis.querySelector("img")).toBeNull();
     expect(luis.textContent).toContain("LP");
   });

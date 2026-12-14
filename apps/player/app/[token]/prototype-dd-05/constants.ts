@@ -247,9 +247,13 @@ export const DEMO_PLAYER_NAME = "Alex";
 export const DEMO_TEAM_NAME = "Cadete A";
 
 export function parseVariant(raw: string | undefined): PrototypeVariant | null {
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   const upper = raw.toUpperCase();
-  if (upper === "A" || upper === "B" || upper === "C") return upper;
+  if (upper === "A" || upper === "B" || upper === "C") {
+    return upper;
+  }
   return null;
 }
 

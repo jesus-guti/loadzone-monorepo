@@ -8,6 +8,8 @@ import {
   shouldShowCareSilentNote,
 } from "../app/[token]/lib/focus-copy";
 
+const PUNITIVE_STREAK_WORDS = /perd|romp|fall|culpa|urgencia/;
+
 describe("DEFAULT_AGE_BAND", () => {
   it("defaults production to Guided until staff settings exist", () => {
     expect(DEFAULT_AGE_BAND).toBe("guided");
@@ -97,7 +99,7 @@ describe("FOCUS_COPY calm completion", () => {
     expect(FOCUS_COPY.streakHero(0)).toBe("Racha de 0 días");
     expect(FOCUS_COPY.streakHero(7)).toBe("Racha de 7 días");
     expect(FOCUS_COPY.streakHero(0).toLowerCase()).not.toMatch(
-      /perd|romp|fall|culpa|urgencia/
+      PUNITIVE_STREAK_WORDS
     );
   });
 

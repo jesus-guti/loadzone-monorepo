@@ -47,7 +47,7 @@ function GradientLayer({
   );
 }
 
-interface NoiseBackgroundProps {
+type NoiseBackgroundProps = {
   children?: React.ReactNode;
   className?: string;
   containerClassName?: string;
@@ -56,7 +56,7 @@ interface NoiseBackgroundProps {
   speed?: number;
   backdropBlur?: boolean;
   animating?: boolean;
-}
+};
 
 /**
  * @deprecated Quarantined decorative export — no-new-usage. Prefer primitives/tokens or app-local décor.
@@ -91,7 +91,9 @@ export const NoiseBackground = ({
 
   // Initialize position to center
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) {
+      return;
+    }
 
     const container = containerRef.current;
     const rect = container.getBoundingClientRect();
@@ -126,7 +128,9 @@ export const NoiseBackground = ({
 
   // Animate using motion/react's useAnimationFrame
   useAnimationFrame((time) => {
-    if (!(animating && containerRef.current)) return;
+    if (!(animating && containerRef.current)) {
+      return;
+    }
 
     const rect = containerRef.current.getBoundingClientRect();
     const maxX = rect.width;
@@ -180,8 +184,9 @@ export const NoiseBackground = ({
         "group relative overflow-hidden rounded-2xl bg-neutral-200 p-2 backdrop-blur-sm dark:bg-neutral-800",
         "shadow-[0px_0.5px_1px_0px_var(--color-neutral-400)_inset,0px_1px_0px_0px_var(--color-neutral-100)]",
         "dark:shadow-[0px_1px_0px_0px_var(--color-neutral-950)_inset,0px_1px_0px_0px_var(--color-neutral-800)]",
-        backdropBlur &&
-          "after:absolute after:inset-0 after:h-full after:w-full after:backdrop-blur-lg after:content-['']",
+        backdropBlur
+          ? "after:absolute after:inset-0 after:h-full after:w-full after:backdrop-blur-lg after:content-['']"
+          : null,
         containerClassName
       )}
       ref={containerRef}
@@ -225,6 +230,8 @@ export const NoiseBackground = ({
 
       {/* Static Noise Pattern */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* biome-ignore lint/performance/noImgElement: decorative remote texture, not a candidate for next/image optimization */}
+        {/* biome-ignore lint/correctness/useImageSize: image fills its container via CSS, intrinsic size is irrelevant */}
         <img
           alt=""
           className="h-full w-full object-cover opacity-[var(--noise-opacity)]"

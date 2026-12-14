@@ -19,6 +19,7 @@ afterEach(() => {
   cleanup();
 });
 
+const CAMPO_1_RE = /Campo 1/;
 const startsAt = new Date("2026-12-13T18:00:00");
 const endsAt = new Date("2026-12-13T19:35:00");
 
@@ -78,7 +79,7 @@ describe("session detail body", () => {
     expect(
       screen.getByRole("button", { name: "Guardar alineación" })
     ).toBeTruthy();
-    expect(screen.getByText(/Campo 1/)).toBeTruthy();
+    expect(screen.getByText(CAMPO_1_RE)).toBeTruthy();
   });
 
   it("keeps the attendance card on a training", () => {

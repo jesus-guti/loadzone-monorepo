@@ -29,7 +29,7 @@ export default function RootPage() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-2xl font-bold">Enlace no válido</h1>
+      <h1 className="font-bold text-2xl">Enlace no válido</h1>
       <p className="mt-2 text-muted-foreground">
         Abre LoadZone desde el enlace personal que te ha compartido tu cuerpo
         técnico. Si ya lo usaste, puedes añadirlo a la pantalla de inicio para

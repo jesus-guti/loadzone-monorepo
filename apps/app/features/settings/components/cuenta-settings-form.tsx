@@ -19,6 +19,8 @@ import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 type CuentaSettingsFormProps = {
   readonly teamId: string;
   readonly email: string;
@@ -30,7 +32,7 @@ function getInitials(name: string | null, email: string): string {
   if (name && name.trim().length > 0) {
     return name
       .trim()
-      .split(/\s+/)
+      .split(WHITESPACE_PATTERN)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("");
@@ -148,7 +150,7 @@ export function CuentaSettingsForm({
                   {getInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary">
+              <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary">
                 <CameraIcon className="size-3" />
               </span>
             </button>

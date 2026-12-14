@@ -4,6 +4,8 @@ import { expect, type Page, test } from "@playwright/test";
 
 mkdirSync("/opt/cursor/artifacts", { recursive: true });
 
+const JUGADOR_PARAM_RE = /jugador=/;
+
 const seed = readFileSync(
   resolve(process.cwd(), "packages/database/scripts/seed-age-band-qa.ts"),
   "utf8"
@@ -58,7 +60,7 @@ test("switches players from the selector and the arrows without a full reload", 
 }) => {
   await signIn(page);
   await page.goto("/dashboard", { waitUntil: "networkidle" });
-  await expect(page).toHaveURL(/jugador=/);
+  await expect(page).toHaveURL(JUGADOR_PARAM_RE);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(
     FIRST_PLAYER
   );
@@ -76,7 +78,7 @@ test("switches players from the selector and the arrows without a full reload", 
   await page.getByRole("button", { name: "Jugador siguiente" }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(NEXT_PLAYER);
   await expect(page).not.toHaveURL(before);
-  await expect(page).toHaveURL(/jugador=/);
+  await expect(page).toHaveURL(JUGADOR_PARAM_RE);
   expect(await pageMarker(page)).toBe(1);
 
   await page.getByRole("combobox", { name: "Elegir jugador" }).click();

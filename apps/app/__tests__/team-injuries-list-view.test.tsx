@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TeamInjuriesList } from "@/features/injuries/components/team-injuries-list";
 import type { TeamInjuriesListPayload } from "@/features/injuries/types";
 
+const HISTORY_BUTTON_NAME = /Histórico/;
+
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -11,7 +13,10 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+  default: ({ alt }: { alt: string }) => (
+    // biome-ignore lint/performance/noImgElement: test stub for next/image
+    <img alt={alt} height={1} width={1} />
+  ),
 }));
 
 vi.mock("@/features/injuries/components/register-injury-dialog", () => ({
@@ -85,7 +90,7 @@ describe("TeamInjuriesList layout", () => {
 
   it("keeps histórico collapsed until opened", () => {
     renderList();
-    const trigger = screen.getByRole("button", { name: /Histórico/ });
+    const trigger = screen.getByRole("button", { name: HISTORY_BUTTON_NAME });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText("Carla Alta")).toBeNull();
 

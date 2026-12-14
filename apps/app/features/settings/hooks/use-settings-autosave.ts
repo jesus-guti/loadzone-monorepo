@@ -28,6 +28,7 @@ export function useSettingsAutosave({
     new Map()
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: teamId and routeKey are the triggers that invalidate in-flight saves and pending timers
   useEffect(() => {
     generationRef.current += 1;
     for (const timer of debounceTimers.current.values()) {

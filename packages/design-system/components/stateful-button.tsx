@@ -111,6 +111,7 @@ export const Button = ({ className, children, ...props }: ButtonProps) => {
 };
 
 const Loader = () => (
+  // biome-ignore lint/a11y/noSvgWithoutTitle: decorative spinner, the button label conveys state
   <motion.svg
     animate={{
       rotate: [0, 360],
@@ -146,6 +147,7 @@ const Loader = () => (
 );
 
 const CheckIcon = () => (
+  // biome-ignore lint/a11y/noSvgWithoutTitle: decorative check icon, the button label conveys state
   <motion.svg
     className="check text-white"
     fill="none"

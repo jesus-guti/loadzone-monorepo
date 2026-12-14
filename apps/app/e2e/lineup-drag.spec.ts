@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 
 mkdirSync("/opt/cursor/artifacts", { recursive: true });
 
+const SUPLENTE_RE = /Suplente/;
+const SUPLENTE_UNO_RE = /Suplente Uno/;
+const PUESTO_11_SUPLENTE_RE = /Puesto 11,.*Suplente/;
+const OPACITY_40_RE = /opacity-40/;
+const OUTLINE_BRAND_RE = /outline-brand/;
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -30,7 +35,7 @@ test(
   async ({ page }) => {
     await page.goto("/lineup-drag-fixture");
     await expect(page.locator("[data-lineup-drag='on']")).toBeVisible();
-    const source = page.getByRole("button", { name: /Suplente/ });
+    const source = page.getByRole("button", { name: SUPLENTE_RE });
     const target = page.getByRole("button", { name: "Puesto 11, libre" });
     const sourceBox = await source.boundingBox();
     const targetBox = await target.boundingBox();
@@ -49,16 +54,16 @@ test(
     );
     await expect(page.locator("[data-drag-source='true']")).toBeVisible();
     await expect(page.locator("[data-drag-source='true']")).toHaveClass(
-      /opacity-40/
+      OPACITY_40_RE
     );
     await expect(page.locator("[data-drop-active='true']")).toBeVisible();
     await expect(page.locator("[data-drop-active='true']")).toHaveClass(
-      /outline-brand/
+      OUTLINE_BRAND_RE
     );
     await page.screenshot({ path: "/opt/cursor/artifacts/lineup-drag.png" });
     await page.mouse.up();
     await expect(
-      page.getByRole("button", { name: /Puesto 11,.*Suplente/ })
+      page.getByRole("button", { name: PUESTO_11_SUPLENTE_RE })
     ).toBeVisible();
     await expect(
       page.getByRole("status").filter({ hasText: "pasa a titular" })
@@ -77,11 +82,11 @@ test(
     await expect(
       page.getByRole("heading", { name: "Puesto 11" })
     ).toBeVisible();
-    const choice = page.getByRole("button", { name: /Suplente Uno/ });
+    const choice = page.getByRole("button", { name: SUPLENTE_UNO_RE });
     await choice.focus();
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("button", { name: /Puesto 11,.*Suplente/ })
+      page.getByRole("button", { name: PUESTO_11_SUPLENTE_RE })
     ).toBeVisible();
   }
 );
@@ -97,9 +102,9 @@ test(
     await expect(
       page.getByRole("heading", { name: "Puesto 11" })
     ).toBeVisible();
-    await page.getByRole("button", { name: /Suplente Uno/ }).tap();
+    await page.getByRole("button", { name: SUPLENTE_UNO_RE }).tap();
     await expect(
-      page.getByRole("button", { name: /Puesto 11,.*Suplente/ })
+      page.getByRole("button", { name: PUESTO_11_SUPLENTE_RE })
     ).toBeVisible();
   }
 );

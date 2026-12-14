@@ -103,9 +103,11 @@ describe("formatTeamWellnessCsv", () => {
       from: "2026-08-01",
       to: "2026-08-31",
     });
-    expect(row).toBeDefined();
+    if (!row) {
+      throw new Error("expected a CSV row");
+    }
 
-    const csv = formatTeamWellnessCsv([row!]);
+    const csv = formatTeamWellnessCsv([row]);
     const body = csv.slice(UTF8_BOM.length);
     const lines = body.trimEnd().split("\r\n");
     expect(lines[0]).toBe(TEAM_WELLNESS_CSV_HEADERS.join(";"));
@@ -137,7 +139,10 @@ describe("formatTeamWellnessCsv", () => {
       { teamId: "team_active", from: "2026-08-01", to: "2026-08-31" }
     );
 
-    const csv = formatTeamWellnessCsv([row!]);
+    if (!row) {
+      throw new Error("expected a CSV row");
+    }
+    const csv = formatTeamWellnessCsv([row]);
     const dataLine = csv.slice(UTF8_BOM.length).trimEnd().split("\r\n")[1];
     expect(dataLine).toBe('"Ruiz; hijo";2026-08-10;2026-27;;;;;;;;No;;');
   });

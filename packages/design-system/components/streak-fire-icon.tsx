@@ -34,7 +34,7 @@ export function StreakFireIcon({
         weight="fill"
       />
       <FireIcon
-        className="absolute left-[15%] bottom-[7%] block h-[70%] w-[70%]"
+        className="absolute bottom-[7%] left-[15%] block h-[70%] w-[70%]"
         style={frontStyle}
         weight="fill"
       />

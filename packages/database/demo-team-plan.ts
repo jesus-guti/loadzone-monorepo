@@ -173,7 +173,12 @@ function targetRpe(
   const week = microcycleIndex(date);
   const wave =
     6 + Math.round(Math.sin(week / 2) * 1.6 + (week % 3 === 0 ? -1 : 0.4));
-  const matchBump = type === "MATCH" ? 1 : weekday(date) === 5 ? -1 : 0;
+  let matchBump = 0;
+  if (type === "MATCH") {
+    matchBump = 1;
+  } else if (weekday(date) === 5) {
+    matchBump = -1;
+  }
   return clamp(
     wave +
       matchBump +
@@ -224,11 +229,13 @@ export function scriptDemoSeason(
             minutesPlayed = 12 + ((order * 7) % 28);
           }
         }
-        attendance = injured
-          ? "EXCUSED"
-          : minutesPlayed > 0 || called.has(index)
-            ? "PRESENT"
-            : "ABSENT";
+        if (injured) {
+          attendance = "EXCUSED";
+        } else if (minutesPlayed > 0 || called.has(index)) {
+          attendance = "PRESENT";
+        } else {
+          attendance = "ABSENT";
+        }
         if (injured) {
           minutesPlayed = 0;
         }

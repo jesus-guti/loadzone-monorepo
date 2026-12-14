@@ -3,6 +3,7 @@
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
+import type { ReactNode } from "react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { savePostSession } from "../actions/save-entry";
 import {
@@ -38,8 +39,12 @@ const BORG_LABELS: Record<number, string> = {
 };
 
 function borgColor(value: number): string {
-  if (value <= 3) return "text-brand";
-  if (value <= 6) return "text-premium";
+  if (value <= 3) {
+    return "text-brand";
+  }
+  if (value <= 6) {
+    return "text-premium";
+  }
   return "text-danger";
 }
 
@@ -70,6 +75,31 @@ type PostSessionFormProperties = {
 
 type StepKey = "rpe";
 
+function renderSubmitLabel({
+  isPending,
+  isValid,
+  remaining,
+}: {
+  isPending: boolean;
+  isValid: boolean;
+  remaining: number;
+}): ReactNode {
+  if (isPending) {
+    return FOCUS_COPY.saving;
+  }
+  if (isValid) {
+    return FOCUS_COPY.save;
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <CheckCircleIcon className="h-5 w-5 opacity-60" weight="fill" />
+      {remaining === 1
+        ? FOCUS_COPY.remainingOne
+        : FOCUS_COPY.remainingMany(remaining)}
+    </span>
+  );
+}
+
 export function PostSessionForm({
   token,
   date,
@@ -94,7 +124,9 @@ export function PostSessionForm({
 
   const steps = useMemo(() => {
     const list: Array<{ key: StepKey; hasValue: boolean }> = [];
-    if (rpeQuestion) list.push({ key: "rpe", hasValue: rpe !== null });
+    if (rpeQuestion) {
+      list.push({ key: "rpe", hasValue: rpe !== null });
+    }
     return list;
   }, [rpeQuestion, rpe]);
 
@@ -117,8 +149,12 @@ export function PostSessionForm({
   }, [state, onComplete]);
 
   function stateFor(index: number): QuestionState {
-    if (index === currentStep) return "active";
-    if (steps[index]?.hasValue) return "completed";
+    if (index === currentStep) {
+      return "active";
+    }
+    if (steps[index]?.hasValue) {
+      return "completed";
+    }
     return "upcoming";
   }
 
@@ -148,7 +184,7 @@ export function PostSessionForm({
   if (!template) {
     return (
       <div className="rounded-3xl bg-bg-secondary p-6 text-center">
-        <p className="text-sm text-danger">
+        <p className="text-danger text-sm">
           No hay formulario post-sesión configurado para este equipo.
         </p>
       </div>
@@ -206,9 +242,7 @@ export function PostSessionForm({
                       state={questionState}
                       style={{ order }}
                       summary={
-                        rpe !== null
-                          ? `${BORG_LABELS[rpe]} · ${rpe}`
-                          : undefined
+                        rpe !== null ? `${BORG_LABELS[rpe]} · ${rpe}` : null
                       }
                     >
                       <SliderInput
@@ -246,30 +280,23 @@ export function PostSessionForm({
           className={FIXED_SAVE_CTA_INNER_CLASS}
           style={FIXED_SAVE_CTA_INNER_STYLE}
         >
-          <div className="flex items-center justify-between pb-2 text-xs font-medium text-text-secondary">
+          <div className="flex items-center justify-between pb-2 font-medium text-text-secondary text-xs">
             <span>
               {answeredCount} / {totalSteps}
             </span>
           </div>
           <Button
-            className="h-14 min-h-12 w-full rounded-full text-base font-semibold"
+            className="h-14 min-h-12 w-full rounded-full font-semibold text-base"
             disabled={!isValid || isPending}
             onClick={handleSubmit}
             size="lg"
             type="button"
           >
-            {isPending ? (
-              FOCUS_COPY.saving
-            ) : isValid ? (
-              FOCUS_COPY.save
-            ) : (
-              <span className="flex items-center gap-2">
-                <CheckCircleIcon className="h-5 w-5 opacity-60" weight="fill" />
-                {totalSteps - answeredCount === 1
-                  ? FOCUS_COPY.remainingOne
-                  : FOCUS_COPY.remainingMany(totalSteps - answeredCount)}
-              </span>
-            )}
+            {renderSubmitLabel({
+              isPending,
+              isValid,
+              remaining: totalSteps - answeredCount,
+            })}
           </Button>
         </div>
       </div>

@@ -73,6 +73,7 @@ type HistoryRowProps = {
 };
 
 function PlayerHistoryTableRow({ row }: HistoryRowProps) {
+  const riskLabel = row.riskLevel ? getRiskLabel(row.riskLevel) : undefined;
   return (
     <TableRow>
       <TableCell className="whitespace-nowrap font-medium">
@@ -106,11 +107,7 @@ function PlayerHistoryTableRow({ row }: HistoryRowProps) {
         </Badge>
       </TableCell>
       <TableCell>
-        <RiskScale
-          label={row.riskLevel ? getRiskLabel(row.riskLevel) : undefined}
-          riskLevel={row.riskLevel}
-          size="sm"
-        />
+        <RiskScale label={riskLabel} riskLevel={row.riskLevel} size="sm" />
       </TableCell>
     </TableRow>
   );

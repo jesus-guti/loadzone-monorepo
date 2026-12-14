@@ -20,7 +20,7 @@ import { expect, type Locator, test } from "@playwright/test";
 
 // ── Types ───────────────────────────────────────────────────────────
 
-interface SeedContext {
+type SeedContext = {
   label: string;
   clubId: string;
   teamId: string;
@@ -31,7 +31,10 @@ interface SeedContext {
   staffUserId: string;
   staffEmail: string;
   sessions: Array<{ id: string; day: string; type: string }>;
-}
+};
+
+const SLIDER_RANGE_CLASS = /player-slider-range/;
+const SAVE_BUTTON_NAME = /Guardar/;
 
 // ── Load context ────────────────────────────────────────────────────
 
@@ -111,10 +114,12 @@ test.describe("Player check-in E2E", () => {
   }) => {
     test.setTimeout(30_000);
     const player = ctx.players[0];
-    expect(player).toBeTruthy();
+    if (!player) {
+      throw new Error("Seed context has no players");
+    }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${PLAYER_URL}/${player!.token}`, {
+    await page.goto(`${PLAYER_URL}/${player.token}`, {
       waitUntil: "networkidle",
     });
 
@@ -131,13 +136,12 @@ test.describe("Player check-in E2E", () => {
 
     const triggerBox = await injuryTrigger.boundingBox();
     const saveBox = await saveCta.boundingBox();
-    expect(triggerBox).toBeTruthy();
-    expect(saveBox).toBeTruthy();
+    if (!(triggerBox && saveBox)) {
+      throw new Error("Injury trigger or save CTA has no bounding box");
+    }
 
     // Trigger bottom edge must sit above the fixed CTA top (no vertical overlap).
-    expect(triggerBox!.y + triggerBox!.height).toBeLessThanOrEqual(
-      saveBox!.y + 1
-    );
+    expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(saveBox.y + 1);
 
     await injuryTrigger.click();
     await expect(
@@ -181,7 +185,7 @@ test.describe("Player check-in E2E", () => {
       await expect(page.getByText("Pulsa o desliza para elegir")).toBeVisible();
       await expect(page.locator("[data-slider-thumb]").first()).toBeVisible();
       await expect(page.locator(".player-slider-thumb").first()).toBeVisible();
-      await expect(sliders.first()).toHaveClass(/player-slider-range/);
+      await expect(sliders.first()).toHaveClass(SLIDER_RANGE_CLASS);
 
       // Step 1: Recovery (slider 0-10)
       await setSlider(sliders.first(), vals.recovery);
@@ -220,7 +224,7 @@ test.describe("Player check-in E2E", () => {
       await page.waitForTimeout(800);
 
       // Click submit
-      const submitBtn = page.getByRole("button", { name: /Guardar/ });
+      const submitBtn = page.getByRole("button", { name: SAVE_BUTTON_NAME });
       if (await submitBtn.isVisible().catch(() => false)) {
         await submitBtn.click();
       }
@@ -287,7 +291,7 @@ test.describe("Player check-in E2E", () => {
       await page.waitForTimeout(600);
 
       // Submit
-      const submitBtn = page.getByRole("button", { name: /Guardar/ });
+      const submitBtn = page.getByRole("button", { name: SAVE_BUTTON_NAME });
       if (await submitBtn.isVisible().catch(() => false)) {
         await submitBtn.click();
       }

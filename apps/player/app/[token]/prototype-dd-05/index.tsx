@@ -47,6 +47,7 @@ export function PrototypeCheckinLab({
   const [simulateMiss, setSimulateMiss] = useState(false);
 
   // Reset flow when variant or band changes so comparisons stay fair.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: variant and band are intentional reset triggers, not values read in the effect
   useEffect(() => {
     setStep(0);
     setAnswers({});
@@ -56,8 +57,9 @@ export function PrototypeCheckinLab({
   const careTriggered = useMemo(
     () =>
       STUB_QUESTIONS.some((question) => {
-        if (!question.careRelevant || question.careThreshold == null)
+        if (!question.careRelevant || question.careThreshold == null) {
           return false;
+        }
         const value = answers[question.id];
         return value !== undefined && value >= question.careThreshold;
       }),

@@ -11,6 +11,7 @@ afterEach(() => {
   cleanup();
 });
 
+const TITULAR_0_RE = /Titular 0\./;
 const kickoff = "2026-12-13T17:00:00.000Z";
 const players = [
   ...Array.from({ length: 11 }, (_, index) => ({
@@ -59,7 +60,7 @@ describe("MatchLineupEditor kickoff window", () => {
       screen.getByText("Los cambios se pueden anotar desde las 18:00")
     ).toBeTruthy();
     expect(screen.getAllByText("60'").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Titular 0\./).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(TITULAR_0_RE).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("combobox", { name: "Sistema de juego" })
     ).toBeTruthy();

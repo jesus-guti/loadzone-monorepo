@@ -5,7 +5,7 @@ import {
   DatePicker as DesignSystemDatePicker,
 } from "@repo/design-system/components/date-picker";
 
-export type { DatePickerProps };
+export type { DatePickerProps } from "@repo/design-system/components/date-picker";
 
 /** Player-app date picker with Spanish calendar + display defaults. */
 export function DatePicker({

@@ -16,63 +16,18 @@
   },
   "linter": {
     "rules": {
-      "a11y": {
-        "noLabelWithoutControl": "off",
-        "noNoninteractiveElementInteractions": "off",
-        "noRedundantRoles": "off",
-        "noSvgWithoutTitle": "off",
-        "useAriaPropsForRole": "off",
-        "useAriaPropsSupportedByRole": "off",
-        "useFocusableInteractive": "off",
-        "useKeyWithClickEvents": "off",
-        "useSemanticElements": "off"
-      },
       "complexity": {
         "noExcessiveCognitiveComplexity": "off",
         "noVoid": "off"
       },
-      "correctness": {
-        "noNestedComponentDefinitions": "off",
-        "useExhaustiveDependencies": "off",
-        "useImageSize": "off"
-      },
       "nursery": {
-        "noEqualsToNull": "off",
-        "noIncrementDecrement": "off",
-        "noLeakedRender": "off",
-        "noShadow": "off",
-        "useFind": "off",
-        "useMaxParams": "off",
-        "useSortedClasses": "off"
+        "noEqualsToNull": "off"
       },
       "performance": {
         "noBarrelFile": "off",
-        "noImgElement": "off",
-        "noNamespaceImport": "off",
-        "useTopLevelRegex": "off"
-      },
-      "security": {
-        "noDangerouslySetInnerHtml": "off"
-      },
-      "style": {
-        "noDescendingSpecificity": "off",
-        "noExportedImports": "off",
-        "noNestedTernary": "off",
-        "noNonNullAssertion": "off",
-        "useAtIndex": "off",
-        "useBlockStatements": "off",
-        "useConsistentArrayType": "off",
-        "useConsistentTypeDefinitions": "off",
-        "useDefaultSwitchClause": "off",
-        "useForOf": "off",
-        "useTemplate": "off"
+        "noNamespaceImport": "off"
       },
       "suspicious": {
-        "noArrayIndexKey": "off",
-        "noBitwiseOperators": "off",
-        "noDocumentCookie": "off",
-        "noEmptyBlockStatements": "off",
-        "noEvolvingTypes": "off",
         "useAwait": "off"
       }
     }
@@ -94,6 +49,19 @@
         "rules": {
           "correctness": {
             "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/database/demo-team-plan.ts",
+        "packages/database/scripts/seed-wellness-demo.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noBitwiseOperators": "off"
           }
         }
       }

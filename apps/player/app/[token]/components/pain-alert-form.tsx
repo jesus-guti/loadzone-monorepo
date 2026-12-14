@@ -47,7 +47,7 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
       <div className="space-y-1.5">
         <label
-          className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          className="font-semibold text-text-secondary text-xs uppercase tracking-wider"
           htmlFor="title"
         >
           ¿Qué te ocurre?
@@ -63,7 +63,7 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
       <div className="space-y-1.5">
         <label
-          className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          className="font-semibold text-text-secondary text-xs uppercase tracking-wider"
           htmlFor="bodyPart"
         >
           Zona
@@ -78,7 +78,7 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
       <div className="space-y-1.5">
         <label
-          className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          className="font-semibold text-text-secondary text-xs uppercase tracking-wider"
           htmlFor="severity"
         >
           Severidad
@@ -102,7 +102,7 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
 
       <div className="space-y-1.5">
         <label
-          className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
+          className="font-semibold text-text-secondary text-xs uppercase tracking-wider"
           htmlFor="description"
         >
           Detalles (opcional)
@@ -117,7 +117,7 @@ export function PainAlertForm({ token, onSuccess }: PainAlertFormProperties) {
       </div>
 
       <Button
-        className="h-14 w-full rounded-full text-base font-bold"
+        className="h-14 w-full rounded-full font-bold text-base"
         disabled={isPending}
         size="lg"
         type="submit"

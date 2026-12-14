@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MicrocycleChart } from "./microcycle-chart";
 import { buildMicrocycleSheet, microcycleStatus } from "./microcycles";
 
+const MICROCYCLE_LABEL_PATTERN = /Microciclo 2 · 240 · en curso/;
+
 const sheet = buildMicrocycleSheet({
   seasonStart: "2026-08-03",
   seasonEnd: "2026-08-23",
@@ -19,6 +21,10 @@ const sheet = buildMicrocycleSheet({
 });
 
 afterEach(cleanup);
+
+function noop(): void {
+  // intentionally empty
+}
 
 describe("microcycleStatus", () => {
   it.each([
@@ -38,7 +44,7 @@ describe("MicrocycleChart", () => {
     render(
       <MicrocycleChart
         microcycles={sheet.microcycles}
-        onSelect={() => {}}
+        onSelect={noop}
         today="2026-08-12"
       />
     );
@@ -50,7 +56,7 @@ describe("MicrocycleChart", () => {
       "Microciclo 2: 240, en curso",
       "Microciclo 3: 0",
     ]);
-    expect(screen.getByText(/Microciclo 2 · 240 · en curso/)).toBeTruthy();
+    expect(screen.getByText(MICROCYCLE_LABEL_PATTERN)).toBeTruthy();
   });
 
   it("selects a week and asks the grid to show its Monday", () => {

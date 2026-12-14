@@ -67,7 +67,7 @@ export function TeamWellnessPlayerCard({
       className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
       href={`/players/${player.id}`}
     >
-      <Card className="flex h-full flex-col gap-3 rounded-none border-0 bg-bg-tertiary p-4 ring-0 shadow-none">
+      <Card className="flex h-full flex-col gap-3 rounded-none border-0 bg-bg-tertiary p-4 shadow-none ring-0">
         <CardHeader className="flex flex-col items-start gap-2 rounded-none px-0 pb-0">
           <div className="relative shrink-0">
             <Avatar className="size-16 border border-border-tertiary">
@@ -78,17 +78,17 @@ export function TeamWellnessPlayerCard({
                   src={player.imageUrl}
                 />
               ) : null}
-              <AvatarFallback className="bg-bg-secondary text-base font-semibold text-text-primary">
+              <AvatarFallback className="bg-bg-secondary font-semibold text-base text-text-primary">
                 {getInitials(player.name)}
               </AvatarFallback>
             </Avatar>
             {showAvatarBadge ? (
-              <span className="glass-surface absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full">
+              <span className="glass-surface -bottom-1 -right-1 absolute flex size-5 items-center justify-center rounded-full">
                 {avatarBadgeIcon}
               </span>
             ) : null}
           </div>
-          <div className="min-w-0 w-full space-y-1">
+          <div className="w-full min-w-0 space-y-1">
             <CardTitle className="flex items-center gap-1.5 truncate text-base text-text-primary">
               <span className="truncate">{player.name}</span>
               {state === "COMPLETED" && !injuryLabel ? (
@@ -96,7 +96,7 @@ export function TeamWellnessPlayerCard({
               ) : null}
             </CardTitle>
             {player.currentStreak > 0 ? (
-              <span className="flex items-center gap-1 text-xs font-medium text-text-secondary">
+              <span className="flex items-center gap-1 font-medium text-text-secondary text-xs">
                 <StreakFireIcon
                   backColor={STREAK_FIRE_TONE.back}
                   className="size-3"
@@ -161,7 +161,7 @@ export function TeamWellnessPlayerCard({
           {hasEntryMetrics ? (
             <div className="space-y-2">
               <div className="space-y-1">
-                <p className="text-xs text-text-tertiary">Recuperación</p>
+                <p className="text-text-tertiary text-xs">Recuperación</p>
                 <RecoveryScale
                   alertAtOrBelow={wellnessLimits?.recovery ?? null}
                   size="md"
@@ -170,7 +170,7 @@ export function TeamWellnessPlayerCard({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">Energía</p>
+                  <p className="text-text-tertiary text-xs">Energía</p>
                   <EnergyScale
                     alertAtOrBelow={wellnessLimits?.energy ?? null}
                     size="md"
@@ -178,7 +178,7 @@ export function TeamWellnessPlayerCard({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">Agujetas</p>
+                  <p className="text-text-tertiary text-xs">Agujetas</p>
                   <SorenessScale
                     alertAtOrAbove={wellnessLimits?.soreness ?? null}
                     size="md"
@@ -188,7 +188,7 @@ export function TeamWellnessPlayerCard({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">RPE</p>
+                  <p className="text-text-tertiary text-xs">RPE</p>
                   <RpeScale size="md" value={entry?.rpe ?? null} />
                 </div>
               </div>

@@ -126,7 +126,7 @@ export function EditPlayerForm({
                 <SelectItem value="INJURED">Lesionado</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-text-secondary">
+            <p className="text-text-secondary text-xs">
               El estado se deriva de las lesiones activas hoy. Cierra o da de
               alta la lesión para poder cambiarlo.
             </p>
@@ -159,7 +159,7 @@ export function EditPlayerForm({
           max={new Date().toISOString().slice(0, 10)}
           name="dateOfBirth"
         />
-        <p className="text-xs text-text-secondary">Opcional.</p>
+        <p className="text-text-secondary text-xs">Opcional.</p>
       </div>
 
       <div className="space-y-2">
@@ -180,7 +180,7 @@ export function EditPlayerForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-text-secondary">
+        <p className="text-text-secondary text-xs">
           Opcional. Vacío no muestra línea en el cromo de racha.
         </p>
       </div>
@@ -197,16 +197,16 @@ export function EditPlayerForm({
           placeholder="Ej: 10"
           type="number"
         />
-        <p className="text-xs text-text-secondary">
+        <p className="text-text-secondary text-xs">
           Opcional. Vacío no muestra el sello en el cromo de racha.
         </p>
       </div>
 
-      <div className="space-y-2 border-t border-border-secondary pt-4">
+      <div className="space-y-2 border-border-secondary border-t pt-4">
         <Label htmlFor="reminderConsentAction">
           Consentimiento de recordatorios
         </Label>
-        <p className="text-xs text-text-secondary">
+        <p className="text-text-secondary text-xs">
           Estado actual: {CONSENT_STATE_LABEL[player.reminderConsentState]}. La
           suscripción push es solo transporte.
         </p>

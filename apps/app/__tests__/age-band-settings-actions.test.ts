@@ -5,6 +5,10 @@ import { parseAgeBandPolicyFromFormData } from "@/features/settings/lib/age-band
 import { parseReminderConsentPolicyFromFormData } from "@/features/settings/lib/reminder-consent-policy-form";
 import type { StaffContext } from "@/lib/auth-context";
 
+const CONTIGUOUS_ERROR = /contiguos/i;
+const TEAM_NOT_FOUND_ERROR = /Equipo no encontrado/;
+const PERMISSIONS_ERROR = /permisos/;
+
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
@@ -170,7 +174,7 @@ describe("parseAgeBandPolicyFromFormData", () => {
     const result = parseAgeBandPolicyFromFormData(fd);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error).toMatch(/contiguos/i);
+      expect(result.error).toMatch(CONTIGUOUS_ERROR);
     }
   });
 });
@@ -179,7 +183,7 @@ describe("updateTeamSettings Age Band auth + persistence", () => {
   it("rejects when there is no active team", async () => {
     stubs.getCurrentStaffContext.mockResolvedValue(null);
     await expect(updateTeamSettings(baseTeamForm())).rejects.toThrow(
-      /Equipo no encontrado/
+      TEAM_NOT_FOUND_ERROR
     );
   });
 
@@ -226,7 +230,7 @@ describe("updateTeamSettings Age Band auth + persistence", () => {
     fd.set("age_assistedMaxAgeExclusive", "20");
     fd.set("age_guidedMaxAgeExclusive", "10");
 
-    await expect(updateTeamSettings(fd)).rejects.toThrow(/contiguos/i);
+    await expect(updateTeamSettings(fd)).rejects.toThrow(CONTIGUOUS_ERROR);
     expect(stubs.teamUpdate).not.toHaveBeenCalled();
   });
 
@@ -273,7 +277,7 @@ describe("updateClubAgeBandPolicy auth", () => {
       staffFixture({ canCreateTeam: false })
     );
     await expect(updateClubAgeBandPolicy(baseTeamForm())).rejects.toThrow(
-      /permisos/
+      PERMISSIONS_ERROR
     );
     expect(stubs.clubUpdate).not.toHaveBeenCalled();
   });

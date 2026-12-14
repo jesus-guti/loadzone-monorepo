@@ -40,10 +40,12 @@ function isDashboardPlayer(value: unknown): value is DashboardPlayer {
   );
 }
 
+const WHITESPACE_RE = /\s+/;
+
 export function playerInitials(name: string): string {
   const initials = name
     .trim()
-    .split(/\s+/)
+    .split(WHITESPACE_RE)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
@@ -65,7 +67,7 @@ export function PlayerFace({
       {player.imageUrl ? (
         <AvatarImage alt="" className="object-cover" src={player.imageUrl} />
       ) : null}
-      <AvatarFallback className="bg-bg-secondary text-[11px] font-medium text-text-primary">
+      <AvatarFallback className="bg-bg-secondary font-medium text-[11px] text-text-primary">
         {playerInitials(player.name)}
       </AvatarFallback>
     </Avatar>

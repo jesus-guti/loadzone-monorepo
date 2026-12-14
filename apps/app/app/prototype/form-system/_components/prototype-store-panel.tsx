@@ -16,10 +16,10 @@ export function PrototypeStorePanel() {
 
   return (
     <aside className="rounded-md border border-border-secondary bg-bg-secondary p-3">
-      <h2 className="mb-2 text-sm font-medium text-text-primary">
+      <h2 className="mb-2 font-medium text-sm text-text-primary">
         Store en memoria
       </h2>
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-mono text-xs text-text-secondary">
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-mono text-text-secondary text-xs">
         {data}
       </pre>
     </aside>

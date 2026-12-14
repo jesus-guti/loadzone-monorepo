@@ -109,9 +109,13 @@ export function SliderInput({
     const tick = bumpTick();
     commitTimerRef.current = setTimeout(() => {
       commitTimerRef.current = null;
-      if (tick !== tickRef.current) return;
+      if (tick !== tickRef.current) {
+        return;
+      }
       const committed = latestRef.current;
-      if (committed == null || Number.isNaN(committed)) return;
+      if (committed == null || Number.isNaN(committed)) {
+        return;
+      }
       flushSync(() => {
         onChange(committed);
       });
@@ -121,7 +125,9 @@ export function SliderInput({
 
   function scheduleCommitFromRelease(input: HTMLInputElement): void {
     const raw = Number(input.value);
-    if (Number.isNaN(raw)) return;
+    if (Number.isNaN(raw)) {
+      return;
+    }
 
     const now = Date.now();
     const prev = lastReleaseDedupeRef.current;
@@ -142,17 +148,23 @@ export function SliderInput({
     });
     commitTimerRef.current = setTimeout(() => {
       commitTimerRef.current = null;
-      if (tick !== tickRef.current) return;
+      if (tick !== tickRef.current) {
+        return;
+      }
       onCommit?.(raw);
     }, RELEASE_COMMIT_MS);
   }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     const next = Number(event.target.value);
-    if (Number.isNaN(next)) return;
+    if (Number.isNaN(next)) {
+      return;
+    }
     latestRef.current = next;
     onChange(next);
-    if (navigator.vibrate) navigator.vibrate(6);
+    if (navigator.vibrate) {
+      navigator.vibrate(6);
+    }
     scheduleCommitFromIdle();
   }
 
@@ -169,7 +181,9 @@ export function SliderInput({
   }
 
   function handleKeyUp(event: React.KeyboardEvent<HTMLInputElement>): void {
-    if (!KEYS_THAT_MOVE_RANGE.has(event.key)) return;
+    if (!KEYS_THAT_MOVE_RANGE.has(event.key)) {
+      return;
+    }
     scheduleCommitFromRelease(event.currentTarget);
   }
 
@@ -180,14 +194,14 @@ export function SliderInput({
       <div className="flex flex-col items-center gap-2">
         <span
           className={cn(
-            "text-7xl font-black leading-none tabular-nums transition-colors",
+            "font-black text-7xl tabular-nums leading-none transition-colors",
             isUnset ? "text-text-tertiary" : colorForValue(value)
           )}
         >
           {readoutDigit}
         </span>
         {value !== null && labelForValue ? (
-          <span className="text-sm font-medium uppercase tracking-wider text-text-secondary">
+          <span className="font-medium text-sm text-text-secondary uppercase tracking-wider">
             {labelForValue(value)}
           </span>
         ) : (
@@ -201,7 +215,7 @@ export function SliderInput({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-1 top-1/2 h-2 -translate-y-1/2 rounded-full bg-linear-to-r",
+            "-translate-y-1/2 pointer-events-none absolute inset-x-1 top-1/2 h-2 rounded-full bg-linear-to-r",
             gradientClassName
           )}
         />
@@ -209,7 +223,7 @@ export function SliderInput({
           aria-hidden
           className="player-slider-thumb"
           data-slider-thumb=""
-          data-unset={isUnset ? "true" : undefined}
+          {...(isUnset ? { "data-unset": "true" } : {})}
           style={{
             left: `calc(${thumbPercent / 100} * (100% - ${THUMB_SIZE}))`,
             width: THUMB_SIZE,
@@ -247,7 +261,7 @@ export function SliderInput({
         />
       </div>
 
-      <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+      <div className="flex items-center justify-between font-medium text-text-secondary text-xs">
         <span>{anchorLabels[0]}</span>
         <span>{anchorLabels[1]}</span>
       </div>

@@ -560,7 +560,7 @@ export function TeamBranding({
             <div
               aria-hidden
               className={cn(
-                "absolute top-1/2 left-1/2 size-12 -translate-x-1/2 -translate-y-1/2 rounded-full blur-sm",
+                "-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-12 rounded-full blur-sm",
                 ambientGlowVisibilityClassName
               )}
               style={outerGlowStyle}
@@ -568,7 +568,7 @@ export function TeamBranding({
             <div
               aria-hidden
               className={cn(
-                "absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full blur-sm",
+                "-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-10 rounded-full blur-sm",
                 ambientInnerGlowVisibilityClassName
               )}
               style={innerGlowStyle}
@@ -576,7 +576,7 @@ export function TeamBranding({
           </>
         ) : null}
         <div className={avatarAnchorClassName}>
-          <Avatar className={cn("relative ", avatarSizeClass, avatarClassName)}>
+          <Avatar className={cn("relative", avatarSizeClass, avatarClassName)}>
             {imageUrl ? (
               <AvatarImage
                 alt={primaryLabel}
@@ -586,7 +586,7 @@ export function TeamBranding({
             ) : null}
             <AvatarFallback
               className={cn(
-                " font-semibold text-text-primary text-xs",
+                "font-semibold text-text-primary text-xs",
                 avatarFallbackClassName
               )}
             >

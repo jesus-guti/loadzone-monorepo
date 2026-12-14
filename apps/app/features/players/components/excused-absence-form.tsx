@@ -23,6 +23,17 @@ type ExcusedAbsenceFormProperties = {
   readonly excusedDates: readonly string[];
 };
 
+function getSubmitLabel(
+  isExcused: boolean,
+  unmarkPending: boolean,
+  markPending: boolean
+): string {
+  if (isExcused) {
+    return unmarkPending ? "Quitando…" : "Quitar justificación";
+  }
+  return markPending ? "Marcando…" : "Marcar justificada";
+}
+
 export function ExcusedAbsenceForm({
   playerId,
   excusedDates,
@@ -60,13 +71,12 @@ export function ExcusedAbsenceForm({
   }, [unmarkState]);
 
   const isExcused = excusedDates.includes(date);
+  const formAction = isExcused ? unmarkAction : markAction;
+  const submitLabel = getSubmitLabel(isExcused, unmarkPending, markPending);
 
   return (
     <div className="space-y-3">
-      <form
-        action={isExcused ? unmarkAction : markAction}
-        className="space-y-3"
-      >
+      <form action={formAction} className="space-y-3">
         <input name="playerId" type="hidden" value={playerId} />
         <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_1fr_auto] sm:items-end">
           <div className="space-y-1.5">
@@ -102,13 +112,7 @@ export function ExcusedAbsenceForm({
             type="submit"
             variant={isExcused ? "secondary" : "default"}
           >
-            {isExcused
-              ? unmarkPending
-                ? "Quitando…"
-                : "Quitar justificación"
-              : markPending
-                ? "Marcando…"
-                : "Marcar justificada"}
+            {submitLabel}
           </Button>
         </div>
       </form>

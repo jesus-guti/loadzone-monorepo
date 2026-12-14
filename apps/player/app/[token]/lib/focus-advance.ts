@@ -32,12 +32,17 @@ export function createFocusAdvanceScheduler(
 
   return {
     schedule(advance: () => void): void {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       clearTimer();
-      const scheduledTick = ++tick;
+      tick += 1;
+      const scheduledTick = tick;
       timer = setTimeout(() => {
         timer = null;
-        if (disposed || scheduledTick !== tick) return;
+        if (disposed || scheduledTick !== tick) {
+          return;
+        }
         advance();
       }, debounceMs);
     },
