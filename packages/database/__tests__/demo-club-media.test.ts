@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { generateDemoClub } from "../scripts/demo-club/generate";
 import {
+  listMediaFiles,
   ownedBlobPathnames,
   planMediaUploads,
   storedImageUrl,
@@ -97,5 +99,22 @@ describe("ownedBlobPathnames", () => {
         ],
       })
     ).toEqual([]);
+  });
+});
+
+describe("committed media", () => {
+  it("names every player photo after a roster shirt number", () => {
+    const shirts = new Set(
+      generateDemoClub({ now: new Date("2026-12-14T12:00:00Z") }).players.map(
+        (player) => String(player.shirtNumber)
+      )
+    );
+    const photos = [...listMediaFiles()].filter((file) =>
+      file.startsWith("players/")
+    );
+    for (const photo of photos) {
+      const shirt = photo.slice("players/".length).split(".")[0] ?? "";
+      expect(shirts.has(shirt), photo).toBe(true);
+    }
   });
 });
