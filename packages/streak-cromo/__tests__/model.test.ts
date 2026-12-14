@@ -90,6 +90,27 @@ describe("Streak Cromo Spanish copy", () => {
     expect(css).toContain(".cromo-glare");
   });
 
+  it("ships its foil textures instead of reading an app's public folder", async () => {
+    const { existsSync } = await import("node:fs");
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const css = await readFile(
+      fileURLToPath(new URL("../streak-cromo.css", import.meta.url)),
+      "utf8"
+    );
+    const urls = [...css.matchAll(/url\("([^"]+)"\)/g)].map(
+      (match) => match[1]
+    );
+
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      expect(url.startsWith("./assets/")).toBe(true);
+      expect(
+        existsSync(fileURLToPath(new URL(`../${url}`, import.meta.url)))
+      ).toBe(true);
+    }
+  });
+
   it("maps plate, holo, and spark onto existing CromoTiers", () => {
     expect(cromoFoilKind(1)).toBe("plate");
     expect(cromoFoilKind(2)).toBe("plate");
