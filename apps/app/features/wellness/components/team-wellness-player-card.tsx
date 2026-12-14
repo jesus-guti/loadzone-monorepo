@@ -18,11 +18,11 @@ import {
 import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon";
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import Link from "next/link";
+import { nameInitials } from "@/lib/name-initials";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
   getDailyPlayerState,
-  getInitials,
   getInjuryLabel,
   getLatestEntry,
   getWellnessAlerts,
@@ -79,7 +79,7 @@ export function TeamWellnessPlayerCard({
                 />
               ) : null}
               <AvatarFallback className="bg-bg-secondary text-base font-semibold text-text-primary">
-                {getInitials(player.name)}
+                {nameInitials(player.name)}
               </AvatarFallback>
             </Avatar>
             {showAvatarBadge ? (

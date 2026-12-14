@@ -16,6 +16,7 @@ import {
 import { toast } from "@repo/design-system/components/sonner";
 import { validateImageFile } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import {
   clearClubBrandingLogo,
   updateClubBranding,
@@ -26,17 +27,6 @@ type ClubBrandingCardProperties = {
   readonly clubLogoUrl: string | null;
   readonly clubName: string;
 };
-
-const WHITESPACE_PATTERN = /\s+/;
-
-function getInitials(value: string): string {
-  return value
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function ClubBrandingCard({
   canEdit,
@@ -167,7 +157,7 @@ export function ClubBrandingCard({
                 />
               ) : null}
               <AvatarFallback className="rounded-2xl bg-bg-secondary font-semibold text-sm text-text-primary">
-                {getInitials(clubName)}
+                {nameInitials(clubName)}
               </AvatarFallback>
             </Avatar>
             {canEdit ? (

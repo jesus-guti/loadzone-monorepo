@@ -22,6 +22,7 @@ import { toast } from "@repo/design-system/components/sonner";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
+import { nameInitials } from "@/lib/name-initials";
 
 type EditProfileDialogProperties = {
   readonly email: string;
@@ -32,16 +33,8 @@ type EditProfileDialogProperties = {
 };
 
 function getInitials(name: string | null, email: string): string {
-  if (name && name.trim().length > 0) {
-    return name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("");
-  }
-
-  return email.slice(0, 2).toUpperCase();
+  const letters = name ? nameInitials(name) : "";
+  return letters.length > 0 ? letters : email.slice(0, 2).toUpperCase();
 }
 
 export function EditProfileDialog({

@@ -1,3 +1,4 @@
+import { nameInitials } from "@/lib/name-initials";
 import type { Formation, SubstitutionInput } from "./derive";
 
 export const STARTER_COUNT = 11;
@@ -144,11 +145,6 @@ export function shortName(name: string): string {
 }
 
 export function initials(name: string): string {
-  const letters = name
-    .trim()
-    .split(WHITESPACE)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
+  const letters = nameInitials(name);
   return letters.length > 0 ? letters : "?";
 }

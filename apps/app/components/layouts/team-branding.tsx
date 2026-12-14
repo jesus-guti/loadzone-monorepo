@@ -8,6 +8,7 @@ import {
 } from "@repo/design-system/components/avatar";
 import { cn } from "@repo/design-system/lib/utils";
 import { useEffect, useState } from "react";
+import { nameInitials } from "@/lib/name-initials";
 
 type TeamBrandingProperties = {
   readonly clubName: string;
@@ -41,19 +42,12 @@ const FALLBACK_AMBIENT_PALETTE: AmbientPalette = {
 };
 
 const NEUTRAL_AVERAGE_COLOR: RgbColor = { r: 52, g: 138, b: 112 };
-const WHITESPACE_PATTERN = /\s+/;
 
 function getInitials(value: string | null): string {
   if (!value) {
     return "LZ";
   }
-
-  return value
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return nameInitials(value);
 }
 
 function getColorSaturation(color: RgbColor): number {

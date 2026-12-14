@@ -10,6 +10,7 @@ import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { validateImageFile } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import {
   clearClubBrandingLogo,
   updateClubBranding,
@@ -25,17 +26,6 @@ type ClubSettingsFormProps = {
   readonly clubName: string;
   readonly clubLogoUrl: string | null;
 };
-
-const WHITESPACE_PATTERN = /\s+/;
-
-function getInitials(value: string): string {
-  return value
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function ClubSettingsForm({
   userId,
@@ -151,7 +141,7 @@ export function ClubSettingsForm({
                   />
                 ) : null}
                 <AvatarFallback className="rounded-2xl bg-bg-secondary font-semibold text-sm text-text-primary">
-                  {getInitials(clubName)}
+                  {nameInitials(clubName)}
                 </AvatarFallback>
               </Avatar>
               {canEdit ? (

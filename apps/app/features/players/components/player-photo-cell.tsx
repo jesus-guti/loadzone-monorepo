@@ -9,6 +9,7 @@ import {
 import { toast } from "@repo/design-system/components/sonner";
 import { cn } from "@repo/design-system/lib/utils";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import { updatePlayerPhoto } from "../actions/player-actions";
 
 type PlayerPhotoCellProperties = {
@@ -16,15 +17,6 @@ type PlayerPhotoCellProperties = {
   readonly playerId: string;
   readonly playerName: string;
 };
-
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function PlayerPhotoCell({
   imageUrl,
@@ -121,7 +113,7 @@ export function PlayerPhotoCell({
             />
           ) : null}
           <AvatarFallback className=" bg-bg-secondary text-xs font-semibold text-text-primary">
-            {getInitials(playerName)}
+            {nameInitials(playerName)}
           </AvatarFallback>
         </Avatar>
         <span className="absolute -right-1 -bottom-1 rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
