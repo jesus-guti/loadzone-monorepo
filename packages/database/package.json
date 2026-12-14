@@ -37,6 +37,8 @@
     "bootstrap": "tsx ./scripts/bootstrap.ts",
     "seed-wellness-demo": "tsx ./scripts/seed-wellness-demo.ts",
     "seed-age-band-qa": "tsx ./scripts/seed-age-band-qa.ts",
+    "demo-club:seed": "tsx ./scripts/demo-club/seed.ts",
+    "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
     "test": "NODE_ENV=test vitest run"
@@ -58,10 +60,11 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
     "@types/ws": "^8.18.1",
-    "vitest": "^4.0.15",
+    "@vercel/blob": "^2.3.3",
     "bufferutil": "^4.0.9",
     "prisma": "7.1.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
   }
 }
