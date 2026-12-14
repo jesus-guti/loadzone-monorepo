@@ -1,4 +1,7 @@
-import { addCivilDays } from "@repo/database/recoverable-streak";
+import {
+  addCivilDays,
+  civilDaysBetween,
+} from "@repo/database/recoverable-streak";
 import {
   FULL_MATCH_LENGTH_DEFAULT,
   SHARED_SESSION_MINUTES_DEFAULT,
@@ -94,11 +97,6 @@ function mondayOf(isoDate: string): string {
 
 function sundayOf(isoDate: string): string {
   return addCivilDays(mondayOf(isoDate), 6);
-}
-
-function daysBetween(start: string, end: string): number {
-  const ms = utcNoon(end).getTime() - utcNoon(start).getTime();
-  return Math.round(ms / 86_400_000);
 }
 
 function dateLabel(isoDate: string): string {
@@ -203,13 +201,13 @@ export function matchDayLabel(
   }
   const next = weekMatches.find((day) => day > isoDate);
   if (next) {
-    return `MD-${daysBetween(isoDate, next)}`;
+    return `MD-${civilDaysBetween(isoDate, next)}`;
   }
   const previous = [...weekMatches].reverse().find((day) => day < isoDate);
   if (!previous) {
     return null;
   }
-  return `MD+${daysBetween(previous, isoDate)}`;
+  return `MD+${civilDaysBetween(previous, isoDate)}`;
 }
 
 function dayMinutes(

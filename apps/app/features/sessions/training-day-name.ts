@@ -1,3 +1,5 @@
+import { civilDaysBetween } from "@repo/database/recoverable-streak";
+
 const PLUS_DAYS = 2;
 const MINUS_DAYS = 4;
 
@@ -34,15 +36,6 @@ export type TrainingDayName = {
   readonly description: (typeof TRAINING_DAY_COPY)[TrainingDayTitle];
 };
 
-const MS_PER_DAY = 86_400_000;
-
-function daysBetween(earlier: string, later: string): number {
-  const ms =
-    Date.parse(`${later}T12:00:00.000Z`) -
-    Date.parse(`${earlier}T12:00:00.000Z`);
-  return Math.round(ms / MS_PER_DAY);
-}
-
 function named(title: TrainingDayTitle | undefined): TrainingDayName | null {
   if (!title) {
     return null;
@@ -67,7 +60,9 @@ export function trainingDayName(
     .filter((date) => date < sessionDate)
     .sort()
     .at(-1);
-  const sincePrevious = previous ? daysBetween(previous, sessionDate) : null;
+  const sincePrevious = previous
+    ? civilDaysBetween(previous, sessionDate)
+    : null;
   if (
     sincePrevious !== null &&
     sincePrevious >= 1 &&
@@ -80,7 +75,7 @@ export function trainingDayName(
     .filter((date) => date > sessionDate)
     .sort()
     .at(0);
-  const untilNext = next ? daysBetween(sessionDate, next) : null;
+  const untilNext = next ? civilDaysBetween(sessionDate, next) : null;
   if (untilNext !== null && untilNext >= 1 && untilNext <= MINUS_DAYS) {
     return named(MINUS_TITLES[untilNext]);
   }
