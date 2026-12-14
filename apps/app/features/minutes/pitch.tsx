@@ -33,6 +33,32 @@ export function playerDragId(playerId: string): string {
   return `${PLAYER_DRAG_PREFIX}${playerId}`;
 }
 
+const COPIED_LINEUP_PLAYER_DRAG = /useDraggable\(\s*\{\s*id:\s*playerDragId\(/g;
+
+export const COPIED_LINEUP_PLAYER_DRAG_ERROR =
+  "Use useLineupPlayerDrag from @/features/minutes/pitch. Do not call useDraggable with playerDragId again.";
+
+export function copiedLineupPlayerDragLines(source: string): readonly number[] {
+  COPIED_LINEUP_PLAYER_DRAG.lastIndex = 0;
+  return [...source.matchAll(COPIED_LINEUP_PLAYER_DRAG)].map((match) => {
+    const start = match.index ?? 0;
+    return source.slice(0, start).split("\n").length;
+  });
+}
+
+export function useLineupPlayerDrag(playerId: string): {
+  readonly isDragging: boolean;
+  readonly listeners: DraggableSyntheticListeners;
+  readonly setNodeRef: (element: HTMLElement | null) => void;
+} {
+  const drag = useDraggable({ id: playerDragId(playerId) });
+  return {
+    isDragging: drag.isDragging,
+    listeners: drag.listeners,
+    setNodeRef: drag.setNodeRef,
+  };
+}
+
 export function slotDropId(index: number): string {
   return `${SLOT_DROP_PREFIX}${index}`;
 }
@@ -244,7 +270,7 @@ function DragPitchSlot(props: {
   readonly onPress: () => void;
   readonly children: ReactNode;
 }): ReactElement {
-  const drag = useDraggable({ id: playerDragId(props.playerId) });
+  const drag = useLineupPlayerDrag(props.playerId);
   const drop = useDroppable({ id: slotDropId(props.index) });
   return (
     <PitchSlotButton
