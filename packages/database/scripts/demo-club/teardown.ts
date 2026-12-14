@@ -1,8 +1,8 @@
 /**
  * Deletes ONLY the "Loadzone Demo" club, everything under it and its demo user.
  *
- *   DATABASE_URL=... pnpm --filter @repo/database demo-club:teardown -- --dry-run
- *   DATABASE_URL=... pnpm --filter @repo/database demo-club:teardown -- --confirm-production
+ *   DATABASE_URL=... pnpm --filter @repo/database demo-club:teardown --dry-run
+ *   DATABASE_URL=... pnpm --filter @repo/database demo-club:teardown --confirm-production
  */
 import {
   databaseHost,

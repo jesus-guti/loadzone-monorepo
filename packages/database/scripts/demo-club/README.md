@@ -29,17 +29,17 @@ export DATABASE_URL=...           # the target database
 export BLOB_READ_WRITE_TOKEN=...  # optional: upload the crest and photos
 
 # Preview. Reads the demo club, writes nothing.
-pnpm --filter @repo/database demo-club:seed -- --dry-run
+pnpm --filter @repo/database demo-club:seed --dry-run
 
 # Create. Needs the explicit flag.
-pnpm --filter @repo/database demo-club:seed -- --confirm-production
+pnpm --filter @repo/database demo-club:seed --confirm-production
 
 # Rebuild: tear down, then seed again.
-pnpm --filter @repo/database demo-club:seed -- --confirm-production --regenerate
+pnpm --filter @repo/database demo-club:seed --confirm-production --regenerate
 
 # Remove the demo club, its data and the demo user.
-pnpm --filter @repo/database demo-club:teardown -- --dry-run
-pnpm --filter @repo/database demo-club:teardown -- --confirm-production
+pnpm --filter @repo/database demo-club:teardown --dry-run
+pnpm --filter @repo/database demo-club:teardown --confirm-production
 ```
 
 Seed flags: `--dry-run`, `--confirm-production`, `--regenerate`,

@@ -2,8 +2,8 @@
  * Seeds the isolated "Loadzone Demo" club. Idempotent: an existing demo club is
  * left alone unless --regenerate tears it down first.
  *
- *   DATABASE_URL=... pnpm --filter @repo/database demo-club:seed -- --dry-run
- *   DATABASE_URL=... pnpm --filter @repo/database demo-club:seed -- --confirm-production
+ *   DATABASE_URL=... pnpm --filter @repo/database demo-club:seed --dry-run
+ *   DATABASE_URL=... pnpm --filter @repo/database demo-club:seed --confirm-production
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
