@@ -12,6 +12,17 @@ type Counter = {
   remove: (clubId: string) => Promise<number>;
 };
 
+/**
+ * Prisma drops `undefined` filters, so `{ clubId: undefined }` would match
+ * every row. Refuse anything but a real id before building a `where`.
+ */
+function requireClubId(clubId: unknown): string {
+  if (typeof clubId !== "string" || clubId.trim().length === 0) {
+    throw new Error("Refusing to build an unscoped query: missing club id");
+  }
+  return clubId;
+}
+
 /** Pairs a model's count and deleteMany under one club-scoped `where`. */
 function scoped<W>(
   model: {
@@ -21,9 +32,9 @@ function scoped<W>(
   where: (clubId: string) => W
 ): Counter {
   return {
-    count: (clubId) => model.count({ where: where(clubId) }),
+    count: (clubId) => model.count({ where: where(requireClubId(clubId)) }),
     remove: async (clubId) =>
-      (await model.deleteMany({ where: where(clubId) })).count,
+      (await model.deleteMany({ where: where(requireClubId(clubId)) })).count,
   };
 }
 
@@ -155,6 +166,9 @@ export function prismaTeardownStore(db: PrismaClient): TeardownStore {
         })
       ).count,
     deleteUser: async (userId) => {
+      if (typeof userId !== "string" || userId.trim().length === 0) {
+        throw new Error("Refusing to delete a user without an id");
+      }
       await db.user.deleteMany({ where: { id: userId } });
     },
   };
