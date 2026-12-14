@@ -2,15 +2,19 @@
 
 import type { AttendanceStatus } from "@repo/database";
 import { database } from "@repo/database";
+import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
+import { createdSessionHref, sessionOpenHref } from "../session-open";
+import { type TrainingDayName, trainingDayName } from "../training-day-name";
 
 type ActionResult = {
   success: boolean;
   error?: string;
   sessionId?: string;
+  href?: string;
 };
 
 const createSessionSchema = z.object({
@@ -26,6 +30,33 @@ const moveSessionSchema = z.object({
 function toDraftStart(value: string): Date | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function blankToNull(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+async function trainingNameForNewSession(
+  teamId: string,
+  teamTimezone: string,
+  startsAt: Date
+): Promise<TrainingDayName | null> {
+  const timeZone = teamTimezone || "Europe/Madrid";
+  const matches = await database.teamSession.findMany({
+    where: { teamId, type: "MATCH" },
+    select: { startsAt: true, status: true, timezone: true },
+  });
+  return trainingDayName(
+    toCivilDateString(startsAt, timeZone),
+    matches.map((match) => ({
+      date: toCivilDateString(match.startsAt, match.timezone || timeZone),
+      cancelled: match.status === "CANCELLED",
+    }))
+  );
 }
 
 export async function createSession(
@@ -49,11 +80,16 @@ export async function createSession(
 
     const draft = buildQuickSessionDraft(parsed.data.type, startsAt);
     const team = staffContext.activeTeam;
+    const named =
+      parsed.data.type === "TRAINING"
+        ? await trainingNameForNewSession(team.id, team.timezone, startsAt)
+        : null;
     const created = await database.teamSession.create({
       data: {
         clubId: staffContext.club.id,
         teamId: team.id,
-        title: draft.title,
+        title: named?.title ?? draft.title,
+        description: named?.description ?? null,
         type: draft.type,
         visibility: "TEAM_PRIVATE",
         startsAt: draft.startsAt,
@@ -67,7 +103,11 @@ export async function createSession(
     });
 
     revalidatePath("/sessions");
-    return { success: true, sessionId: created.id };
+    return {
+      success: true,
+      sessionId: created.id,
+      href: createdSessionHref(parsed.data.type, created.id),
+    };
   } catch {
     return { success: false, error: "Error al crear la sesión." };
   }
@@ -122,6 +162,10 @@ const updateSessionSchema = z
   .object({
     sessionId: z.string().min(1),
     title: z.string().min(2).max(100),
+    description: z
+      .string()
+      .max(280, "La descripción admite 280 caracteres.")
+      .nullable(),
     type: z.enum(["TRAINING", "MATCH", "RECOVERY", "OTHER"]),
     visibility: z.enum(["TEAM_PRIVATE", "CLUB_SHARED"]),
     location: z.string().max(150).optional(),
@@ -154,6 +198,7 @@ export async function updateSession(
     const parsed = updateSessionSchema.safeParse({
       sessionId: formData.get("sessionId"),
       title: formData.get("title"),
+      description: blankToNull(formData.get("description")),
       type: formData.get("type"),
       visibility: formData.get("visibility"),
       location: formData.get("location") || undefined,
@@ -194,6 +239,7 @@ export async function updateSession(
 
     const sharedData = {
       title: parsed.data.title,
+      description: parsed.data.description,
       type: parsed.data.type,
       visibility: parsed.data.visibility,
       location: parsed.data.location,
@@ -240,7 +286,11 @@ export async function updateSession(
 
     revalidatePath("/sessions");
     revalidatePath(`/sessions/${session.id}`);
-    return { success: true, sessionId: session.id };
+    return {
+      success: true,
+      sessionId: session.id,
+      href: sessionOpenHref(session.id),
+    };
   } catch {
     return { success: false, error: "Error al actualizar la sesión." };
   }

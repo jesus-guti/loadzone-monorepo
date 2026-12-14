@@ -36,8 +36,8 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
     if (state.error) {
       toast.error(state.error);
     }
-    if (state.success) {
-      router.push("/sessions");
+    if (state.success && state.href) {
+      router.push(state.href);
     }
   }, [state, router]);
 

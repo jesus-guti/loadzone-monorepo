@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
-import { matchLineupStart } from "@/features/minutes/derive";
+import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
 import { MinutesEditor } from "@/features/minutes/minutes-editor";
-import { previousLineup } from "@/features/minutes/previous-lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = { title: "Minutos | LoadZone" };
@@ -33,11 +32,6 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
       lineup: {
         select: {
           formation: true,
-          extraTime: true,
-          stoppageFirst: true,
-          stoppageSecond: true,
-          stoppageExtraFirst: true,
-          stoppageExtraSecond: true,
           players: { select: { playerId: true, role: true, sortOrder: true } },
           substitutions: {
             select: { minute: true, playerOutId: true, playerInId: true },
@@ -49,53 +43,16 @@ const MinutesPage = async ({ params }: PageProps): Promise<ReactElement> => {
   if (!session) {
     notFound();
   }
-  // Archived players of a saved lineup stay listed so it is shown whole.
-  const savedIds =
-    session.lineup?.players.map((player) => player.playerId) ?? [];
-  const players = await database.player.findMany({
-    where: {
-      teamId: session.teamId,
-      OR: [{ isArchived: false }, { id: { in: savedIds } }],
-    },
-    orderBy: { name: "asc" },
-    select: { id: true, name: true },
-  });
-  const previous =
-    session.type === "MATCH" && !session.lineup
-      ? await previousLineup(session.teamId, session.startsAt)
-      : null;
-  const start = matchLineupStart({
-    saved: session.lineup,
-    previous,
-    teamDefault: staff.activeTeam.defaultFormation,
-    activePlayerIds: new Set(players.map((player) => player.id)),
-  });
+  const editor = await loadLineupEditorState(
+    session,
+    staff.activeTeam.defaultFormation,
+    staff.activeTeam.timezone
+  );
   return (
     <>
       <Header page="Minutos" pages={["Sesiones", session.title]} />
       <div className="px-4 py-6">
-        <MinutesEditor
-          initialBench={start.benchIds}
-          initialExtraTime={session.lineup?.extraTime ?? false}
-          initialFormation={start.formation}
-          initialStarters={start.starterIds}
-          initialStoppage={[
-            session.lineup?.stoppageFirst ?? 0,
-            session.lineup?.stoppageSecond ?? 0,
-            session.lineup?.stoppageExtraFirst ?? 0,
-            session.lineup?.stoppageExtraSecond ?? 0,
-          ]}
-          initialSubs={(session.lineup?.substitutions ?? []).map((change) => ({
-            minute: change.minute,
-            playerOutId: change.playerOutId,
-            playerInId: change.playerInId,
-          }))}
-          isMatch={session.type === "MATCH"}
-          players={players}
-          promptHour={staff.activeTeam.minutesPromptHour ?? 20}
-          sessionId={session.id}
-          sharedMinutes={session.sharedMinutes}
-        />
+        <MinutesEditor {...editor} />
       </div>
     </>
   );

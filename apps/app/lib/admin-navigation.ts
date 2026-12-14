@@ -5,6 +5,7 @@ import {
   ChartBarIcon,
   GearSixIcon,
   HeartIcon,
+  SquaresFourIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
 
@@ -50,8 +51,17 @@ export const mobilePrimaryNavigation: AdminNavItem[] = [
   },
 ];
 
-/** Sidebar list: daily destinations plus roster and injuries. */
+/** Entry screen. Sidebar and “Más” only — never a mobile footer tab. */
+export const dashboardNavItem: AdminNavItem = {
+  href: "/dashboard",
+  icon: SquaresFourIcon,
+  label: "Dashboard",
+  match: (pathname: string) => matchesPath(pathname, "/dashboard"),
+};
+
+/** Sidebar list: dashboard, daily destinations, roster, and injuries. */
 export const operationalNavigation: AdminNavItem[] = [
+  dashboardNavItem,
   ...mobilePrimaryNavigation,
   {
     href: "/players",
@@ -83,3 +93,13 @@ export const configurationNavItem: AdminNavItem = {
   label: "Configuración",
   match: (pathname: string) => matchesPath(pathname, "/settings"),
 };
+
+/** “Más” sheet: operational items outside the footer, then Clubes and Configuración. */
+export const mobileOverflowNavigation: AdminNavItem[] = [
+  ...operationalNavigation.filter(
+    (item) =>
+      !mobilePrimaryNavigation.some((primary) => primary.href === item.href)
+  ),
+  clubsNavItem,
+  configurationNavItem,
+];

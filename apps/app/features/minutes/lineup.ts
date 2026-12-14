@@ -36,19 +36,63 @@ export function toSlots(
   });
 }
 
-/** Puts a player in a slot; a player already on the pitch swaps places. */
+function isSlotTarget(target: number | null): target is number {
+  return (
+    typeof target === "number" &&
+    Number.isInteger(target) &&
+    target >= 0 &&
+    target < STARTER_COUNT
+  );
+}
+
+/** Moves one player into a slot. A starter swaps. Anyone else leaves the bench. */
 export function assignSlot(
   slots: Slots,
-  index: number,
+  bench: readonly string[],
+  target: number | null,
   playerId: string | null
-): Slots {
-  const next = [...slots];
-  const from = playerId === null ? -1 : next.indexOf(playerId);
-  if (from >= 0) {
-    next[from] = next[index] ?? null;
+): { readonly slots: Slots; readonly bench: readonly string[] } {
+  if (!isSlotTarget(target)) {
+    return { slots, bench };
   }
-  next[index] = playerId;
-  return next;
+  const occupant = slots[target] ?? null;
+  if (playerId === null) {
+    if (occupant === null) {
+      return { slots, bench };
+    }
+    return {
+      slots: slots.map((id, index) => (index === target ? null : id)),
+      bench,
+    };
+  }
+  const from = slots.indexOf(playerId);
+  if (from === target) {
+    return { slots, bench };
+  }
+  if (from >= 0) {
+    return {
+      slots: slots.map((id, index) => {
+        if (index === from) {
+          return occupant;
+        }
+        if (index === target) {
+          return playerId;
+        }
+        return id;
+      }),
+      bench,
+    };
+  }
+  const withoutPlayer = bench.filter((id) => id !== playerId);
+  const nextBench =
+    withoutPlayer.length === bench.length ? bench : withoutPlayer;
+  return {
+    slots: slots.map((id, index) => (index === target ? playerId : id)),
+    bench:
+      occupant !== null && !nextBench.includes(occupant)
+        ? [...nextBench, occupant]
+        : nextBench,
+  };
 }
 
 export type PitchState = {
@@ -97,4 +141,14 @@ const WHITESPACE = /\s+/;
 export function shortName(name: string): string {
   const [first = "", second] = name.trim().split(WHITESPACE);
   return second ? `${first} ${second.charAt(0)}.` : first;
+}
+
+export function initials(name: string): string {
+  const letters = name
+    .trim()
+    .split(WHITESPACE)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+  return letters.length > 0 ? letters : "?";
 }

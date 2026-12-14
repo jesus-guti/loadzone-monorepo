@@ -14,23 +14,12 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   type AdminNavItem,
-  clubsNavItem,
-  configurationNavItem,
+  mobileOverflowNavigation,
   mobilePrimaryNavigation,
-  operationalNavigation,
 } from "@/lib/admin-navigation";
 import { isSettingsPath, settingsNavigation } from "@/lib/settings-navigation";
 import { ActiveSeasonSwitcher } from "./active-season-switcher";
 import { useAppShell } from "./app-shell-context";
-
-const overflowNavigation: AdminNavItem[] = [
-  ...operationalNavigation.filter(
-    (item) =>
-      !mobilePrimaryNavigation.some((primary) => primary.href === item.href)
-  ),
-  clubsNavItem,
-  configurationNavItem,
-];
 
 function NavGlyph({
   item,
@@ -54,12 +43,12 @@ export function MobileBottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const inSettings = isSettingsPath(pathname);
   const moreActive =
-    inSettings || overflowNavigation.some((item) => item.match(pathname));
+    inSettings || mobileOverflowNavigation.some((item) => item.match(pathname));
 
   const settingsItems = settingsNavigation.filter(
     (item) => !item.superAdminOnly || platformRole === "SUPER_ADMIN"
   );
-  const overflowItems = overflowNavigation.filter(
+  const overflowItems = mobileOverflowNavigation.filter(
     (item) => !item.superAdminOnly || platformRole === "SUPER_ADMIN"
   );
 

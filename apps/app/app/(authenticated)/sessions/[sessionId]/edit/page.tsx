@@ -40,6 +40,7 @@ const EditSessionPage = async ({
     select: {
       id: true,
       title: true,
+      description: true,
       type: true,
       visibility: true,
       location: true,
@@ -71,6 +72,7 @@ const EditSessionPage = async ({
   const editableSession: EditableSession = {
     id: session.id,
     title: session.title,
+    description: session.description ?? "",
     type: session.type,
     visibility: session.visibility,
     location: session.location ?? "",
