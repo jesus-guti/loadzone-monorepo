@@ -8,6 +8,13 @@ import {
 } from "@repo/design-system/components/avatar";
 import { toast } from "@repo/design-system/components/sonner";
 import { cn } from "@repo/design-system/lib/utils";
+import {
+  formatFileSize,
+  type PreparedImage,
+  prepareImageForUpload,
+  UPLOAD_FAILED_MESSAGE,
+} from "@repo/storage/image-prepare";
+import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updatePlayerPhoto } from "../actions/player-actions";
 
@@ -53,12 +60,7 @@ export function PlayerPhotoCell({
     [previewUrl]
   );
 
-  const handleFileUpload = (file: File | null | undefined): void => {
-    if (!file) {
-      return;
-    }
-
-    const nextPreviewUrl = URL.createObjectURL(file);
+  const replacePreview = (nextPreviewUrl: string | null): void => {
     setPreviewUrl((currentPreviewUrl) => {
       if (currentPreviewUrl) {
         URL.revokeObjectURL(currentPreviewUrl);
@@ -66,33 +68,55 @@ export function PlayerPhotoCell({
 
       return nextPreviewUrl;
     });
+  };
+
+  const handleFileUpload = (file: File | null | undefined): void => {
+    if (!file) {
+      return;
+    }
 
     startTransition(async () => {
+      let prepared: PreparedImage;
+      try {
+        prepared = await prepareImageForUpload(file);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No pudimos preparar esta imagen."
+        );
+        return;
+      }
+
+      if (prepared.optimized) {
+        toast.info(
+          `Optimizamos la foto de ${formatFileSize(prepared.originalBytes)} a ${formatFileSize(prepared.file.size)} para subirla.`
+        );
+      }
+
+      replacePreview(URL.createObjectURL(prepared.file));
+
       const formData = new FormData();
       formData.set("playerId", playerId);
-      formData.set("file", file);
+      formData.set("file", prepared.file);
 
-      const result = await updatePlayerPhoto(formData);
+      let result: Awaited<ReturnType<typeof updatePlayerPhoto>>;
+      try {
+        result = await updatePlayerPhoto(formData);
+      } catch {
+        toast.error(UPLOAD_FAILED_MESSAGE);
+        replacePreview(null);
+        return;
+      }
+
       if (!result.success) {
         toast.error(result.error ?? "No se pudo subir la imagen.");
-        setPreviewUrl((currentPreviewUrl) => {
-          if (currentPreviewUrl) {
-            URL.revokeObjectURL(currentPreviewUrl);
-          }
-
-          return null;
-        });
+        replacePreview(null);
         return;
       }
 
       setCurrentImageUrl(result.imageUrl ?? null);
-      setPreviewUrl((currentPreviewUrl) => {
-        if (currentPreviewUrl) {
-          URL.revokeObjectURL(currentPreviewUrl);
-        }
-
-        return null;
-      });
+      replacePreview(null);
       toast.success(`Foto actualizada para ${playerName}.`);
     });
   };
@@ -135,7 +159,7 @@ export function PlayerPhotoCell({
         </span>
       </button>
       <input
-        accept="image/avif,image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         className="hidden"
         onChange={(event) => {
           handleFileUpload(event.target.files?.[0] ?? null);

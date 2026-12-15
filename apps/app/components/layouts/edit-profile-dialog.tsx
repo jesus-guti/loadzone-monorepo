@@ -19,6 +19,12 @@ import {
 import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
 import { toast } from "@repo/design-system/components/sonner";
+import {
+  formatFileSize,
+  type PreparedImage,
+  prepareImageForUpload,
+} from "@repo/storage/image-prepare";
+import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
@@ -83,6 +89,42 @@ export function EditProfileDialog({
 
   const displayImage = previewUrl ?? currentImageUrl;
 
+  const selectAvatarFile = async (file: File | null): Promise<void> => {
+    if (!file) {
+      setSelectedFile(null);
+      setPreviewUrl((currentPreviewUrl) => {
+        if (currentPreviewUrl) {
+          URL.revokeObjectURL(currentPreviewUrl);
+        }
+        return null;
+      });
+      return;
+    }
+
+    let prepared: PreparedImage;
+    try {
+      prepared = await prepareImageForUpload(file);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Imagen no válida.");
+      return;
+    }
+
+    if (prepared.optimized) {
+      toast.info(
+        `Optimizamos la foto de ${formatFileSize(prepared.originalBytes)} a ${formatFileSize(prepared.file.size)} para subirla.`
+      );
+    }
+
+    const nextPreview = URL.createObjectURL(prepared.file);
+    setSelectedFile(prepared.file);
+    setPreviewUrl((currentPreviewUrl) => {
+      if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+      }
+      return nextPreview;
+    });
+  };
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="sm:max-w-lg">
@@ -126,19 +168,12 @@ export function EditProfileDialog({
               Cambiar foto
             </Button>
             <input
-              accept="image/avif,image/jpeg,image/png,image/webp"
+              accept={IMAGE_ACCEPT}
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0] ?? null;
-                setSelectedFile(file);
-                setPreviewUrl((currentPreviewUrl) => {
-                  if (currentPreviewUrl) {
-                    URL.revokeObjectURL(currentPreviewUrl);
-                  }
-
-                  return file ? URL.createObjectURL(file) : null;
-                });
                 event.currentTarget.value = "";
+                void selectAvatarFile(file);
               }}
               ref={inputReference}
               type="file"
@@ -157,10 +192,12 @@ export function EditProfileDialog({
                   formData.set("file", selectedFile);
                 }
 
-                const result = await updateCurrentUserProfile(formData);
-                if (!result.success) {
+                const result = await updateCurrentUserProfile(formData).catch(
+                  () => null
+                );
+                if (!result?.success) {
                   toast.error(
-                    result.error ?? "No se pudo actualizar el perfil."
+                    result?.error ?? "No se pudo actualizar el perfil."
                   );
                   return;
                 }

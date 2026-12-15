@@ -1,5 +1,14 @@
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
+/**
+ * Largest body a browser may send to a Server Action. Next.js rejects bigger
+ * requests before the action runs, so the client optimizes anything above this.
+ * The margin covers the multipart fields sent next to the file.
+ */
+const IMAGE_TRANSPORT_MAX_BYTES = 900 * 1024;
+
+const IMAGE_ACCEPT = "image/avif,image/jpeg,image/png,image/webp";
+
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/avif",
   "image/jpeg",
@@ -141,7 +150,20 @@ function isLikelyHeicFile(file: File): boolean {
   return name.endsWith(".heic") || name.endsWith(".heif");
 }
 
-export { IMAGE_MAX_BYTES };
+export { IMAGE_ACCEPT, IMAGE_MAX_BYTES, IMAGE_TRANSPORT_MAX_BYTES };
+
+/** Rejects formats the upload pipeline cannot store. Does not read bytes. */
+export function assertImageTypeSupported(file: File): void {
+  if (isLikelyHeicFile(file)) {
+    throw new Error(
+      "HEIC no está soportado en el navegador. Convierte la foto a JPG o PNG y vuelve a subirla."
+    );
+  }
+
+  if (!(file.type && ALLOWED_IMAGE_TYPES.has(file.type))) {
+    throw new Error("Formato no permitido. Usa JPG, PNG, WebP o AVIF.");
+  }
+}
 
 export async function validateImageFile(file: File): Promise<void> {
   if (!file || file.size === 0) {
@@ -152,19 +174,7 @@ export async function validateImageFile(file: File): Promise<void> {
     throw new Error("La imagen no puede superar 2 MB.");
   }
 
-  if (isLikelyHeicFile(file)) {
-    throw new Error(
-      "HEIC no está soportado en el navegador. Convierte la foto a JPG o PNG y vuelve a subirla."
-    );
-  }
-
-  if (!file.type) {
-    throw new Error("Formato no permitido. Usa JPG, PNG, WebP o AVIF.");
-  }
-
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error("Formato no permitido. Usa JPG, PNG, WebP o AVIF.");
-  }
+  assertImageTypeSupported(file);
 
   const header = new Uint8Array(await file.slice(0, 32).arrayBuffer());
 

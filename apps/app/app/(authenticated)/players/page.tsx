@@ -90,7 +90,7 @@ const PlayersPage = async () => {
       streakSeasonId: player.streakSeasonId,
       activeSeasonId: staffContext.activeSeason?.id ?? null,
     }),
-    imageUrl: resolveStorageUrl(player.imageUrl),
+    imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
   }));
 
   return (

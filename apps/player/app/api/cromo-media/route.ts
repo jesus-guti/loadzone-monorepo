@@ -1,6 +1,7 @@
 import { database } from "@repo/database";
-import { getPrivateBlob } from "@repo/storage";
+import { getPrivateImage, privateImageCacheControl } from "@repo/storage";
 import { toBlobDeleteTarget } from "@repo/storage/shared";
+import { cromoMediaVersion } from "@repo/streak-cromo/model";
 import { type NextRequest, NextResponse } from "next/server";
 
 /** Must match `middleware.ts` and `app/lib/token-storage.ts`. */
@@ -58,35 +59,32 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const pathname = toBlobDeleteTarget(stored);
-  const result = await getPrivateBlob(
-    pathname,
-    request.headers.get("if-none-match") ?? undefined
-  );
+  // Full-quality original: the cromo is the one place the photo is shown big.
+  const result = await getPrivateImage(toBlobDeleteTarget(stored), {
+    ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
+  });
 
   if (!result) {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  if (result.statusCode === 304) {
+  // A stale `v` still gets today's image, but must not be cached under that URL.
+  const cacheControl = privateImageCacheControl(
+    request.nextUrl.searchParams.get("v") === cromoMediaVersion(stored)
+  );
+
+  if (result.status === 304) {
     return new NextResponse(null, {
       status: 304,
-      headers: {
-        "Cache-Control": "private, no-cache",
-        ETag: result.blob.etag,
-      },
+      headers: { "Cache-Control": cacheControl, ETag: result.etag },
     });
   }
 
-  if (result.statusCode !== 200 || !result.stream) {
-    return new NextResponse("Not found", { status: 404 });
-  }
-
-  return new NextResponse(result.stream, {
+  return new NextResponse(result.body, {
     headers: {
-      "Cache-Control": "private, no-cache",
-      "Content-Type": result.blob.contentType,
-      ETag: result.blob.etag,
+      "Cache-Control": cacheControl,
+      "Content-Type": result.contentType,
+      ETag: result.etag,
       "X-Content-Type-Options": "nosniff",
     },
   });
