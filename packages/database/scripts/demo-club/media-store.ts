@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { del, put } from "@vercel/blob";
+import { thumbnailPathname } from "../../../storage/shared";
 import type { PrismaClient } from "../../generated/client";
 import { DEMO_CLUB_SLUG } from "./constants";
 import {
@@ -13,6 +14,18 @@ import {
   storedImageUrl,
 } from "./media";
 import { isDemoClub } from "./teardown-core";
+
+/** Best effort: a thumbnail exists only once the app has served or built it. */
+async function deleteThumbnails(
+  pathnames: readonly string[],
+  token: string
+): Promise<void> {
+  try {
+    await del(pathnames.map(thumbnailPathname), { token });
+  } catch {
+    // Missing thumbnails are fine.
+  }
+}
 
 /** Same store the apps read from: private, token from the environment. */
 export function blobToken(env: NodeJS.ProcessEnv): string | null {
@@ -44,6 +57,8 @@ export async function uploadDemoMedia(
         token: input.token,
       }
     );
+    // Overwritten in place, so drop the old thumbnail; the app rebuilds it.
+    await deleteThumbnails([result.pathname], input.token);
     const url = storedImageUrl(result.pathname);
     if (upload.target.kind === "crest") {
       await db.club.update({
@@ -114,5 +129,6 @@ export async function removeDemoMedia(
     return `Media: BLOB_READ_WRITE_TOKEN is not set, so ${pathnames.length} file(s) stay in Blob.`;
   }
   await del(pathnames, { token: input.token });
+  await deleteThumbnails(pathnames, input.token);
   return `Media: deleted ${pathnames.length} file(s) from Blob.`;
 }

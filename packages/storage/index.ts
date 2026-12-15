@@ -3,7 +3,14 @@ import "server-only";
 import { del, get, put } from "@vercel/blob";
 import { validateImageFile } from "./image-validation";
 import { keys } from "./keys";
-import { resolveStorageUrl, toBlobDeleteTarget } from "./shared";
+import {
+  type ImageVariant,
+  isPrivateImagePathname,
+  isThumbnailPathname,
+  resolveStorageUrl,
+  thumbnailPathname,
+  toBlobDeleteTarget,
+} from "./shared";
 
 export const DEFAULT_CACHE_MAX_AGE = 60 * 60 * 24 * 30;
 
@@ -31,6 +38,21 @@ type UploadImageResult = {
   readonly pathname: string;
   readonly url: string;
 };
+
+export type PrivateImageResult =
+  | {
+      readonly status: 304;
+      readonly etag: string;
+      /** True when a thumbnail was requested but the original had to be sent. */
+      readonly degraded: boolean;
+    }
+  | {
+      readonly status: 200;
+      readonly body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>;
+      readonly contentType: string;
+      readonly etag: string;
+      readonly degraded: boolean;
+    };
 
 function ensureBlobToken(): void {
   if (!keys().BLOB_READ_WRITE_TOKEN) {
@@ -79,6 +101,41 @@ export function buildObjectKey({
   }
 }
 
+/**
+ * Writes the thumbnail next to its original. Idempotent: the pathname is
+ * derived from the original, so concurrent writers store the same bytes.
+ */
+async function storeThumbnail(
+  originalPathname: string,
+  original: Uint8Array
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; etag: string }> {
+  // Loaded on demand so routes that only read originals never load the native addon.
+  const { renderThumbnail } = await import("./image-thumbnail");
+  const thumbnail = await renderThumbnail(original);
+  const stored = await put(thumbnailPathname(originalPathname), thumbnail, {
+    access: BLOB_STORE_ACCESS,
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    cacheControlMaxAge: DEFAULT_CACHE_MAX_AGE,
+    contentType: "image/webp",
+  });
+
+  return { bytes: new Uint8Array(thumbnail), etag: stored.etag };
+}
+
+/** Best effort: a missing thumbnail is rebuilt on first read. */
+async function deleteImageBlobs(target: string): Promise<void> {
+  await del(target);
+
+  if (isPrivateImagePathname(target) && !isThumbnailPathname(target)) {
+    try {
+      await del(thumbnailPathname(target));
+    } catch {
+      // The thumbnail may never have been generated.
+    }
+  }
+}
+
 export async function uploadImage({
   file,
   objectKey,
@@ -95,13 +152,22 @@ export async function uploadImage({
     contentType: file.type,
   });
 
+  try {
+    await storeThumbnail(
+      result.pathname,
+      new Uint8Array(await file.arrayBuffer())
+    );
+  } catch {
+    // Not fatal: getPrivateImage generates the thumbnail on first request.
+  }
+
   const displayUrl = resolveStorageUrl(result.pathname) ?? result.pathname;
 
   if (previousUrl) {
     const previousTarget = toBlobDeleteTarget(previousUrl);
     if (previousTarget !== result.pathname && previousTarget !== result.url) {
       try {
-        await del(previousTarget);
+        await deleteImageBlobs(previousTarget);
       } catch {
         // Ignore cleanup errors to avoid failing the primary upload flow.
       }
@@ -123,19 +189,102 @@ export async function deleteObject(
     return;
   }
 
-  await del(toBlobDeleteTarget(url));
+  await deleteImageBlobs(toBlobDeleteTarget(url));
 }
 
-export function getPrivateBlob(
+async function readOriginal(
   pathname: string,
-  ifNoneMatch?: string
-): Promise<Awaited<ReturnType<typeof get>>> {
-  ensureBlobToken();
-
-  return get(pathname, {
+  ifNoneMatch: string | undefined
+): Promise<PrivateImageResult | null> {
+  const result = await get(pathname, {
     access: BLOB_STORE_ACCESS,
     ifNoneMatch,
   });
+
+  if (!result) {
+    return null;
+  }
+
+  if (result.statusCode === 304) {
+    return { status: 304, etag: result.blob.etag, degraded: false };
+  }
+
+  return {
+    status: 200,
+    body: result.stream,
+    contentType: result.blob.contentType,
+    etag: result.blob.etag,
+    degraded: false,
+  };
+}
+
+async function readThumbnail(
+  pathname: string,
+  ifNoneMatch: string | undefined
+): Promise<PrivateImageResult | null> {
+  const stored = await readOriginal(thumbnailPathname(pathname), ifNoneMatch);
+  if (stored) {
+    return stored;
+  }
+
+  // Images uploaded before thumbnails existed: build it once, then it is stored.
+  const original = await get(pathname, { access: BLOB_STORE_ACCESS });
+  if (!original || original.statusCode !== 200) {
+    return null;
+  }
+
+  const originalBytes = new Uint8Array(
+    await new Response(original.stream).arrayBuffer()
+  );
+
+  try {
+    const thumbnail = await storeThumbnail(pathname, originalBytes);
+    return {
+      status: 200,
+      body: thumbnail.bytes,
+      contentType: "image/webp",
+      etag: thumbnail.etag,
+      degraded: false,
+    };
+  } catch {
+    return {
+      status: 200,
+      body: originalBytes,
+      contentType: original.blob.contentType,
+      etag: original.blob.etag,
+      degraded: true,
+    };
+  }
+}
+
+/**
+ * Reads a private image for the authenticated proxies. Callers must have
+ * checked the pathname belongs to the requester.
+ */
+export function getPrivateImage(
+  pathname: string,
+  {
+    variant = "original",
+    ifNoneMatch,
+  }: { readonly variant?: ImageVariant; readonly ifNoneMatch?: string } = {}
+): Promise<PrivateImageResult | null> {
+  ensureBlobToken();
+
+  if (variant === "thumb" && !isThumbnailPathname(pathname)) {
+    return readThumbnail(pathname, ifNoneMatch);
+  }
+
+  return readOriginal(pathname, ifNoneMatch);
+}
+
+/**
+ * Blob keys are never reused (each upload adds a timestamp), so a URL that
+ * names one blob can be cached for good by the browser that fetched it.
+ */
+export function privateImageCacheControl(immutable: boolean): string {
+  return immutable
+    ? `private, max-age=${DEFAULT_CACHE_MAX_AGE}, immutable`
+    : "private, no-cache";
 }
 
 export {
@@ -146,7 +295,10 @@ export {
 } from "./pwa-icon-paths";
 
 export {
+  type ImageVariant,
   isPrivateImagePathname,
+  parseImageVariant,
   resolveStorageUrl,
+  thumbnailPathname,
   toBlobDeleteTarget,
 } from "./shared";

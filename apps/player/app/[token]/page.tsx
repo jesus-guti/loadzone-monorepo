@@ -254,8 +254,12 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     activeSeasonId,
   });
   const openGraceDate = streakWrite?.openGraceDate ?? null;
-  const imageUrl = player.imageUrl ? cromoMediaUrl("photo") : null;
-  const clubCrestUrl = player.team.club.logoUrl ? cromoMediaUrl("crest") : null;
+  const imageUrl = player.imageUrl
+    ? cromoMediaUrl("photo", player.imageUrl)
+    : null;
+  const clubCrestUrl = player.team.club.logoUrl
+    ? cromoMediaUrl("crest", player.team.club.logoUrl)
+    : null;
 
   const teammates = await database.player.findMany({
     where: {

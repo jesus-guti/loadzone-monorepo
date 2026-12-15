@@ -14,7 +14,13 @@ import {
   CardTitle,
 } from "@repo/design-system/components/card";
 import { toast } from "@repo/design-system/components/sonner";
-import { validateImageFile } from "@repo/storage/image-validation";
+import {
+  formatFileSize,
+  type PreparedImage,
+  prepareImageForUpload,
+  UPLOAD_FAILED_MESSAGE,
+} from "@repo/storage/image-prepare";
+import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   clearClubBrandingLogo,
@@ -73,8 +79,9 @@ export function ClubBrandingCard({
     }
 
     startTransition(async () => {
+      let prepared: PreparedImage;
       try {
-        await validateImageFile(file);
+        prepared = await prepareImageForUpload(file);
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Imagen no válida."
@@ -82,7 +89,13 @@ export function ClubBrandingCard({
         return;
       }
 
-      const nextPreviewUrl = URL.createObjectURL(file);
+      if (prepared.optimized) {
+        toast.info(
+          `Optimizamos el logo de ${formatFileSize(prepared.originalBytes)} a ${formatFileSize(prepared.file.size)} para subirlo.`
+        );
+      }
+
+      const nextPreviewUrl = URL.createObjectURL(prepared.file);
       setPreviewUrl((currentPreviewUrl) => {
         if (currentPreviewUrl) {
           URL.revokeObjectURL(currentPreviewUrl);
@@ -92,11 +105,11 @@ export function ClubBrandingCard({
       });
 
       const formData = new FormData();
-      formData.set("file", file);
+      formData.set("file", prepared.file);
 
-      const result = await updateClubBranding(formData);
-      if (!result.success) {
-        toast.error(result.error ?? "No se pudo actualizar el logo del club.");
+      const result = await updateClubBranding(formData).catch(() => null);
+      if (!result?.success) {
+        toast.error(result?.error ?? UPLOAD_FAILED_MESSAGE);
         setPreviewUrl((currentPreviewUrl) => {
           if (currentPreviewUrl) {
             URL.revokeObjectURL(currentPreviewUrl);
@@ -214,7 +227,7 @@ export function ClubBrandingCard({
           </p>
         )}
         <input
-          accept="image/avif,image/jpeg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           className="hidden"
           onChange={(event) => {
             handleFileSelection(event.target.files?.[0] ?? null);

@@ -242,7 +242,7 @@ export async function getTeamWellnessWorkspaceData(
     const intervals = intervalsByPlayerId.get(player.id) ?? [];
     return {
       id: player.id,
-      imageUrl: resolveStorageUrl(player.imageUrl),
+      imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
       name: player.name,
       status: player.status,
       currentStreak: effectiveCurrentStreak({
@@ -295,7 +295,7 @@ export async function getTeamWellnessWorkspaceData(
     team: {
       id: team.id,
       name: team.name,
-      logoUrl: resolveStorageUrl(team.logoUrl),
+      logoUrl: resolveStorageUrl(team.logoUrl, "thumb"),
     },
     activeSeason,
     players,

@@ -11,6 +11,13 @@ import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { ModeToggle } from "@repo/design-system/components/mode-toggle";
 import { toast } from "@repo/design-system/components/sonner";
+import {
+  formatFileSize,
+  type PreparedImage,
+  prepareImageForUpload,
+  UPLOAD_FAILED_MESSAGE,
+} from "@repo/storage/image-prepare";
+import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
@@ -91,21 +98,38 @@ export function CuentaSettingsForm({
     if (!file) {
       return;
     }
-    const nextPreview = URL.createObjectURL(file);
-    setPreviewUrl((current) => {
-      if (current) {
-        URL.revokeObjectURL(current);
-      }
-      return nextPreview;
-    });
 
     void (async () => {
+      let prepared: PreparedImage;
+      try {
+        prepared = await prepareImageForUpload(file);
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Imagen no válida."
+        );
+        return;
+      }
+
+      if (prepared.optimized) {
+        toast.info(
+          `Optimizamos la foto de ${formatFileSize(prepared.originalBytes)} a ${formatFileSize(prepared.file.size)} para subirla.`
+        );
+      }
+
+      const nextPreview = URL.createObjectURL(prepared.file);
+      setPreviewUrl((current) => {
+        if (current) {
+          URL.revokeObjectURL(current);
+        }
+        return nextPreview;
+      });
+
       const formData = new FormData();
       formData.set("name", nameValue.trim().length >= 2 ? nameValue : email);
-      formData.set("file", file);
-      const result = await updateCurrentUserProfile(formData);
-      if (!result.success) {
-        toast.error(result.error ?? "No se pudo actualizar la foto.");
+      formData.set("file", prepared.file);
+      const result = await updateCurrentUserProfile(formData).catch(() => null);
+      if (!result?.success) {
+        toast.error(result?.error ?? UPLOAD_FAILED_MESSAGE);
         setPreviewUrl((current) => {
           if (current) {
             URL.revokeObjectURL(current);
@@ -163,7 +187,7 @@ export function CuentaSettingsForm({
               Cambiar
             </Button>
             <input
-              accept="image/avif,image/jpeg,image/png,image/webp"
+              accept={IMAGE_ACCEPT}
               className="hidden"
               onChange={(event) => {
                 handleAvatarFile(event.target.files?.[0] ?? null);

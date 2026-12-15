@@ -11,6 +11,7 @@ import {
   CROMO_TIERS,
   cromoFoilKind,
   cromoMediaUrl,
+  cromoMediaVersion,
   cromoSealArcBottom,
   cromoShirtOverprintLabel,
   cromoTeamRankLabel,
@@ -183,11 +184,26 @@ describe("cromo shirt seal copy", () => {
   });
 });
 
+const CROMO_PHOTO_URL_PATTERN = /^\/api\/cromo-media\?kind=photo&v=[0-9a-z]+$/;
+
 describe("cromoMediaUrl", () => {
-  it("builds kind-only same-origin proxy URLs without the player token", () => {
-    expect(cromoMediaUrl("photo")).toBe("/api/cromo-media?kind=photo");
-    expect(cromoMediaUrl("crest")).toBe("/api/cromo-media?kind=crest");
-    expect(cromoMediaUrl("photo")).not.toContain("token=");
-    expect(cromoMediaUrl("crest")).not.toContain("token=");
+  const photoRef = "/api/blob?pathname=teams%2Ft%2Fplayers%2Fp%2F1-photo.webp";
+
+  it("builds same-origin proxy URLs without the player token or blob path", () => {
+    const url = cromoMediaUrl("photo", photoRef);
+    expect(url).toMatch(CROMO_PHOTO_URL_PATTERN);
+    expect(url).not.toContain("token=");
+    expect(url).not.toContain("teams");
+  });
+
+  it("changes the URL when the stored image changes, and only then", () => {
+    const nextRef = photoRef.replace("1-photo", "2-photo");
+    expect(cromoMediaUrl("photo", photoRef)).toBe(
+      cromoMediaUrl("photo", photoRef)
+    );
+    expect(cromoMediaUrl("photo", nextRef)).not.toBe(
+      cromoMediaUrl("photo", photoRef)
+    );
+    expect(cromoMediaVersion(photoRef)).toBe(cromoMediaVersion(photoRef));
   });
 });

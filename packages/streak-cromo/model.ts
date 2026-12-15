@@ -107,11 +107,24 @@ export const CROMO_TIER_SHELL: Record<CromoTier, CromoShellVars> = {
 export type CromoMediaKind = "photo" | "crest";
 
 /**
- * Same-origin display URL for cromo media.
+ * Short polynomial hash of the stored blob reference. It changes whenever the
+ * photo or crest is replaced, without exposing the storage path.
+ */
+export function cromoMediaVersion(storedRef: string): string {
+  let hash = 7;
+  for (let index = 0; index < storedRef.length; index += 1) {
+    hash = (hash * 31 + storedRef.charCodeAt(index)) % 2_147_483_647;
+  }
+  return hash.toString(36);
+}
+
+/**
+ * Same-origin display URL for cromo media, versioned by the stored reference
+ * so the browser can keep it cached until the image changes.
  * Auth is the `lz_player_token` cookie — never put the player token in the URL.
  */
-export function cromoMediaUrl(kind: CromoMediaKind): string {
-  return `/api/cromo-media?kind=${kind}`;
+export function cromoMediaUrl(kind: CromoMediaKind, storedRef: string): string {
+  return `/api/cromo-media?kind=${kind}&v=${cromoMediaVersion(storedRef)}`;
 }
 
 /** Ink-seal tilt from the closed rank-stamp lab (variant A). */

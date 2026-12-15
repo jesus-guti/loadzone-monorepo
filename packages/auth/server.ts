@@ -133,7 +133,7 @@ async function getSessionClaims(userId: string): Promise<{
 
   return {
     email: databaseUser?.email ?? null,
-    image: resolveStorageUrl(databaseUser?.image ?? null),
+    image: resolveStorageUrl(databaseUser?.image ?? null, "thumb"),
     name: databaseUser?.name ?? null,
     platformRole: databaseUser?.platformRole ?? "USER",
     memberships: await getMemberships(userId),
@@ -291,7 +291,7 @@ export async function currentUser(): Promise<CurrentUser | null> {
     id: sessionUser.id,
     email: sessionUser.email,
     name: sessionUser.name ?? null,
-    image: resolveStorageUrl(sessionUser.image ?? null),
+    image: resolveStorageUrl(sessionUser.image ?? null, "thumb"),
     platformRole: sessionUser.platformRole,
     memberships: sessionUser.memberships,
   };

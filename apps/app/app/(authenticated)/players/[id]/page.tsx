@@ -92,7 +92,7 @@ const PlayerDetailPage = async ({
   if (!player) {
     notFound();
   }
-  const playerImageUrl = resolveStorageUrl(player.imageUrl);
+  const playerImageUrl = resolveStorageUrl(player.imageUrl, "thumb");
 
   const displayStreak = effectiveCurrentStreak({
     currentStreak: player.currentStreak,

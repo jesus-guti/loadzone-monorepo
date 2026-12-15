@@ -82,7 +82,7 @@ export async function loadLineupEditorState(
     players: players.map((player) => ({
       id: player.id,
       name: player.name,
-      imageUrl: resolveStorageUrl(player.imageUrl),
+      imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
     })),
     initialFormation: start.formation,
     initialStarters: start.starterIds,
