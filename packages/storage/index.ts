@@ -109,7 +109,7 @@ async function storeThumbnail(
   originalPathname: string,
   original: Uint8Array
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; etag: string }> {
-  // Loaded on demand: the player app reads originals only and ships no sharp.
+  // Loaded on demand so routes that only read originals never load the native addon.
   const { renderThumbnail } = await import("./image-thumbnail");
   const thumbnail = await renderThumbnail(original);
   const stored = await put(thumbnailPathname(originalPathname), thumbnail, {
