@@ -20,7 +20,10 @@ const OnboardingPage = async () => {
     // The authenticated shell sends staff with no visible team here, so only
     // bounce back when a team exists; otherwise the two redirects loop forever.
     const staffContext = await getCurrentStaffContext();
-    if (staffContext && staffContext.teams.length > 0) {
+    if (
+      staffContext &&
+      (staffContext.teams.length > 0 || staffContext.canCreateTeam)
+    ) {
       redirect("/");
     }
     return <ClubWithoutTeams clubName={staffContext?.club?.name ?? null} />;

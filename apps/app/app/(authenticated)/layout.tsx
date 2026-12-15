@@ -36,10 +36,9 @@ async function AuthenticatedShell({
     redirect("/sign-in");
   }
 
-  if (
-    staffContext.teams.length === 0 &&
-    staffContext.platformRole !== "SUPER_ADMIN"
-  ) {
+  // Coordinators and Super Admins stay in the shell: its not-found boundary
+  // offers to create the Club's first Team.
+  if (staffContext.teams.length === 0 && !staffContext.canCreateTeam) {
     redirect("/onboarding");
   }
 
