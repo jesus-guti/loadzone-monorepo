@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
 import { SessionCalendar } from "@/features/sessions";
+import { calendarSessionHref } from "@/features/sessions/session-open";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ const SessionsPage = async (): Promise<ReactElement> => {
       status: true,
       startsAt: true,
       endsAt: true,
+      sharedMinutes: true,
     },
     orderBy: { startsAt: "asc" },
   });
@@ -67,6 +69,7 @@ const SessionsPage = async (): Promise<ReactElement> => {
             status: session.status,
             startsAt: session.startsAt.toISOString(),
             endsAt: session.endsAt.toISOString(),
+            href: calendarSessionHref(session, now),
           }))}
         />
       </div>

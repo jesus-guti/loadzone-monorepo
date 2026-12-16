@@ -20,6 +20,7 @@ type ActionResult = {
 const createSessionSchema = z.object({
   type: z.enum(["TRAINING", "MATCH"]),
   startsAt: z.string().min(1),
+  opponent: z.string().max(80).optional(),
 });
 
 const moveSessionSchema = z.object({
@@ -72,6 +73,7 @@ export async function createSession(
     const parsed = createSessionSchema.safeParse({
       type: formData.get("type"),
       startsAt: formData.get("startsAt"),
+      opponent: blankToNull(formData.get("opponent")) ?? undefined,
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!(parsed.success && startsAt)) {
@@ -84,11 +86,16 @@ export async function createSession(
       parsed.data.type === "TRAINING"
         ? await trainingNameForNewSession(team.id, team.timezone, startsAt)
         : null;
+    const opponent =
+      parsed.data.type === "MATCH" ? parsed.data.opponent : undefined;
+    const title = opponent
+      ? `${draft.title} vs ${opponent}`
+      : (named?.title ?? draft.title);
     const created = await database.teamSession.create({
       data: {
         clubId: staffContext.club.id,
         teamId: team.id,
-        title: named?.title ?? draft.title,
+        title,
         description: named?.description ?? null,
         type: draft.type,
         visibility: "TEAM_PRIVATE",
