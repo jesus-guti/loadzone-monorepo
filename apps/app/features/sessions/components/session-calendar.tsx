@@ -35,6 +35,7 @@ export type CalendarSession = {
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED";
   startsAt: string;
   endsAt: string;
+  href: string;
 };
 
 type ViewMode = "month" | "week";
@@ -277,7 +278,7 @@ function EventChip({
       </button>
       <Link
         className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:items-center md:gap-2 md:py-1 md:pr-2 md:pl-0"
-        href={`/sessions/${event.id}`}
+        href={event.href}
       >
         <SessionChipLabel event={event} />
       </Link>
