@@ -69,6 +69,19 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
         </div>
       </div>
 
+      {type === "MATCH" ? (
+        <div className="space-y-2">
+          <FieldLabel htmlFor="session-opponent">Rival</FieldLabel>
+          <Input
+            autoComplete="off"
+            id="session-opponent"
+            maxLength={80}
+            name="opponent"
+            placeholder="Nombre del rival"
+          />
+        </div>
+      ) : null}
+
       <div className="space-y-2">
         <FieldLabel htmlFor="session-time">Hora</FieldLabel>
         <Input

@@ -170,6 +170,27 @@ describe("createSession", () => {
     expect(saved.type).toBe("MATCH");
   });
 
+  it("titles a match after the opponent staff typed", async () => {
+    stubs.findMany.mockResolvedValue([]);
+    const data = form("MATCH", "2026-12-19T16:00:00.000Z");
+    data.set("opponent", "  CD Leganés  ");
+
+    const result = await createSession({ success: false }, data);
+
+    expect(result.success).toBe(true);
+    expect(savedSession().title).toBe("Partido vs CD Leganés");
+  });
+
+  it("ignores an opponent on a training", async () => {
+    stubs.findMany.mockResolvedValue([]);
+    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    data.set("opponent", "CD Leganés");
+
+    await createSession({ success: false }, data);
+
+    expect(savedSession().title).toBe("Entrenamiento");
+  });
+
   it("does not create a recovery under a new title", async () => {
     const result = await createSession(
       { success: false },
