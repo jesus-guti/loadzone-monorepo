@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { del, put } from "@vercel/blob";
-import { thumbnailPathname } from "../../../storage/shared";
+import * as storageShared from "../../../storage/shared";
 import type { PrismaClient } from "../../generated/client";
 import { DEMO_CLUB_SLUG } from "./constants";
 import {
@@ -14,6 +14,12 @@ import {
   storedImageUrl,
 } from "./media";
 import { isDemoClub } from "./teardown-core";
+
+// tsx loads packages/storage as CommonJS (its package.json has no "type"), so a
+// named import of its ESM source fails at runtime; read it through the namespace.
+const { thumbnailPathname } =
+  (storageShared as { default?: typeof storageShared }).default ??
+  storageShared;
 
 /** Best effort: a thumbnail exists only once the app has served or built it. */
 async function deleteThumbnails(

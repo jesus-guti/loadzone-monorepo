@@ -43,6 +43,9 @@ function stepTable(db: PrismaClient): Record<TeardownStep, Counter> {
     aiSuggestion: scoped(db.aiSuggestion, (clubId) => ({
       OR: [{ player: { team: { clubId } } }, { teamSession: { clubId } }],
     })),
+    checkInAnswer: scoped(db.checkInAnswer, (clubId) => ({
+      dailyEntry: { player: { team: { clubId } } },
+    })),
     formAnswer: scoped(db.formAnswer, (clubId) => ({
       submission: { player: { team: { clubId } } },
     })),
@@ -91,6 +94,10 @@ function stepTable(db: PrismaClient): Record<TeardownStep, Counter> {
         { teamSession: { clubId } },
         { template: { clubId } },
       ],
+    })),
+    // Cascades to its Versions and their items.
+    checkInQuestionnaire: scoped(db.checkInQuestionnaire, (clubId) => ({
+      team: { clubId },
     })),
     painAlert: scoped(db.painAlert, (clubId) => ({ team: { clubId } })),
     injuryBodyRegion: scoped(db.injuryBodyRegion, (clubId) => ({
