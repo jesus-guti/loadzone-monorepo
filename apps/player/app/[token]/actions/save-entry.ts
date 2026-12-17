@@ -6,12 +6,24 @@ import {
   evaluateAndEmitCareAlert,
   PLAYER_CARE_CONFIRM_MESSAGE,
 } from "@repo/database/care-alerts";
+import {
+  type AnswerValue,
+  type CheckInFormKey,
+  type ProjectedMetrics,
+  parseAnswer,
+  projectMetrics,
+} from "@repo/database/check-in-questionnaire";
+import {
+  loadQuestionnaireVersion,
+  versionToDraft,
+} from "@repo/database/check-in-questionnaire-store";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
 import {
   evaluateImmediateWellnessFlags,
   type ImmediateWellnessFlag,
   parseWellnessLimits,
+  WELLNESS_METRICS,
   type WellnessLimits,
 } from "@repo/database/wellness-limits";
 import { z } from "zod";
@@ -19,7 +31,8 @@ import { z } from "zod";
 const submissionSchema = z.object({
   token: z.string(),
   date: z.string(),
-  templateId: z.string(),
+  versionId: z.string(),
+  form: z.enum(["PRE", "POST"]),
   teamSessionId: z.string().optional(),
 });
 
@@ -34,16 +47,6 @@ type ActionResult = {
   /** Calm Player confirm when a care flag is present (not Guardian delivery). */
   careConfirm?: boolean;
   careConfirmMessage?: string;
-};
-
-type ProjectedMetrics = {
-  recovery?: number;
-  energy?: number;
-  soreness?: number;
-  sleepHours?: number;
-  sleepQuality?: number;
-  rpe?: number;
-  duration?: number;
 };
 
 type CareAlertPlayerContext = {
@@ -66,37 +69,19 @@ type SubmissionContext = {
   care: CareAlertPlayerContext;
 };
 
-type FormQuestionDefinition = {
-  id: string;
-  key: string;
-  label: string;
-  required: boolean;
-  type: "SCALE" | "NUMBER" | "BOOLEAN" | "TEXT" | "SINGLE_SELECT";
-  mappingKey: string | null;
-};
-
 type ParsedSubmission = {
   ctx: SubmissionContext;
   entryDate: Date;
-  entryCivilDate: string;
-  templateId: string;
+  form: CheckInFormKey;
+  versionId: string;
   teamSessionId?: string;
-  answers: Array<{
-    questionId: string;
-    value: string | number | boolean;
-  }>;
+  answers: Array<{ itemId: string; value: AnswerValue }>;
   metrics: ProjectedMetrics;
 };
 
 type SubmissionParseResult =
-  | {
-      ok: true;
-      data: ParsedSubmission;
-    }
-  | {
-      ok: false;
-      error: string;
-    };
+  | { ok: true; data: ParsedSubmission }
+  | { ok: false; error: string };
 
 async function getPlayerWithSeason(
   token: string,
@@ -165,96 +150,72 @@ async function getPlayerWithSeason(
   };
 }
 
-function parseQuestionValue(
-  rawValue: FormDataEntryValue | null | undefined,
-  question: FormQuestionDefinition
-): string | number | boolean | null {
-  if (rawValue == null || rawValue.toString().length === 0) {
-    return null;
-  }
-
-  if (question.type === "NUMBER" || question.type === "SCALE") {
-    const numericValue = Number(rawValue);
-    return Number.isFinite(numericValue) ? numericValue : null;
-  }
-
-  if (question.type === "BOOLEAN") {
-    return rawValue === "true";
-  }
-
-  return rawValue.toString();
-}
-
 async function parseSubmission(
-  formData: FormData
+  formData: FormData,
+  expectedForm: CheckInFormKey
 ): Promise<SubmissionParseResult> {
   const raw = Object.fromEntries(formData.entries());
   const parsed = submissionSchema.safeParse(raw);
 
-  if (!parsed.success) {
+  if (!parsed.success || parsed.data.form !== expectedForm) {
     return { ok: false, error: "Datos no válidos. Revisa los campos." };
   }
 
-  const entryCivilDate = parsed.data.date;
-  const entryDate = civilDateToUtcMidnight(entryCivilDate);
+  const entryDate = civilDateToUtcMidnight(parsed.data.date);
   const ctx = await getPlayerWithSeason(parsed.data.token, entryDate);
   if (!ctx) {
     return { ok: false, error: "Jugador o temporada no encontrados." };
   }
 
-  const template = await database.formTemplate.findFirst({
-    where: { id: parsed.data.templateId, isActive: true },
-    select: {
-      id: true,
-      questions: {
-        orderBy: { order: "asc" },
-        select: {
-          id: true,
-          key: true,
-          label: true,
-          required: true,
-          type: true,
-          mappingKey: true,
-        },
-      },
+  const owner = await database.questionnaireVersion.findFirst({
+    where: {
+      id: parsed.data.versionId,
+      questionnaire: { teamId: ctx.teamId },
     },
+    select: { id: true },
   });
-
-  if (!template) {
+  const version = owner
+    ? await loadQuestionnaireVersion(database, owner.id)
+    : null;
+  if (!version) {
     return { ok: false, error: "Formulario no encontrado." };
   }
 
+  // A day stays on the Version it was first submitted against.
+  const existing = await database.dailyEntry.findUnique({
+    where: { playerId_date: { playerId: ctx.playerId, date: entryDate } },
+    select: { questionnaireVersionId: true },
+  });
+  if (
+    existing?.questionnaireVersionId &&
+    existing.questionnaireVersionId !== version.id
+  ) {
+    return {
+      ok: false,
+      error: "El cuestionario de tu equipo ha cambiado. Recarga la página.",
+    };
+  }
+
   const answers: ParsedSubmission["answers"] = [];
-  const metrics: ProjectedMetrics = {};
-
-  for (const question of template.questions) {
-    // Duration is no longer collected from the player; skip even if still present
-    // as a required question on older form templates.
-    if (question.mappingKey === "duration" || question.key === "duration") {
-      continue;
-    }
-
-    const parsedValue = parseQuestionValue(
-      formData.get(question.key),
-      question
+  const byKey = new Map<string, AnswerValue | null>();
+  for (const item of version.forms[expectedForm]) {
+    const result = parseAnswer(
+      item,
+      formData.get(`answer:${item.questionKey}`)
     );
-    if (question.required && parsedValue == null) {
-      return { ok: false, error: `Falta completar: ${question.label}.` };
+    if (!result.ok) {
+      return { ok: false, error: `Respuesta no válida: ${item.label}.` };
     }
-
-    if (parsedValue == null) {
-      continue;
+    if (item.required && result.value === null) {
+      return { ok: false, error: `Falta completar: ${item.label}.` };
     }
-
-    answers.push({
-      questionId: question.id,
-      value: parsedValue,
-    });
-
-    if (question.mappingKey) {
-      metrics[question.mappingKey as keyof ProjectedMetrics] =
-        typeof parsedValue === "number" ? parsedValue : undefined;
+    byKey.set(item.questionKey, result.value);
+    if (result.value !== null) {
+      answers.push({ itemId: item.id, value: result.value });
     }
+  }
+  if (version.forms[expectedForm].length === 0) {
+    return { ok: false, error: "Este formulario no tiene preguntas." };
   }
 
   return {
@@ -262,67 +223,158 @@ async function parseSubmission(
     data: {
       ctx,
       entryDate,
-      entryCivilDate,
-      templateId: template.id,
+      form: expectedForm,
+      versionId: version.id,
       teamSessionId:
         parsed.data.teamSessionId && parsed.data.teamSessionId.length > 0
           ? parsed.data.teamSessionId
           : undefined,
       answers,
-      metrics,
+      metrics: projectMetrics({
+        draft: versionToDraft(version),
+        form: expectedForm,
+        answers: byKey,
+      }),
     },
   };
 }
 
-async function upsertFormSubmission(
-  parsedSubmission: ParsedSubmission
-): Promise<string> {
-  const existingSubmission = await database.formSubmission.findFirst({
-    where: {
-      playerId: parsedSubmission.ctx.playerId,
-      templateId: parsedSubmission.templateId,
-      date: parsedSubmission.entryDate,
-      teamSessionId: parsedSubmission.teamSessionId ?? null,
-    },
-    select: { id: true },
-  });
+/** Metric columns written by this save; untouched columns keep their value. */
+function metricColumns(metrics: ProjectedMetrics) {
+  return {
+    recovery: metrics.recovery,
+    energy: metrics.energy,
+    soreness: metrics.soreness,
+    sleepHours: metrics.sleepHours,
+    sleepQuality: metrics.sleepQuality,
+    rpe: metrics.rpe,
+    duration: metrics.duration,
+  };
+}
 
-  if (existingSubmission) {
-    const updatedSubmission = await database.formSubmission.update({
-      where: { id: existingSubmission.id },
-      data: {
-        submittedAt: new Date(),
-        answers: {
-          deleteMany: {},
-          create: parsedSubmission.answers.map((answer) => ({
-            questionId: answer.questionId,
-            value: answer.value,
-          })),
+/** Writes the DailyEntry (projection columns) and this form's answers in one transaction. */
+async function persistSubmission(
+  submission: ParsedSubmission,
+  extra: { physioAlert?: boolean }
+): Promise<void> {
+  const now = new Date();
+  const filledAt =
+    submission.form === "PRE" ? { preFilledAt: now } : { postFilledAt: now };
+  const columns = {
+    ...metricColumns(submission.metrics),
+    ...(extra.physioAlert === undefined
+      ? {}
+      : { physioAlert: extra.physioAlert }),
+    ...filledAt,
+  };
+
+  await database.$transaction(async (tx) => {
+    const entry = await tx.dailyEntry.upsert({
+      where: {
+        playerId_date: {
+          playerId: submission.ctx.playerId,
+          date: submission.entryDate,
         },
+      },
+      create: {
+        date: submission.entryDate,
+        playerId: submission.ctx.playerId,
+        seasonId: submission.ctx.seasonId,
+        teamSessionId: submission.teamSessionId,
+        questionnaireVersionId: submission.versionId,
+        ...columns,
+      },
+      update: {
+        teamSessionId: submission.teamSessionId,
+        questionnaireVersionId: submission.versionId,
+        ...columns,
       },
       select: { id: true },
     });
 
-    return updatedSubmission.id;
-  }
-
-  const createdSubmission = await database.formSubmission.create({
-    data: {
-      templateId: parsedSubmission.templateId,
-      playerId: parsedSubmission.ctx.playerId,
-      teamSessionId: parsedSubmission.teamSessionId,
-      date: parsedSubmission.entryDate,
-      answers: {
-        create: parsedSubmission.answers.map((answer) => ({
-          questionId: answer.questionId,
+    await tx.checkInAnswer.deleteMany({
+      where: { dailyEntryId: entry.id, item: { form: submission.form } },
+    });
+    if (submission.answers.length > 0) {
+      await tx.checkInAnswer.createMany({
+        data: submission.answers.map((answer) => ({
+          dailyEntryId: entry.id,
+          itemId: answer.itemId,
           value: answer.value,
+          answeredAt: now,
         })),
-      },
-    },
-    select: { id: true },
+      });
+    }
   });
+}
 
-  return createdSubmission.id;
+function hasWellnessMetric(metrics: ProjectedMetrics): boolean {
+  return WELLNESS_METRICS.some((key) => metrics[key] !== undefined);
+}
+
+async function saveCheckIn(
+  formData: FormData,
+  form: CheckInFormKey
+): Promise<ActionResult> {
+  const submission = await parseSubmission(formData, form);
+  if (!submission.ok) {
+    return { success: false, error: submission.error };
+  }
+  const parsed = submission.data;
+  const metrics = parsed.metrics;
+  const sorenessAnswered = metrics.soreness !== undefined;
+  const physioAlert = sorenessAnswered ? metrics.soreness === 5 : undefined;
+  const wellnessFlags = evaluateImmediateWellnessFlags(
+    metrics,
+    parsed.ctx.wellnessLimits
+  );
+
+  await persistSubmission(parsed, { physioAlert });
+  const streak = await maybePersistStreak(parsed);
+
+  // PRE always closed the care loop; POST only when it carries wellness metrics.
+  const careResult =
+    form === "PRE" || hasWellnessMetric(metrics)
+      ? await evaluateAndEmitCareAlert({
+          ...parsed.ctx.care,
+          signals: { physioAlert: physioAlert ?? false, wellnessFlags },
+          checkInCompleted: true,
+        })
+      : { careFlagPresent: false };
+
+  return {
+    success: true,
+    physioAlert: physioAlert ?? false,
+    wellnessFlags,
+    currentStreak: streak?.currentStreak,
+    restarted: streak?.restarted,
+    careConfirm: careResult.careFlagPresent,
+    careConfirmMessage: careResult.careFlagPresent
+      ? PLAYER_CARE_CONFIRM_MESSAGE
+      : undefined,
+  };
+}
+
+export async function savePreSession(
+  _prev: ActionResult,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    return await saveCheckIn(formData, "PRE");
+  } catch {
+    return { success: false, error: "Error al guardar. Inténtalo de nuevo." };
+  }
+}
+
+export async function savePostSession(
+  _prev: ActionResult,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    return await saveCheckIn(formData, "POST");
+  } catch {
+    return { success: false, error: "Error al guardar. Inténtalo de nuevo." };
+  }
 }
 
 async function maybePersistStreak(
@@ -341,138 +393,4 @@ async function maybePersistStreak(
     currentStreak: result.currentStreak,
     restarted: result.restarted,
   };
-}
-
-export async function savePreSession(
-  _prev: ActionResult,
-  formData: FormData
-): Promise<ActionResult> {
-  try {
-    const submission = await parseSubmission(formData);
-    if (!submission.ok) {
-      return { success: false, error: submission.error };
-    }
-
-    const parsedSubmission = submission.data;
-
-    const formSubmissionId = await upsertFormSubmission(parsedSubmission);
-    const metrics = parsedSubmission.metrics;
-    const physioAlert = metrics.soreness === 5;
-    const wellnessFlags = evaluateImmediateWellnessFlags(
-      metrics,
-      parsedSubmission.ctx.wellnessLimits
-    );
-
-    await database.dailyEntry.upsert({
-      where: {
-        playerId_date: {
-          playerId: parsedSubmission.ctx.playerId,
-          date: parsedSubmission.entryDate,
-        },
-      },
-      create: {
-        date: parsedSubmission.entryDate,
-        playerId: parsedSubmission.ctx.playerId,
-        seasonId: parsedSubmission.ctx.seasonId,
-        teamSessionId: parsedSubmission.teamSessionId,
-        formSubmissionId,
-        recovery: metrics.recovery,
-        energy: metrics.energy,
-        soreness: metrics.soreness,
-        sleepHours: metrics.sleepHours,
-        sleepQuality: metrics.sleepQuality,
-        physioAlert,
-        preFilledAt: new Date(),
-      },
-      update: {
-        teamSessionId: parsedSubmission.teamSessionId,
-        formSubmissionId,
-        recovery: metrics.recovery,
-        energy: metrics.energy,
-        soreness: metrics.soreness,
-        sleepHours: metrics.sleepHours,
-        sleepQuality: metrics.sleepQuality,
-        physioAlert,
-        preFilledAt: new Date(),
-      },
-    });
-
-    const streak = await maybePersistStreak(parsedSubmission);
-
-    const careResult = await evaluateAndEmitCareAlert({
-      ...parsedSubmission.ctx.care,
-      signals: {
-        physioAlert,
-        wellnessFlags,
-      },
-      checkInCompleted: true,
-    });
-
-    return {
-      success: true,
-      physioAlert,
-      wellnessFlags,
-      currentStreak: streak?.currentStreak,
-      restarted: streak?.restarted,
-      careConfirm: careResult.careFlagPresent,
-      careConfirmMessage: careResult.careFlagPresent
-        ? PLAYER_CARE_CONFIRM_MESSAGE
-        : undefined,
-    };
-  } catch {
-    return { success: false, error: "Error al guardar. Inténtalo de nuevo." };
-  }
-}
-
-export async function savePostSession(
-  _prev: ActionResult,
-  formData: FormData
-): Promise<ActionResult> {
-  try {
-    const submission = await parseSubmission(formData);
-    if (!submission.ok) {
-      return { success: false, error: submission.error };
-    }
-
-    const parsedSubmission = submission.data;
-
-    const formSubmissionId = await upsertFormSubmission(parsedSubmission);
-    const metrics = parsedSubmission.metrics;
-
-    await database.dailyEntry.upsert({
-      where: {
-        playerId_date: {
-          playerId: parsedSubmission.ctx.playerId,
-          date: parsedSubmission.entryDate,
-        },
-      },
-      create: {
-        date: parsedSubmission.entryDate,
-        playerId: parsedSubmission.ctx.playerId,
-        seasonId: parsedSubmission.ctx.seasonId,
-        teamSessionId: parsedSubmission.teamSessionId,
-        formSubmissionId,
-        rpe: metrics.rpe,
-        duration: metrics.duration,
-        postFilledAt: new Date(),
-      },
-      update: {
-        teamSessionId: parsedSubmission.teamSessionId,
-        formSubmissionId,
-        rpe: metrics.rpe,
-        duration: metrics.duration,
-        postFilledAt: new Date(),
-      },
-    });
-
-    const streak = await maybePersistStreak(parsedSubmission);
-
-    return {
-      success: true,
-      currentStreak: streak?.currentStreak,
-      restarted: streak?.restarted,
-    };
-  } catch {
-    return { success: false, error: "Error al guardar. Inténtalo de nuevo." };
-  }
 }

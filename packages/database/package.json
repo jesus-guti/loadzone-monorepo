@@ -29,7 +29,9 @@
     "./e2e-client": "./e2e-client.ts",
     "./demo-team-catchup": "./demo-team-catchup.ts",
     "./session-minutes": "./session-minutes.ts",
-    "./trained-rpe": "./trained-rpe.ts"
+    "./trained-rpe": "./trained-rpe.ts",
+    "./check-in-questionnaire": "./check-in-questionnaire.ts",
+    "./check-in-questionnaire-store": "./check-in-questionnaire-store.ts"
   },
   "scripts": {
     "analyze": "prisma generate --no-hints --schema=./prisma/schema.prisma",

@@ -1,9 +1,21 @@
 import { database } from "@repo/database";
 import {
+  CHECK_IN_FORMS,
+  resolveMetricSourceForms,
+} from "@repo/database/check-in-questionnaire";
+import {
+  type LoadedVersion,
+  loadQuestionnaireVersion,
+  versionToDraft,
+} from "@repo/database/check-in-questionnaire-store";
+import {
   civilDateToUtcMidnight,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
-import type { TeamWellnessCsvRow } from "./team-wellness-csv";
+import type {
+  TeamWellnessCsvExtraColumn,
+  TeamWellnessCsvRow,
+} from "./team-wellness-csv";
 
 function toIsoOrNull(value: Date | null): string | null {
   if (value === null) {
@@ -19,11 +31,57 @@ function toNumberOrNull(value: unknown): number | null {
   return Number(value);
 }
 
-export async function loadTeamWellnessCsvRows(
+/** One CSV file: rows of a single Questionnaire Version (never mixed). */
+export type TeamWellnessCsvGroup = {
+  versionNumber: number | null;
+  extraColumns: TeamWellnessCsvExtraColumn[];
+  rows: TeamWellnessCsvRow[];
+};
+
+const FORM_SUFFIX = { PRE: "antes", POST: "después" } as const;
+
+/**
+ * Columns beyond the fixed metric set: every Custom Question, plus a metric's
+ * second placement (the one that does not feed the DailyEntry column).
+ */
+export function versionExtraColumns(
+  version: LoadedVersion
+): TeamWellnessCsvExtraColumn[] {
+  const sources = resolveMetricSourceForms(versionToDraft(version));
+  const onBoth = new Set(
+    version.forms.PRE.filter((item) =>
+      version.forms.POST.some((other) => other.questionKey === item.questionKey)
+    ).map((item) => item.questionKey)
+  );
+  return CHECK_IN_FORMS.flatMap((form) =>
+    version.forms[form]
+      .filter(
+        (item) => item.metricKey === null || sources[item.metricKey] !== form
+      )
+      .map((item) => ({
+        id: item.id,
+        header: onBoth.has(item.questionKey)
+          ? `${item.label} (${FORM_SUFFIX[form]})`
+          : item.label,
+      }))
+  );
+}
+
+function answerText(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "boolean") {
+    return value ? "Sí" : "No";
+  }
+  return String(value);
+}
+
+export async function loadTeamWellnessCsvGroups(
   teamId: string,
   from: string,
   to: string
-): Promise<TeamWellnessCsvRow[]> {
+): Promise<TeamWellnessCsvGroup[]> {
   const entries = await database.dailyEntry.findMany({
     where: {
       date: {
@@ -47,6 +105,8 @@ export async function loadTeamWellnessCsvRows(
       physioAlert: true,
       preFilledAt: true,
       postFilledAt: true,
+      questionnaireVersionId: true,
+      answers: { select: { itemId: true, value: true } },
       player: {
         select: {
           name: true,
@@ -60,19 +120,76 @@ export async function loadTeamWellnessCsvRows(
     },
   });
 
-  return entries.map((entry) => ({
-    playerName: entry.player.name,
-    date: toCivilDateString(entry.date, "UTC"),
-    seasonName: entry.season.name,
-    recovery: entry.recovery,
-    energy: entry.energy,
-    soreness: entry.soreness,
-    sleepHours: toNumberOrNull(entry.sleepHours),
-    sleepQuality: entry.sleepQuality,
-    rpe: entry.rpe,
-    duration: entry.duration,
-    physioAlert: entry.physioAlert,
-    preFilledAt: toIsoOrNull(entry.preFilledAt),
-    postFilledAt: toIsoOrNull(entry.postFilledAt),
-  }));
+  const versionIds = [
+    ...new Set(
+      entries.flatMap((entry) =>
+        entry.questionnaireVersionId ? [entry.questionnaireVersionId] : []
+      )
+    ),
+  ];
+  const versions = new Map<string, LoadedVersion>();
+  for (const id of versionIds) {
+    const version = await loadQuestionnaireVersion(database, id);
+    if (version) {
+      versions.set(id, version);
+    }
+  }
+
+  const groups = new Map<string, TeamWellnessCsvGroup>();
+  for (const entry of entries) {
+    const version = entry.questionnaireVersionId
+      ? (versions.get(entry.questionnaireVersionId) ?? null)
+      : null;
+    const groupKey = version?.id ?? "none";
+    let group = groups.get(groupKey);
+    if (!group) {
+      group = {
+        versionNumber: version?.number ?? null,
+        extraColumns: version ? versionExtraColumns(version) : [],
+        rows: [],
+      };
+      groups.set(groupKey, group);
+    }
+    const extras: Record<string, string> = {};
+    for (const answer of entry.answers) {
+      extras[answer.itemId] = answerText(answer.value);
+    }
+    group.rows.push({
+      playerName: entry.player.name,
+      date: toCivilDateString(entry.date, "UTC"),
+      seasonName: entry.season.name,
+      recovery: entry.recovery,
+      energy: entry.energy,
+      soreness: entry.soreness,
+      sleepHours: toNumberOrNull(entry.sleepHours),
+      sleepQuality: entry.sleepQuality,
+      rpe: entry.rpe,
+      duration: entry.duration,
+      physioAlert: entry.physioAlert,
+      preFilledAt: toIsoOrNull(entry.preFilledAt),
+      postFilledAt: toIsoOrNull(entry.postFilledAt),
+      extras,
+    });
+  }
+
+  return [...groups.values()].sort(
+    (left, right) => (left.versionNumber ?? 0) - (right.versionNumber ?? 0)
+  );
+}
+
+/** All rows in the range, fixed columns only (kept for callers that predate Versions). */
+export async function loadTeamWellnessCsvRows(
+  teamId: string,
+  from: string,
+  to: string
+): Promise<TeamWellnessCsvRow[]> {
+  const groups = await loadTeamWellnessCsvGroups(teamId, from, to);
+  return groups
+    .flatMap((group) => group.rows)
+    .map(({ extras: _extras, ...row }) => row)
+    .sort((left, right) =>
+      left.date === right.date
+        ? left.playerName.localeCompare(right.playerName, "es")
+        : left.date.localeCompare(right.date)
+    );
 }

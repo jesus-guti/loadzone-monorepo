@@ -2,47 +2,19 @@
 
 import { WELLNESS_LIMIT_PLACEHOLDERS } from "@repo/database/wellness-limits";
 import { Input } from "@repo/design-system/components/input";
+import { type ComponentProps, useState } from "react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/design-system/components/select";
-import { useState } from "react";
-import {
-  updateTeamFormAssignment,
   updateTeamReminderMinutes,
   updateTeamWellnessLimit,
 } from "../actions/settings-field-actions";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
+import { QuestionnaireBuilder } from "./questionnaire-builder";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
 
-const NONE_VALUE = "__none__";
-
-type FormTemplateOption = {
-  readonly id: string;
-  readonly name: string;
-};
-
-function toSelectValue(value: string): string {
-  return value === "" ? NONE_VALUE : value;
-}
-
-function fromSelectValue(value: string | null): string {
-  if (!value || value === NONE_VALUE) {
-    return "";
-  }
-  return value;
-}
-
 type WellnessSettingsFormProps = {
   readonly teamId: string;
-  readonly preTemplates: readonly FormTemplateOption[];
-  readonly postTemplates: readonly FormTemplateOption[];
-  readonly selectedPreForm: string;
-  readonly selectedPostForm: string;
+  readonly questionnaire: ComponentProps<typeof QuestionnaireBuilder>;
   readonly preSessionReminderMinutes: number;
   readonly postSessionReminderMinutes: number;
   readonly wellnessLimits: {
@@ -60,21 +32,16 @@ function toInputValue(value: number | null): string {
 
 export function WellnessSettingsForm({
   teamId,
-  preTemplates,
-  postTemplates,
-  selectedPreForm,
-  selectedPostForm,
+  questionnaire,
   preSessionReminderMinutes,
   postSessionReminderMinutes,
   wellnessLimits,
 }: WellnessSettingsFormProps) {
-  const { saveImmediate, saveDebounced, flushDebounced } = useSettingsAutosave({
+  const { saveDebounced, flushDebounced } = useSettingsAutosave({
     teamId,
     routeKey: "wellness",
   });
 
-  const [preForm, setPreForm] = useState(selectedPreForm);
-  const [postForm, setPostForm] = useState(selectedPostForm);
   const [preMinutes, setPreMinutes] = useState(
     String(preSessionReminderMinutes)
   );
@@ -97,80 +64,14 @@ export function WellnessSettingsForm({
 
   return (
     <div>
-      <SettingsSection id="formularios" title="Formularios">
+      <SettingsSection
+        description="Preguntas que responden los jugadores antes y después de cada sesión. Cada publicación crea una versión nueva; los datos ya enviados no cambian."
+        id="formularios"
+        title="Cuestionario de check-in"
+      >
         {/* Legacy alias for deep links during migrate */}
         <div className="sr-only" id="wellness-forms" />
-        <SettingsRow htmlFor="settings-pre-form" label="Formulario pre-sesión">
-          <Select
-            items={[
-              { value: NONE_VALUE, label: "Sin asignar" },
-              ...preTemplates.map((template) => ({
-                value: template.id,
-                label: template.name,
-              })),
-            ]}
-            onValueChange={(next) => {
-              const value = fromSelectValue(next);
-              setPreForm(value);
-              saveImmediate(() =>
-                updateTeamFormAssignment({
-                  fillMoment: "PRE_SESSION",
-                  templateId: value,
-                })
-              );
-            }}
-            value={toSelectValue(preForm)}
-          >
-            <SelectTrigger className="w-full" id="settings-pre-form">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE_VALUE}>Sin asignar</SelectItem>
-              {preTemplates.map((template) => (
-                <SelectItem key={template.id} value={template.id}>
-                  {template.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingsRow>
-        <SettingsRow
-          htmlFor="settings-post-form"
-          label="Formulario post-sesión"
-        >
-          <Select
-            items={[
-              { value: NONE_VALUE, label: "Sin asignar" },
-              ...postTemplates.map((template) => ({
-                value: template.id,
-                label: template.name,
-              })),
-            ]}
-            onValueChange={(next) => {
-              const value = fromSelectValue(next);
-              setPostForm(value);
-              saveImmediate(() =>
-                updateTeamFormAssignment({
-                  fillMoment: "POST_SESSION",
-                  templateId: value,
-                })
-              );
-            }}
-            value={toSelectValue(postForm)}
-          >
-            <SelectTrigger className="w-full" id="settings-post-form">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE_VALUE}>Sin asignar</SelectItem>
-              {postTemplates.map((template) => (
-                <SelectItem key={template.id} value={template.id}>
-                  {template.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingsRow>
+        <QuestionnaireBuilder {...questionnaire} />
       </SettingsSection>
 
       <SettingsSection

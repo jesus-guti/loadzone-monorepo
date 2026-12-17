@@ -33,6 +33,7 @@ import {
 import { DatePicker } from "@/components/date-picker";
 import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
 import { toFocusAgeBand } from "../lib/age-band";
+import type { PlayerFormTemplate } from "../lib/check-in-types";
 import {
   FOCUS_COPY,
   shouldShowAssistedPresence,
@@ -51,21 +52,6 @@ import { PushPrompt } from "./push-prompt";
 import { RachaSheet } from "./racha-sheet";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
-
-type PlayerFormTemplate = {
-  readonly id: string;
-  readonly name: string;
-  readonly questions: Array<{
-    readonly id: string;
-    readonly key: string;
-    readonly label: string;
-    readonly type: "SCALE" | "NUMBER" | "BOOLEAN" | "TEXT" | "SINGLE_SELECT";
-    readonly mappingKey: string | null;
-    readonly minValue: number | null;
-    readonly maxValue: number | null;
-    readonly step: number | null;
-  }>;
-};
 
 type SessionPageProperties = {
   readonly token: string;

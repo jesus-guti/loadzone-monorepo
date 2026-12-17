@@ -82,6 +82,12 @@ enum FormQuestionType {
   SINGLE_SELECT
 }
 
+/// The two forms of a Check-in Questionnaire Version.
+enum CheckInForm {
+  PRE
+  POST
+}
+
 enum FormFillMoment {
   PRE_SESSION
   POST_SESSION
@@ -306,42 +312,42 @@ enum ExerciseVisibility {
 }
 
 model Club {
-  id             String         @id @default(cuid())
-  name           String
-  slug           String         @unique
-  logoUrl        String?
-  primaryColor   String?
-  secondaryColor String?
+  id               String            @id @default(cuid())
+  name             String
+  slug             String            @unique
+  logoUrl          String?
+  primaryColor     String?
+  secondaryColor   String?
   /// Nullable JSON Age Band / Guardian policy defaults for Teams that inherit (see @repo/database/age-band-policy).
-  ageBandPolicy  Json?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  memberships        Membership[]
-  staffInvitations   StaffInvitation[]
-  teams              Team[]
-  forms              FormTemplate[]
-  sessions           TeamSession[]
-  exercises          Exercise[]
+  ageBandPolicy    Json?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  memberships      Membership[]
+  staffInvitations StaffInvitation[]
+  teams            Team[]
+  forms            FormTemplate[]
+  sessions         TeamSession[]
+  exercises        Exercise[]
 }
 
 model User {
-  id               String         @id @default(cuid())
-  name             String?
-  email            String         @unique
-  emailVerified    DateTime?
-  image            String?
-  passwordHash     String?
-  platformRole     PlatformRole   @default(USER)
-  accounts         Account[]
-  sessions         Session[]
-  memberships              Membership[]
-  issuedStaffInvitations   StaffInvitation[] @relation("StaffInvitationsIssued")
-  passwordResetTokens      PasswordResetToken[]
-  aiSuggestions            AiSuggestion[]    @relation("AcceptedSuggestions")
-  playerProfile            Player?           @relation("PlayerUser")
-  createdInjuries          Injury[]          @relation("CreatedInjuries")
-  createdAt                DateTime          @default(now())
-  updatedAt                DateTime          @updatedAt
+  id                     String               @id @default(cuid())
+  name                   String?
+  email                  String               @unique
+  emailVerified          DateTime?
+  image                  String?
+  passwordHash           String?
+  platformRole           PlatformRole         @default(USER)
+  accounts               Account[]
+  sessions               Session[]
+  memberships            Membership[]
+  issuedStaffInvitations StaffInvitation[]    @relation("StaffInvitationsIssued")
+  passwordResetTokens    PasswordResetToken[]
+  aiSuggestions          AiSuggestion[]       @relation("AcceptedSuggestions")
+  playerProfile          Player?              @relation("PlayerUser")
+  createdInjuries        Injury[]             @relation("CreatedInjuries")
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 }
 
 model Account {
@@ -383,19 +389,19 @@ model VerificationToken {
 
 /// Club staff invite (SI-01). One PENDING per (clubId, email) is enforced in the staff-identity seam, not a partial unique index.
 model StaffInvitation {
-  id          String                 @id @default(cuid())
+  id          String                @id @default(cuid())
   clubId      String
   email       String
   role        MembershipRole
-  tokenHash   String                 @unique
+  tokenHash   String                @unique
   expiresAt   DateTime
-  status      StaffInvitationStatus  @default(PENDING)
+  status      StaffInvitationStatus @default(PENDING)
   invitedById String?
   acceptedAt  DateTime?
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
-  club        Club                   @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  invitedBy   User?                  @relation("StaffInvitationsIssued", fields: [invitedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  club        Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  invitedBy   User?                 @relation("StaffInvitationsIssued", fields: [invitedById], references: [id], onDelete: SetNull)
 
   @@index([clubId, email])
   @@index([clubId, status])
@@ -459,33 +465,34 @@ model MembershipTeam {
 }
 
 model Team {
-  id                         String           @id @default(cuid())
+  id                         String                @id @default(cuid())
   clubId                     String
   name                       String
   category                   String?
   logoUrl                    String?
   primaryColor               String?
   secondaryColor             String?
-  timezone                   String           @default("Europe/Madrid")
-  preSessionReminderMinutes  Int?             @default(120)
-  postSessionReminderMinutes Int?             @default(30)
+  timezone                   String                @default("Europe/Madrid")
+  preSessionReminderMinutes  Int?                  @default(120)
+  postSessionReminderMinutes Int?                  @default(30)
   wellnessLimits             Json?
   /// Nullable Team override for Age Band / Guardian policy; null inherits Club defaults then package defaults.
   ageBandPolicy              Json?
   /// Nullable Team Reminder Consent defaults × band; null → SPEC §5 package defaults (JES-45).
   reminderConsentPolicy      Json?
   /// Local hour (0–23) when the staff minutes banner may appear.
-  minutesPromptHour          Int              @default(20)
+  minutesPromptHour          Int                   @default(20)
   /// System of play a new Match lineup opens with.
-  defaultFormation           Formation        @default(F_4_3_3)
-  createdAt                  DateTime         @default(now())
-  updatedAt                  DateTime         @updatedAt
-  club                       Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  defaultFormation           Formation             @default(F_4_3_3)
+  createdAt                  DateTime              @default(now())
+  updatedAt                  DateTime              @updatedAt
+  club                       Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
   seasons                    Season[]
   players                    Player[]
   memberships                MembershipTeam[]
   sessions                   TeamSession[]
   forms                      FormAssignment[]
+  checkInQuestionnaire       CheckInQuestionnaire?
   injuries                   Injury[]
   painAlerts                 PainAlert[]
 
@@ -494,67 +501,67 @@ model Team {
 }
 
 model Season {
-  id              String            @id @default(cuid())
+  id              String             @id @default(cuid())
   name            String
   startDate       DateTime
   endDate         DateTime
   preSeasonEnd    DateTime?
   teamId          String
-  team            Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team            Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
   entries         DailyEntry[]
   stats           PlayerDailyStats[]
   excusedAbsences ExcusedAbsence[]
-  streakPlayers   Player[]          @relation("PlayerStreakSeason")
+  streakPlayers   Player[]           @relation("PlayerStreakSeason")
 
   @@unique([teamId, name])
   @@index([teamId])
 }
 
 model Player {
-  id               String              @id @default(cuid())
-  userId           String?             @unique
-  name             String
-  imageUrl         String?
-  token            String              @unique @default(cuid())
-  teamId           String
-  team             Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user             User?               @relation("PlayerUser", fields: [userId], references: [id], onDelete: SetNull)
+  id                          String                     @id @default(cuid())
+  userId                      String?                    @unique
+  name                        String
+  imageUrl                    String?
+  token                       String                     @unique @default(cuid())
+  teamId                      String
+  team                        Team                       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user                        User?                      @relation("PlayerUser", fields: [userId], references: [id], onDelete: SetNull)
   /// Calendar date of birth; age is resolved in Team.timezone against effective Age Band policy.
-  dateOfBirth      DateTime?           @db.Date
+  dateOfBirth                 DateTime?                  @db.Date
   /// Manual Age Band override when DOB is unknown or category exceptions apply.
-  ageBandOverride  AgeBand?
+  ageBandOverride             AgeBand?
   /// Optional coarse playing line for Streak Cromo identity (POR/DEF/MED/DEL).
-  playingPosition  PlayingPosition?
+  playingPosition             PlayingPosition?
   /// Optional shirt (dorsal) number for Streak Cromo ink seal; omit seal when null.
-  shirtNumber      Int?
+  shirtNumber                 Int?
   /// Compact Reminder Consent state; PushSubscription rows are transport only.
-  reminderConsentState PlayerReminderConsentState @default(ELIGIBLE)
-  entries             DailyEntry[]
-  subscriptions       PushSubscription[]
-  stats               PlayerDailyStats[]
-  formSubmits         FormSubmission[]
-  injuries            Injury[]
-  painAlerts          PainAlert[]
-  sessionLinks        TeamSessionPlayer[]
-  suggestions         AiSuggestion[]
-  attendance          SessionAttendance[]
-  lineupSlots         MatchLineupPlayer[]
-  subsOut             MatchSubstitution[] @relation("SubOut")
-  subsIn              MatchSubstitution[] @relation("SubIn")
-  excusedAbsences     ExcusedAbsence[]
-  status              PlayerStatus        @default(AVAILABLE)
-  isArchived          Boolean             @default(false)
-  currentStreak       Int                 @default(0)
-  longestStreak       Int                 @default(0)
+  reminderConsentState        PlayerReminderConsentState @default(ELIGIBLE)
+  entries                     DailyEntry[]
+  subscriptions               PushSubscription[]
+  stats                       PlayerDailyStats[]
+  formSubmits                 FormSubmission[]
+  injuries                    Injury[]
+  painAlerts                  PainAlert[]
+  sessionLinks                TeamSessionPlayer[]
+  suggestions                 AiSuggestion[]
+  attendance                  SessionAttendance[]
+  lineupSlots                 MatchLineupPlayer[]
+  subsOut                     MatchSubstitution[]        @relation("SubOut")
+  subsIn                      MatchSubstitution[]        @relation("SubIn")
+  excusedAbsences             ExcusedAbsence[]
+  status                      PlayerStatus               @default(AVAILABLE)
+  isArchived                  Boolean                    @default(false)
+  currentStreak               Int                        @default(0)
+  longestStreak               Int                        @default(0)
   /// Snapshotted currentStreak the first time grace rules run. Later computes start here.
-  streakBaseline      Int?
+  streakBaseline              Int?
   /// When the player dismissed the one-time streak apology. Null means not yet acknowledged.
   streakApologyAcknowledgedAt DateTime?
-  streakSeasonId      String?
-  streakSeason        Season?             @relation("PlayerStreakSeason", fields: [streakSeasonId], references: [id], onDelete: SetNull)
-  createdAt           DateTime            @default(now())
-  pushDispatches      PushDispatch[]
-  careAlertDispatches CareAlertDispatch[]
+  streakSeasonId              String?
+  streakSeason                Season?                    @relation("PlayerStreakSeason", fields: [streakSeasonId], references: [id], onDelete: SetNull)
+  createdAt                   DateTime                   @default(now())
+  pushDispatches              PushDispatch[]
+  careAlertDispatches         CareAlertDispatch[]
 
   @@index([teamId])
   @@index([token])
@@ -563,17 +570,17 @@ model Player {
 
 /// Staff-marked day-level Excused Absence (streak freeze). Injury auto-excuse does not require a row.
 model ExcusedAbsence {
-  id                     String      @id @default(cuid())
-  playerId               String
-  seasonId               String
-  date                   DateTime    @db.Date
-  reason                 String?
-  createdByMembershipId  String?
-  createdAt              DateTime    @default(now())
-  updatedAt              DateTime    @updatedAt
-  player                 Player      @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  season                 Season      @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  createdBy              Membership? @relation("ExcusedAbsenceCreators", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  id                    String      @id @default(cuid())
+  playerId              String
+  seasonId              String
+  date                  DateTime    @db.Date
+  reason                String?
+  createdByMembershipId String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  player                Player      @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  season                Season      @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  createdBy             Membership? @relation("ExcusedAbsenceCreators", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
 
   @@unique([playerId, date])
   @@index([seasonId, date])
@@ -625,34 +632,39 @@ model CareAlertDispatch {
 }
 
 model DailyEntry {
-  id               String          @id @default(cuid())
-  date             DateTime        @db.Date
-  playerId         String
-  player           Player          @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  seasonId         String
-  season           Season          @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  teamSessionId    String?
-  teamSession      TeamSession?    @relation(fields: [teamSessionId], references: [id], onDelete: SetNull)
-  formSubmissionId String?         @unique
-  formSubmission   FormSubmission? @relation(fields: [formSubmissionId], references: [id], onDelete: SetNull)
-  recovery         Int?
-  energy           Int?
-  soreness         Int?
-  sleepHours       Decimal?
-  sleepQuality     Int?
-  preFilledAt      DateTime?
-  rpe              Int?
-  duration         Int?
-  postFilledAt     DateTime?
-  physioAlert      Boolean         @default(false)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-  suggestions      AiSuggestion[]
+  id                     String                @id @default(cuid())
+  date                   DateTime              @db.Date
+  playerId               String
+  player                 Player                @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  seasonId               String
+  season                 Season                @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  teamSessionId          String?
+  teamSession            TeamSession?          @relation(fields: [teamSessionId], references: [id], onDelete: SetNull)
+  formSubmissionId       String?               @unique
+  formSubmission         FormSubmission?       @relation(fields: [formSubmissionId], references: [id], onDelete: SetNull)
+  /// Questionnaire Version the entry was first submitted against; sticky for the day.
+  questionnaireVersionId String?
+  questionnaireVersion   QuestionnaireVersion? @relation(fields: [questionnaireVersionId], references: [id], onDelete: SetNull)
+  answers                CheckInAnswer[]
+  recovery               Int?
+  energy                 Int?
+  soreness               Int?
+  sleepHours             Decimal?
+  sleepQuality           Int?
+  preFilledAt            DateTime?
+  rpe                    Int?
+  duration               Int?
+  postFilledAt           DateTime?
+  physioAlert            Boolean               @default(false)
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+  suggestions            AiSuggestion[]
 
   @@unique([playerId, date])
   @@index([seasonId, date])
   @@index([playerId, date])
   @@index([teamSessionId])
+  @@index([questionnaireVersionId])
 }
 
 model PlayerDailyStats {
@@ -807,19 +819,19 @@ model SessionAttendance {
 }
 
 model MatchLineup {
-  id                   String              @id @default(cuid())
-  teamSessionId        String              @unique
-  formation            Formation
-  extraTime            Boolean             @default(false)
-  stoppageFirst        Int                 @default(0)
-  stoppageSecond       Int                 @default(0)
-  stoppageExtraFirst   Int                 @default(0)
-  stoppageExtraSecond  Int                 @default(0)
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
-  teamSession          TeamSession         @relation(fields: [teamSessionId], references: [id], onDelete: Cascade)
-  players              MatchLineupPlayer[]
-  substitutions        MatchSubstitution[]
+  id                  String              @id @default(cuid())
+  teamSessionId       String              @unique
+  formation           Formation
+  extraTime           Boolean             @default(false)
+  stoppageFirst       Int                 @default(0)
+  stoppageSecond      Int                 @default(0)
+  stoppageExtraFirst  Int                 @default(0)
+  stoppageExtraSecond Int                 @default(0)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  teamSession         TeamSession         @relation(fields: [teamSessionId], references: [id], onDelete: Cascade)
+  players             MatchLineupPlayer[]
+  substitutions       MatchSubstitution[]
 }
 
 model MatchLineupPlayer {
@@ -944,24 +956,24 @@ model FormAnswer {
 
 /// Staff-authored official injury period (JES-30 / JES-50). Inclusive endDate when set.
 model Injury {
-  id                 String              @id @default(cuid())
+  id                 String             @id @default(cuid())
   playerId           String
   teamId             String
-  startDate          DateTime            @db.Date
-  endDate            DateTime?           @db.Date
+  startDate          DateTime           @db.Date
+  endDate            DateTime?          @db.Date
   cause              String
-  severity           InjurySeverity      @default(UNKNOWN)
+  severity           InjurySeverity     @default(UNKNOWN)
   regionDetail       String?
   staffNotes         String?
-  expectedReturnDate DateTime?           @db.Date
+  expectedReturnDate DateTime?          @db.Date
   createdByUserId    String?
   /// Staff soft-delete; row kept for audit/recovery. Excluded from all product reads when set.
   deletedAt          DateTime?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  player             Player              @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  team               Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  createdBy          User?               @relation("CreatedInjuries", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  player             Player             @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  team               Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy          User?              @relation("CreatedInjuries", fields: [createdByUserId], references: [id], onDelete: SetNull)
   regions            InjuryBodyRegion[]
   promotedFrom       PainAlert[]
 
@@ -985,24 +997,24 @@ model InjuryBodyRegion {
 
 /// Player intake aviso — not an official Injury (JES-33 / JES-50).
 model PainAlert {
-  id                String         @id @default(cuid())
-  playerId          String
-  teamId            String
-  title             String
-  description       String?
-  bodyPart          String?
-  side              InjurySide?
-  injuryType        String?
-  severity          InjurySeverity @default(UNKNOWN)
-  reportedAt        DateTime       @default(now())
-  promotedInjuryId  String?
+  id               String         @id @default(cuid())
+  playerId         String
+  teamId           String
+  title            String
+  description      String?
+  bodyPart         String?
+  side             InjurySide?
+  injuryType       String?
+  severity         InjurySeverity @default(UNKNOWN)
+  reportedAt       DateTime       @default(now())
+  promotedInjuryId String?
   /// Staff archived the aviso without creating an Injury. Null = still in triage (if unpromoted).
-  dismissedAt       DateTime?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  player            Player         @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  team              Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  promotedInjury    Injury?        @relation(fields: [promotedInjuryId], references: [id], onDelete: SetNull)
+  dismissedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  player           Player         @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  team             Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  promotedInjury   Injury?        @relation(fields: [promotedInjuryId], references: [id], onDelete: SetNull)
 
   @@index([playerId, reportedAt])
   @@index([teamId, reportedAt])
@@ -1032,4 +1044,76 @@ model AiSuggestion {
   @@index([playerId, status])
   @@index([dailyEntryId])
   @@index([teamSessionId])
+}
+
+/// Team-owned Check-in Questionnaire. One per Team; one live Version.
+model CheckInQuestionnaire {
+  id            String                 @id @default(cuid())
+  teamId        String                 @unique
+  liveVersionId String?                @unique
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  team          Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  liveVersion   QuestionnaireVersion?  @relation("LiveQuestionnaireVersion", fields: [liveVersionId], references: [id], onDelete: SetNull)
+  versions      QuestionnaireVersion[] @relation("QuestionnaireVersions")
+}
+
+/// Immutable published snapshot of both forms. Never updated after insert.
+model QuestionnaireVersion {
+  id                String                @id @default(cuid())
+  questionnaireId   String
+  number            Int
+  /// Preset the Version started from (`long`, `short`, `legacy-v1`); informative only.
+  presetCode        String?
+  publishedAt       DateTime              @default(now())
+  publishedByUserId String?
+  questionnaire     CheckInQuestionnaire  @relation("QuestionnaireVersions", fields: [questionnaireId], references: [id], onDelete: Cascade)
+  liveOf            CheckInQuestionnaire? @relation("LiveQuestionnaireVersion")
+  items             QuestionnaireItem[]
+  dailyEntries      DailyEntry[]
+
+  @@unique([questionnaireId, number])
+}
+
+/// One question placed on one form of a Version. `metricKey` set = WellnessMetric; null = Custom Question.
+model QuestionnaireItem {
+  id           String               @id @default(cuid())
+  versionId    String
+  form         CheckInForm
+  order        Int
+  /// Stable identity across Versions (metric key, or `q_…` for a Custom Question).
+  questionKey  String
+  metricKey    String?
+  type         FormQuestionType
+  label        String
+  helpText     String?
+  required     Boolean              @default(true)
+  minValue     Decimal?
+  maxValue     Decimal?
+  step         Decimal?
+  /// SINGLE_SELECT: [{ value, label }]. SCALE: optional per-value labels.
+  options      Json?
+  /// Presentation only (digits / icons / letters, end labels). Never changes the stored value.
+  presentation Json?
+  createdAt    DateTime             @default(now())
+  version      QuestionnaireVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  answers      CheckInAnswer[]
+
+  @@unique([versionId, form, questionKey])
+  @@index([versionId, form, order])
+}
+
+/// A Player's answer to one item on one DailyEntry.
+model CheckInAnswer {
+  id           String            @id @default(cuid())
+  dailyEntryId String
+  itemId       String
+  value        Json
+  answeredAt   DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  dailyEntry   DailyEntry        @relation(fields: [dailyEntryId], references: [id], onDelete: Cascade)
+  item         QuestionnaireItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([dailyEntryId, itemId])
+  @@index([itemId])
 }

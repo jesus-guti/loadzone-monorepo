@@ -1,4 +1,10 @@
 /** Prisma writes for a generated demo plan. The club and user already exist. */
+
+import { presetDraft } from "../../check-in-questionnaire";
+import {
+  loadQuestionnaireVersion,
+  publishQuestionnaireVersion,
+} from "../../check-in-questionnaire-store";
 import { DEMO_TIMEZONE } from "../../demo-team-plan";
 import type { Prisma, PrismaClient } from "../../generated/client";
 import { DEMO_TEAM_CATEGORY, DEMO_TEAM_NAME } from "./constants";
@@ -189,6 +195,19 @@ export async function writeDemoData(
     },
     select: { id: true },
   });
+  // Version 1 of the Team's Check-in Questionnaire: the long Preset the history was answered against.
+  const { versionId } = await publishQuestionnaireVersion(db, {
+    teamId: team.id,
+    draft: presetDraft("long"),
+    presetCode: "long",
+  });
+  const version = await loadQuestionnaireVersion(db, versionId);
+  const itemIdByMetric = new Map(
+    [...(version?.forms.PRE ?? []), ...(version?.forms.POST ?? [])].map(
+      (item) => [item.questionKey, item.id] as const
+    )
+  );
+
   const season = await db.season.create({
     data: {
       teamId: team.id,
@@ -299,6 +318,7 @@ export async function writeDemoData(
         playerId,
         seasonId: season.id,
         teamSessionId: sessionId,
+        questionnaireVersionId: versionId,
         formSubmissionId:
           submissionIdByKey.get(preKey) ?? submissionIdByKey.get(postKey),
         recovery: checkIn.pre?.wellness.recovery,
@@ -315,6 +335,47 @@ export async function writeDemoData(
   }
   for (const batch of chunks(entries)) {
     await db.dailyEntry.createMany({ data: batch });
+  }
+
+  // Per-item answers mirror the metric columns, as the migration backfill does.
+  const written = await db.dailyEntry.findMany({
+    where: { seasonId: season.id },
+    select: {
+      id: true,
+      recovery: true,
+      energy: true,
+      soreness: true,
+      sleepHours: true,
+      sleepQuality: true,
+      rpe: true,
+      preFilledAt: true,
+      postFilledAt: true,
+    },
+  });
+  const checkInAnswers: Prisma.CheckInAnswerCreateManyInput[] = [];
+  for (const entry of written) {
+    const values: [string, unknown, Date | null][] = [
+      ["recovery", entry.recovery, entry.preFilledAt],
+      ["energy", entry.energy, entry.preFilledAt],
+      ["soreness", entry.soreness, entry.preFilledAt],
+      ["sleepHours", entry.sleepHours, entry.preFilledAt],
+      ["sleepQuality", entry.sleepQuality, entry.preFilledAt],
+      ["rpe", entry.rpe, entry.postFilledAt],
+    ];
+    for (const [key, value, at] of values) {
+      const itemId = itemIdByMetric.get(key);
+      if (itemId && value !== null && value !== undefined) {
+        checkInAnswers.push({
+          dailyEntryId: entry.id,
+          itemId,
+          value: Number(value),
+          answeredAt: at ?? new Date(),
+        });
+      }
+    }
+  }
+  for (const batch of chunks(checkInAnswers)) {
+    await db.checkInAnswer.createMany({ data: batch });
   }
   return { firstPlayerToken, teamId: team.id, players };
 }

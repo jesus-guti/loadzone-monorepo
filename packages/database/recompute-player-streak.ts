@@ -59,9 +59,10 @@ export async function recomputeAndPersistPlayerStreak(
       team: {
         select: {
           timezone: true,
-          forms: {
-            where: { teamSessionId: null, isActive: true },
-            select: { fillMoment: true },
+          checkInQuestionnaire: {
+            select: {
+              liveVersion: { select: { items: { select: { form: true } } } },
+            },
           },
         },
       },
@@ -146,7 +147,17 @@ export async function recomputeAndPersistPlayerStreak(
     },
   });
 
-  const teamMoments = player.team.forms.map((form) => form.fillMoment);
+  // Which fill moments the live Questionnaire Version owes (an empty form is not owed).
+  // No questionnaire yet (pre-migration data) keeps the historical PRE + POST default.
+  const liveForms = player.team.checkInQuestionnaire?.liveVersion?.items.map(
+    (item) => item.form
+  );
+  const teamMoments = liveForms
+    ? [
+        ...(liveForms.includes("PRE") ? ["PRE_SESSION"] : []),
+        ...(liveForms.includes("POST") ? ["POST_SESSION"] : []),
+      ]
+    : ["PRE_SESSION", "POST_SESSION"];
 
   type DayBucket = {
     obligations: DayObligations;

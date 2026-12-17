@@ -8,6 +8,7 @@ import { DEMO_CLUB_NAME, DEMO_CLUB_SLUG } from "./constants";
 /** Leaf tables first, club last. Every step is scoped to the demo club id. */
 export const TEARDOWN_STEPS = [
   "aiSuggestion",
+  "checkInAnswer",
   "formAnswer",
   "formSubmission",
   "dailyEntry",
@@ -23,6 +24,7 @@ export const TEARDOWN_STEPS = [
   "teamSessionPlayer",
   "sessionExercise",
   "formAssignment",
+  "checkInQuestionnaire",
   "painAlert",
   "injuryBodyRegion",
   "injury",
