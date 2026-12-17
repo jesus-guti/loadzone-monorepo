@@ -67,12 +67,36 @@ export function versionExtraColumns(
   );
 }
 
-function answerText(value: unknown): string {
+/** Option labels per item, so single-choice answers export as text, not ids. */
+export function versionOptionLabels(
+  version: LoadedVersion
+): Map<string, Map<string, string>> {
+  const labels = new Map<string, Map<string, string>>();
+  for (const form of CHECK_IN_FORMS) {
+    for (const item of version.forms[form]) {
+      if (item.options && item.options.length > 0) {
+        labels.set(
+          item.id,
+          new Map(item.options.map((option) => [option.value, option.label]))
+        );
+      }
+    }
+  }
+  return labels;
+}
+
+export function answerText(
+  value: unknown,
+  optionLabels?: Map<string, string>
+): string {
   if (value === null || value === undefined) {
     return "";
   }
   if (typeof value === "boolean") {
     return value ? "Sí" : "No";
+  }
+  if (typeof value === "string" && optionLabels?.has(value)) {
+    return optionLabels.get(value) ?? value;
   }
   return String(value);
 }
@@ -128,10 +152,14 @@ export async function loadTeamWellnessCsvGroups(
     ),
   ];
   const versions = new Map<string, LoadedVersion>();
+  const optionLabels = new Map<string, Map<string, string>>();
   for (const id of versionIds) {
     const version = await loadQuestionnaireVersion(database, id);
     if (version) {
       versions.set(id, version);
+      for (const [itemId, labels] of versionOptionLabels(version)) {
+        optionLabels.set(itemId, labels);
+      }
     }
   }
 
@@ -152,7 +180,10 @@ export async function loadTeamWellnessCsvGroups(
     }
     const extras: Record<string, string> = {};
     for (const answer of entry.answers) {
-      extras[answer.itemId] = answerText(answer.value);
+      extras[answer.itemId] = answerText(
+        answer.value,
+        optionLabels.get(answer.itemId)
+      );
     }
     group.rows.push({
       playerName: entry.player.name,
