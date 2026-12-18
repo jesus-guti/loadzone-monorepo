@@ -7,7 +7,6 @@ import {
   PointerSensor,
   pointerWithin,
   useDndContext,
-  useDraggable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -48,9 +47,9 @@ import {
   Pitch,
   PlayerBubble,
   type PlayerChip,
-  playerDragId,
   playerIdFromDragId,
   slotIndexFromDropId,
+  useLineupPlayerDrag,
 } from "./pitch";
 
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
@@ -238,9 +237,9 @@ function DraggableBenchButton(props: {
   readonly chip: PlayerChip;
   readonly onPress: () => void;
 }): ReactElement {
-  const { isDragging, listeners, setNodeRef } = useDraggable({
-    id: playerDragId(props.playerId),
-  });
+  const { isDragging, listeners, setNodeRef } = useLineupPlayerDrag(
+    props.playerId
+  );
   return (
     <button
       ref={setNodeRef}
