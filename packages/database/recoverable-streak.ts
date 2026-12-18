@@ -67,6 +67,29 @@ export function addCivilDays(isoDate: string, days: number): string {
   return cursor.toISOString().slice(0, 10);
 }
 
+const MS_PER_CIVIL_DAY = 86_400_000;
+
+const DUPLICATE_CIVIL_DAY =
+  /\bfunction\s+(?:addCivilDays|daysBetween|civilDateInTimeZone)\b/;
+
+export const DUPLICATE_CIVIL_DAY_ERROR =
+  "Use addCivilDays, civilDaysBetween, or toCivilDateString from @repo/database/recoverable-streak. Do not declare another addCivilDays, daysBetween, or civilDateInTimeZone.";
+
+export function duplicateCivilDayLines(source: string): readonly number[] {
+  return source
+    .split("\n")
+    .flatMap((line, index) =>
+      DUPLICATE_CIVIL_DAY.test(line) ? [index + 1] : []
+    );
+}
+
+export function civilDaysBetween(earlier: string, later: string): number {
+  const ms =
+    civilDateToUtcMidnight(later).getTime() -
+    civilDateToUtcMidnight(earlier).getTime();
+  return Math.round(ms / MS_PER_CIVIL_DAY);
+}
+
 export function isLifesaverSessionDate(isoDate: string): boolean {
   return (
     compareCivilDates(isoDate, STREAK_RULES_START) >= 0 &&
