@@ -19,8 +19,6 @@ export type WellnessAlertDisplay = ImmediateWellnessFlag & {
   label: string;
 };
 
-const NAME_WORD_SPLIT_PATTERN = /\s+/;
-
 export type DailyPlayerState =
   | "ALERT"
   | "COMPLETED"
@@ -41,15 +39,6 @@ export function getLatestEntry(
   player: TeamWellnessPlayer
 ): TeamWellnessPlayer["entries"][number] | undefined {
   return player.entries[0];
-}
-
-export function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(NAME_WORD_SPLIT_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 export type WellnessTrafficTone = "bad" | "good" | "neutral" | "watch";

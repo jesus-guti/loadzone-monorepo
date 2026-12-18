@@ -21,12 +21,11 @@ import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
+import { nameInitials } from "@/lib/name-initials";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
 import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
-
-const WHITESPACE_PATTERN = /\s+/;
 
 type CuentaSettingsFormProps = {
   readonly teamId: string;
@@ -36,15 +35,8 @@ type CuentaSettingsFormProps = {
 };
 
 function getInitials(name: string | null, email: string): string {
-  if (name && name.trim().length > 0) {
-    return name
-      .trim()
-      .split(WHITESPACE_PATTERN)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("");
-  }
-  return email.slice(0, 2).toUpperCase();
+  const letters = name ? nameInitials(name) : "";
+  return letters.length > 0 ? letters : email.slice(0, 2).toUpperCase();
 }
 
 export function CuentaSettingsForm({

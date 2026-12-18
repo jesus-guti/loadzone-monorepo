@@ -16,24 +16,14 @@ import {
 } from "@repo/storage/image-prepare";
 import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import { updatePlayerPhoto } from "../actions/player-actions";
-
-const WHITESPACE_PATTERN = /\s+/;
 
 type PlayerPhotoCellProperties = {
   readonly imageUrl: string | null;
   readonly playerId: string;
   readonly playerName: string;
 };
-
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function PlayerPhotoCell({
   imageUrl,
@@ -147,7 +137,7 @@ export function PlayerPhotoCell({
             />
           ) : null}
           <AvatarFallback className="bg-bg-secondary font-semibold text-text-primary text-xs">
-            {getInitials(playerName)}
+            {nameInitials(playerName)}
           </AvatarFallback>
         </Avatar>
         <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
