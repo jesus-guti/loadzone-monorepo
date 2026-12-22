@@ -127,6 +127,7 @@ describe("saveMatchLineup", () => {
 
     expect(result).toEqual({ success: true });
     expect(stubs.lineupUpsert).toHaveBeenCalledWith({
+      include: { players: true, substitutions: true },
       where: { teamSessionId: "session-1" },
       create: { teamSessionId: "session-1", formation: "F_4_4_2" },
       update: { formation: "F_4_4_2" },

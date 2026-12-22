@@ -167,7 +167,29 @@ export async function saveMatchLineup(
         update: {
           formation,
         },
+        include: { players: true, substitutions: true },
       });
+      const previousPlayed = minutesPlayedByPlayer({
+        starterIds: lineup.players
+          .filter((player) => player.role === "STARTER")
+          .map((player) => player.playerId),
+        benchIds: lineup.players
+          .filter((player) => player.role === "BENCH")
+          .map((player) => player.playerId),
+        substitutions: lineup.substitutions,
+      });
+      const removed = lineup.players.filter((p) => !ids.has(p.playerId));
+      for (const { playerId } of removed) {
+        // A manual value equal to the previous lineup minutes is indistinguishable.
+        await tx.sessionAttendance.updateMany({
+          where: {
+            teamSessionId: session.id,
+            playerId,
+            minutesPlayed: previousPlayed[playerId] ?? 0,
+          },
+          data: { minutesPlayed: null },
+        });
+      }
       await tx.matchLineupPlayer.deleteMany({ where: { lineupId: lineup.id } });
       await tx.matchSubstitution.deleteMany({ where: { lineupId: lineup.id } });
       await tx.matchLineupPlayer.createMany({
