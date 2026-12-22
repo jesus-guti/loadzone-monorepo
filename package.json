@@ -11,7 +11,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "ultracite check",
-    "check": "node scripts/cleanup/syntax.mjs && turbo run lint typecheck test --continue=dependencies-successful",
+    "check": "node scripts/cleanup/syntax.mjs && node --test scripts/cleanup/storage-exports.test.mjs && turbo run lint typecheck test --continue=dependencies-successful",
     "fix": "npx ultracite@latest fix",
     "test": "turbo test",
     "analyze": "turbo analyze",

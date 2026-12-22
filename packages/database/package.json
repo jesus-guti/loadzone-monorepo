@@ -41,6 +41,7 @@
     "seed-age-band-qa": "tsx ./scripts/seed-age-band-qa.ts",
     "demo-club:seed": "tsx ./scripts/demo-club/seed.ts",
     "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
+    "backfill-org-media": "tsx --conditions=react-server ./scripts/backfill-org-media.cts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
     "test": "NODE_ENV=test vitest run --exclude __tests__/atomic-writes.integration.test.ts"
@@ -60,6 +61,7 @@
   },
   "devDependencies": {
     "@prisma/adapter-pg": "7.1.0",
+    "@repo/storage": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
     "@types/ws": "^8.18.1",

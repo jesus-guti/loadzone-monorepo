@@ -5,14 +5,16 @@
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "test": "NODE_ENV=test vitest run",
-    "backfill-org-media": "tsx ./scripts/backfill-org-media.ts"
+    "test": "NODE_ENV=test vitest run"
   },
   "exports": {
     ".": "./index.ts",
+    "./image-prepare": "./image-prepare.ts",
+    "./image-validation": "./image-validation.ts",
     "./keys": "./keys.ts",
     "./pwa-icon-paths": "./pwa-icon-paths.ts",
-    "./pwa-icon-publish": "./pwa-icon-publish.ts"
+    "./pwa-icon-publish": "./pwa-icon-publish.ts",
+    "./shared": "./shared.ts"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "^0.13.8",
@@ -22,15 +24,8 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
-    "@neondatabase/serverless": "^1.0.2",
-    "@prisma/adapter-neon": "7.1.0",
-    "@prisma/client": "7.1.0",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
-    "@types/ws": "^8.18.1",
-    "dotenv": "^17.4.2",
-    "tsx": "^4.21.0",
-    "vitest": "^4.0.15",
-    "ws": "^8.18.3"
+    "vitest": "^4.0.15"
   }
 }

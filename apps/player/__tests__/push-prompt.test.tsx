@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PushPrompt } from "../app/[token]/components/push-prompt";
 
-vi.mock("@/env", () => ({ env: { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "dGVzdA" } }));
 vi.mock("@repo/design-system/components/button", () => ({ Button: "button" }));
 
 const apiUrl = "https://api.example.com";
@@ -19,9 +18,16 @@ const unsubscribeRequest = {
 const unsubscribe = vi.fn<PushSubscription["unsubscribe"]>();
 const subscription = { endpoint, unsubscribe };
 const getSubscription = vi.fn<() => Promise<typeof subscription | null>>();
+const subscribe =
+  vi.fn<
+    () => Promise<typeof subscription & Pick<PushSubscription, "toJSON">>
+  >();
 const fetchMock = vi.fn<typeof fetch>();
 
-function renderPrompt(uiMode: "subscribed" | "offer_opt_in" = "subscribed") {
+function renderPrompt(
+  uiMode: "subscribed" | "offer_opt_in" = "subscribed",
+  vapidPublicKey = "dGVzdA"
+) {
   render(
     <PushPrompt
       apiUrl={apiUrl}
@@ -29,6 +35,7 @@ function renderPrompt(uiMode: "subscribed" | "offer_opt_in" = "subscribed") {
       canSubscribe={uiMode === "offer_opt_in"}
       token={token}
       uiMode={uiMode}
+      vapidPublicKey={vapidPublicKey}
     />
   );
 }
@@ -40,6 +47,7 @@ async function clickOptOut() {
 describe("PushPrompt", () => {
   beforeEach(() => {
     getSubscription.mockReset().mockResolvedValue(subscription);
+    subscribe.mockReset();
     unsubscribe.mockReset().mockResolvedValue(true);
     fetchMock
       .mockReset()
@@ -48,7 +56,7 @@ describe("PushPrompt", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("navigator", {
       serviceWorker: {
-        ready: Promise.resolve({ pushManager: { getSubscription } }),
+        ready: Promise.resolve({ pushManager: { getSubscription, subscribe } }),
       },
     });
   });
@@ -56,6 +64,40 @@ describe("PushPrompt", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("shows the unavailable state when the public key is empty", async () => {
+    renderPrompt("offer_opt_in", "");
+
+    expect(
+      await screen.findByText("Notificaciones no disponibles")
+    ).toBeTruthy();
+    expect(getSubscription).not.toHaveBeenCalled();
+  });
+
+  it("uses the supplied public key to subscribe and sends the endpoint to the supplied API", async () => {
+    getSubscription.mockResolvedValue(null);
+    subscribe.mockResolvedValue({
+      ...subscription,
+      toJSON: () => ({ endpoint }),
+    });
+    vi.stubGlobal("Notification", {
+      requestPermission: vi.fn().mockResolvedValue("granted"),
+    });
+    renderPrompt("offer_opt_in", "a2V5");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Activar" }));
+
+    expect(await screen.findByText("Recordatorios activos")).toBeTruthy();
+    expect(subscribe).toHaveBeenCalledWith({
+      applicationServerKey: Uint8Array.of(107, 101, 121),
+      userVisibleOnly: true,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(`${apiUrl}/api/push/subscribe`, {
+      body: JSON.stringify({ token, endpoint }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
   });
 
   it("keeps opt-in available when permission lookup fails", async () => {

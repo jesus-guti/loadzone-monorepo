@@ -63,6 +63,7 @@ type SessionPageProperties = {
   /** Other non-archived teammates’ Recoverable Streaks (this Player excluded). */
   readonly teammateStreaks: readonly number[];
   readonly apiUrl: string;
+  readonly vapidPublicKey: string | undefined;
   readonly selectedDate: string;
   readonly selectedEntry: {
     preFilledAt: Date | null;
@@ -127,6 +128,7 @@ export function SessionPage({
   shirtNumber,
   teammateStreaks,
   apiUrl,
+  vapidPublicKey,
   selectedDate,
   selectedEntry,
   selectedSession,
@@ -442,6 +444,7 @@ export function SessionPage({
               canSubscribe={pushConsent.canSubscribe}
               token={token}
               uiMode={pushConsent.uiMode}
+              vapidPublicKey={vapidPublicKey}
             />
           ) : null}
         </div>

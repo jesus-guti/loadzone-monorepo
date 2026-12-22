@@ -2,30 +2,23 @@
  * One-shot backfill: prove private Club/Player blobs are readable for Streak Cromo
  * (`/api/cromo-media`) and regenerate public PWA icons from logos already in Blob.
  *
- * Usage: `pnpm --filter @repo/storage backfill-org-media`
+ * Usage: `pnpm --filter @repo/database backfill-org-media`
  * Loads `packages/database/.env*` then `apps/app/.env.local` (PWA + Blob tokens).
  */
 
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
-import { get, put } from "@vercel/blob";
+import { publishOrgPwaIcons } from "@repo/storage/pwa-icon-publish";
+import { toBlobDeleteTarget } from "@repo/storage/shared";
+import { get } from "@vercel/blob";
 import { config as loadEnv } from "dotenv";
 import ws from "ws";
-import { PrismaClient } from "../../database/generated/client";
-import { keys } from "../../database/keys";
-import { generateOrgPwaIcons } from "../pwa-icon-generate";
-import {
-  type PwaIconKind,
-  pwaIconObjectPath,
-  pwaIconOpaqueHash,
-} from "../pwa-icon-paths";
-import { toBlobDeleteTarget } from "../shared";
+import { PrismaClient } from "../generated/client";
+import { keys } from "../keys";
 
-const storageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = join(storageRoot, "../..");
-const databaseRoot = join(repoRoot, "packages/database");
+const databaseRoot = dirname(__dirname);
+const repoRoot = join(databaseRoot, "../..");
 
 loadEnv({ path: join(databaseRoot, ".env") });
 loadEnv({ path: join(databaseRoot, ".env.local"), override: true });
@@ -99,32 +92,6 @@ async function probeStored(
   }
 }
 
-async function publishPwaIcons(
-  kind: PwaIconKind,
-  entityId: string,
-  logoBytes: Buffer
-): Promise<void> {
-  const secret = process.env.PWA_ICON_PATH_SECRET;
-  const token = process.env.PWA_BLOB_READ_WRITE_TOKEN;
-  if (!(secret && token)) {
-    throw new Error("PWA public blob env is not configured.");
-  }
-
-  const opaqueHash = pwaIconOpaqueHash(kind, entityId, secret);
-  const icons = await generateOrgPwaIcons(logoBytes);
-
-  for (const icon of icons) {
-    await put(pwaIconObjectPath(kind, opaqueHash, icon.filename), icon.body, {
-      access: "public",
-      token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "image/png",
-      cacheControlMaxAge: 60 * 60 * 24,
-    });
-  }
-}
-
 async function main(): Promise<void> {
   const [clubs, teams, players] = await Promise.all([
     database.club.findMany({
@@ -160,7 +127,11 @@ async function main(): Promise<void> {
     }
     try {
       const bytes = await loadPrivateBytes(club.logoUrl);
-      await publishPwaIcons("club", club.id, bytes);
+      await publishOrgPwaIcons({
+        kind: "club",
+        entityId: club.id,
+        logoBytes: bytes,
+      });
       published.push(`club:${club.name}`);
     } catch (error) {
       publishErrors.push(
@@ -175,7 +146,11 @@ async function main(): Promise<void> {
     }
     try {
       const bytes = await loadPrivateBytes(team.logoUrl);
-      await publishPwaIcons("team", team.id, bytes);
+      await publishOrgPwaIcons({
+        kind: "team",
+        entityId: team.id,
+        logoBytes: bytes,
+      });
       published.push(`team:${team.name}`);
     } catch (error) {
       publishErrors.push(

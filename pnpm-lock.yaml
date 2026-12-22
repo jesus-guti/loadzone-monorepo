@@ -482,6 +482,9 @@ importers:
       '@repo/database':
         specifier: workspace:*
         version: link:../database
+      '@repo/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@t3-oss/env-nextjs':
         specifier: ^0.13.8
         version: 0.13.8(arktype@2.1.29)(typescript@5.9.3)(valibot@1.2.0(typescript@5.9.3))(zod@4.1.13)
@@ -562,6 +565,9 @@ importers:
       '@prisma/adapter-pg':
         specifier: 7.1.0
         version: 7.1.0
+      '@repo/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -857,36 +863,15 @@ importers:
         specifier: ^4.1.13
         version: 4.1.13
     devDependencies:
-      '@neondatabase/serverless':
-        specifier: ^1.0.2
-        version: 1.0.2
-      '@prisma/adapter-neon':
-        specifier: 7.1.0
-        version: 7.1.0
-      '@prisma/client':
-        specifier: 7.1.0
-        version: 7.1.0(prisma@7.1.0(@types/react@19.2.7)(react-dom@19.2.1(react@19.2.3))(react@19.2.3)(typescript@5.9.3))(typescript@5.9.3)
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
-      '@types/ws':
-        specifier: ^8.18.1
-        version: 8.18.1
-      dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
-      tsx:
-        specifier: ^4.21.0
-        version: 4.21.0
       vitest:
         specifier: ^4.0.15
         version: 4.0.15(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(jiti@2.6.1)(jsdom@27.2.0(bufferutil@4.0.9)(postcss@8.5.6))(lightningcss@1.30.2)(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.1)
-      ws:
-        specifier: ^8.18.3
-        version: 8.18.3(bufferutil@4.0.9)
 
   packages/streak-cromo:
     dependencies:

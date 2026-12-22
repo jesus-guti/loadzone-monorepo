@@ -345,6 +345,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       teamName={player.team.name}
       todayCivil={todayCivil}
       token={token}
+      vapidPublicKey={env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}
     />
   );
 };

@@ -5,11 +5,11 @@ import { BellSlashIcon } from "@phosphor-icons/react/BellSlash";
 import type { PushConsentUiMode } from "@repo/database/reminder-consent";
 import { Button } from "@repo/design-system/components/button";
 import { useEffect, useState } from "react";
-import { env } from "@/env";
 
 type PushPromptProperties = {
   readonly token: string;
   readonly apiUrl: string;
+  readonly vapidPublicKey: string | undefined;
   readonly uiMode: PushConsentUiMode;
   readonly canSubscribe: boolean;
   readonly canOptOut: boolean;
@@ -62,6 +62,7 @@ function CalmNote({
 export function PushPrompt({
   token,
   apiUrl,
+  vapidPublicKey,
   uiMode,
   canSubscribe,
   canOptOut,
@@ -80,7 +81,7 @@ export function PushPrompt({
         return;
       }
 
-      if (!env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
+      if (!vapidPublicKey) {
         setSurface("missing_vapid");
         return;
       }
@@ -107,7 +108,7 @@ export function PushPrompt({
     };
 
     void checkSupport();
-  }, []);
+  }, [vapidPublicKey]);
 
   if (surface === "loading") {
     return null;
@@ -170,15 +171,14 @@ export function PushPrompt({
       }
 
       const registration = await navigator.serviceWorker.ready;
-      const vapidKey = env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!vapidKey) {
+      if (!vapidPublicKey) {
         setSurface("missing_vapid");
         return;
       }
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       });
 
       const subJson = subscription.toJSON();

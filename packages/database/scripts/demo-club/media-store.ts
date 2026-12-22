@@ -1,8 +1,8 @@
 /** Blob and Prisma I/O for the demo club's photos and crest. */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import * as storageShared from "@repo/storage/shared";
 import { del, put } from "@vercel/blob";
-import * as storageShared from "../../../storage/shared";
 import type { PrismaClient } from "../../generated/client";
 import { DEMO_CLUB_SLUG } from "./constants";
 import {
