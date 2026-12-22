@@ -22,7 +22,12 @@ const subscribeSchema = z.object({
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    const body: unknown = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      body = null;
+    }
     const parsed = subscribeSchema.safeParse(body);
 
     if (!parsed.success) {

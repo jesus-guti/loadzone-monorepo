@@ -19,7 +19,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      body = null;
+    }
     const parsed = sendSchema.safeParse(body);
 
     if (!parsed.success) {
