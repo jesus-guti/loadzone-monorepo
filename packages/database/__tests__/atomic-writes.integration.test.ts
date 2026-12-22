@@ -7,7 +7,12 @@ import {
   onTestFinished as cleanup,
   expect,
   it,
+  vi,
 } from "vitest";
+import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
+import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
+import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
+
 import { PrismaClient } from "../generated/client";
 import { transferMembership } from "../staff-identity";
 
@@ -217,4 +222,257 @@ it("prevents concurrent transfers from removing both coordinators", async () => 
     })
   ).toBe(1);
   expect(await db.membership.count({ where: { clubId: destination } })).toBe(1);
+});
+
+const hooks = vi.hoisted(() => ({
+  send: vi.fn(),
+  afterPlayerRead: vi.fn(),
+  beforeClaim: vi.fn(),
+  beforeConsentWrite: vi.fn(),
+  beforeEndpointWrite: vi.fn(),
+}));
+
+const pushDb = db.$extends({
+  query: {
+    player: {
+      async findUnique({ args, query }) {
+        const player = await query(args);
+        await hooks.afterPlayerRead();
+        return player;
+      },
+      update({ args, query }) {
+        hooks.beforeConsentWrite();
+        return query(args);
+      },
+    },
+    pushDispatch: {
+      $allOperations({ operation, args, query }) {
+        if (operation.startsWith("create")) {
+          hooks.beforeClaim();
+        }
+        return query(args);
+      },
+    },
+    pushSubscription: {
+      $allOperations({ operation, args, query }) {
+        if (operation === "upsert" || operation.startsWith("delete")) {
+          hooks.beforeEndpointWrite();
+        }
+        return query(args);
+      },
+    },
+  },
+});
+
+vi.mock("@repo/database", () => ({
+  get database() {
+    return pushDb;
+  },
+}));
+vi.mock("../../push-notifications/send", () => ({
+  sendPushToPlayer: hooks.send,
+  sendPushToTeam: vi.fn(),
+}));
+
+async function pushFixture() {
+  const slug = randomUUID();
+  cleanup(async () => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.resetAllMocks();
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const player = await db.player.create({
+    data: {
+      name: "Player",
+      team: {
+        create: { name: "Team", club: { create: { name: "Club", slug } } },
+      },
+    },
+    include: { team: true },
+  });
+  const endpoint = `https://push.example/${slug}`;
+  function request() {
+    return new Request("http://localhost/api/push", {
+      method: "POST",
+      body: JSON.stringify({
+        token: player.token,
+        endpoint,
+        p256dh: "key",
+        auth: "auth",
+      }),
+    });
+  }
+  async function state() {
+    const row = await db.player.findUniqueOrThrow({
+      where: { id: player.id },
+      include: { subscriptions: true },
+    });
+    return [
+      row.reminderConsentState,
+      row.subscriptions.map((sub) => sub.endpoint),
+    ];
+  }
+  return { player, endpoint, request, state };
+}
+
+it.each([
+  "subscribe",
+  "unsubscribe",
+])("rolls back %s on either write failure and allows retry", async (operation) => {
+  const { endpoint, request, state } = await pushFixture();
+  const subscribing = operation === "subscribe";
+  const post = subscribing ? subscribe : unsubscribe;
+  if (!subscribing) {
+    expect((await subscribe(request())).status).toBe(200);
+  }
+  const initial = subscribing ? ["ELIGIBLE", []] : ["OPTED_IN", [endpoint]];
+  for (const hook of [hooks.beforeConsentWrite, hooks.beforeEndpointWrite]) {
+    hook.mockImplementationOnce(() => {
+      throw new Error("injected write failure");
+    });
+    expect((await post(request())).status).toBe(500);
+    expect(await state()).toEqual(initial);
+  }
+  expect((await post(request())).status).toBe(200);
+  expect(await state()).toEqual(
+    subscribing ? ["OPTED_IN", [endpoint]] : ["OPTED_OUT", []]
+  );
+});
+
+it("reconciles an absent endpoint without deleting another player's subscription", async () => {
+  const { player, request, state, endpoint } = await pushFixture();
+  const other = await db.player.create({
+    data: { name: "Other", teamId: player.teamId },
+  });
+  const sub = await db.pushSubscription.create({
+    data: { playerId: other.id, endpoint, p256dh: "key", auth: "auth" },
+  });
+  expect((await unsubscribe(request())).status).toBe(404);
+  expect(await state()).toEqual(["ELIGIBLE", []]);
+  await db.pushSubscription.delete({ where: { id: sub.id } });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    expect((await unsubscribe(request())).status).toBe(200);
+    expect(await state()).toEqual(["OPTED_OUT", []]);
+  }
+});
+
+async function reminderFixture() {
+  const { player, endpoint } = await pushFixture();
+  await db.pushSubscription.create({
+    data: { playerId: player.id, endpoint, p256dh: "key", auth: "auth" },
+  });
+  const session = await db.teamSession.create({
+    data: {
+      teamId: player.teamId,
+      clubId: player.team.clubId,
+      title: "Practice",
+      type: "TRAINING",
+      startsAt: new Date("2026-03-04T11:00:00Z"),
+      endsAt: new Date("2026-03-04T12:00:00Z"),
+      timezone: "UTC",
+      preReminderMinutes: 60,
+    },
+  });
+  vi.stubEnv("CRON_SECRET", "test");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-03-04T10:00:00Z"));
+  const key = {
+    teamSessionId: session.id,
+    playerId: player.id,
+    kind: "PRE_SESSION",
+    origin: "AUTOMATED",
+  } as const;
+  const run = async () => {
+    const response = await remind(
+      new Request("http://localhost/cron/reminders", {
+        headers: { authorization: "Bearer test" },
+      })
+    );
+    return response.json();
+  };
+  return { run, count: () => db.pushDispatch.count({ where: key }), player };
+}
+
+it("admits one transport entrant after overlapping jobs both read an empty ledger", async () => {
+  const { run, count } = await reminderFixture();
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  hooks.afterPlayerRead
+    .mockImplementationOnce(() => barrier)
+    .mockImplementationOnce(release);
+  const ledgerCounts: number[] = [];
+  hooks.send.mockImplementation(async () => {
+    ledgerCounts.push(await count());
+    return { sent: 1, failed: 0, uncertain: 0 };
+  });
+  const runs = await Promise.allSettled([run(), run()]);
+  expect(ledgerCounts).toEqual([1]);
+  expect(await count()).toBe(1);
+  expect(
+    runs.map((r) => r.status === "fulfilled" && r.value.sent).sort()
+  ).toEqual([0, 1]);
+});
+
+it("does not start delivery when the claim fails", async () => {
+  const { run, count } = await reminderFixture();
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  hooks.beforeClaim.mockImplementationOnce(() => {
+    throw new Error("ledger unavailable");
+  });
+  await expect(run()).rejects.toThrow("ledger unavailable");
+  expect(hooks.send).not.toHaveBeenCalled();
+  expect(await count()).toBe(0);
+  expect(await run()).toMatchObject({ sent: 1 });
+});
+
+it("respects the target, local quiet hours and the device gate before claiming", async () => {
+  const { run, count, player } = await reminderFixture();
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  for (const time of ["09:59:59", "22:00:00"]) {
+    vi.setSystemTime(new Date(`2026-03-04T${time}Z`));
+    expect(await run()).toMatchObject({ sent: 0 });
+  }
+  vi.setSystemTime(new Date("2026-03-04T10:00:00Z"));
+  await db.pushSubscription.deleteMany({ where: { playerId: player.id } });
+  expect(await run()).toMatchObject({ sent: 0 });
+  expect(hooks.beforeClaim).not.toHaveBeenCalled();
+  expect(hooks.send).not.toHaveBeenCalled();
+  expect(await count()).toBe(0);
+});
+
+it.each([
+  { outcome: "no devices left", sent: 0, failed: 0, uncertain: 0, retained: 0 },
+  {
+    outcome: "explicit rejection",
+    sent: 0,
+    failed: 1,
+    uncertain: 0,
+    retained: 0,
+  },
+  { outcome: "partial send", sent: 1, failed: 1, uncertain: 0, retained: 1 },
+  {
+    outcome: "provider timeout",
+    sent: 0,
+    failed: 1,
+    uncertain: 1,
+    retained: 1,
+  },
+])("retries only known zero sends after $outcome", async ({
+  sent,
+  failed,
+  uncertain,
+  retained,
+}) => {
+  const { run, count } = await reminderFixture();
+  hooks.send
+    .mockResolvedValueOnce({ sent, failed, uncertain })
+    .mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  expect(await run()).toMatchObject({ sent, uncertain });
+  expect(await count()).toBe(retained);
+  expect(await run()).toMatchObject({ sent: 1 - retained });
+  expect(hooks.send).toHaveBeenCalledTimes(2 - retained);
+  expect(await count()).toBe(1);
 });
