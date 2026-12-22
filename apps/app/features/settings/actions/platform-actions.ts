@@ -9,7 +9,6 @@ import {
   changeUserEmail,
   createClub,
   listOperableClubs,
-  type StaffIdentityClient,
   StaffIdentityError,
 } from "@repo/database/staff-identity";
 import { revalidatePath } from "next/cache";
@@ -26,8 +25,6 @@ export type PlatformActionResult = {
   createdSessions?: number;
   createdEntries?: number;
 };
-
-const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function asActionError(error: unknown): PlatformActionResult {
   if (error instanceof StaffIdentityError) {
@@ -56,7 +53,7 @@ export async function loadOperableClubs() {
     return [];
   }
   try {
-    return await listOperableClubs(staffIdentityDb, {
+    return await listOperableClubs(database, {
       actor: { kind: "platform" },
     });
   } catch {
@@ -71,7 +68,7 @@ export async function setActiveOperatingClub(
   if ("success" in gate) {
     return gate;
   }
-  const clubs = await listOperableClubs(staffIdentityDb, {
+  const clubs = await listOperableClubs(database, {
     actor: { kind: "platform" },
   });
   if (!clubs.some((club) => club.id === clubId)) {
@@ -98,7 +95,7 @@ export async function createOperatingClub(
     return gate;
   }
   try {
-    const club = await createClub(staffIdentityDb, {
+    const club = await createClub(database, {
       actor: { kind: "platform" },
       name,
       slug,
@@ -149,7 +146,7 @@ export async function changeStaffUserEmail(
     return lookup;
   }
   try {
-    await changeUserEmail(staffIdentityDb, {
+    await changeUserEmail(database, {
       actor: { kind: "platform" },
       userId: lookup.userId,
       email,

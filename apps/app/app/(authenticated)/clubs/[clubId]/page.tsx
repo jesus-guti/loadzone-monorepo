@@ -2,7 +2,6 @@ import { database } from "@repo/database";
 import {
   listClubAccess,
   listOperableClubs,
-  type StaffIdentityClient,
 } from "@repo/database/staff-identity";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,8 +12,6 @@ import { clubsConsoleIsHidden } from "@/lib/clubs-console-access";
 export const metadata: Metadata = {
   title: "Club | Clubes | LoadZone",
 };
-
-const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 type ClubPageProperties = {
   readonly params: Promise<{ clubId: string }>;
@@ -27,7 +24,7 @@ export default async function ClubPage({ params }: ClubPageProperties) {
   }
 
   const { clubId } = await params;
-  const clubs = await listOperableClubs(staffIdentityDb, {
+  const clubs = await listOperableClubs(database, {
     actor: { kind: "platform" },
   });
   const club = clubs.find((row) => row.id === clubId);
@@ -35,7 +32,7 @@ export default async function ClubPage({ params }: ClubPageProperties) {
     notFound();
   }
 
-  const access = await listClubAccess(staffIdentityDb, {
+  const access = await listClubAccess(database, {
     actor: { kind: "platform" },
     clubId,
   });

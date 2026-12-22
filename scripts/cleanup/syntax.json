@@ -1,21 +1,6 @@
 {
-  "apps/app/app/(authenticated)/clubs/[clubId]/page.tsx": {
-    "F11 5cb865479371c3f6": 1
-  },
-  "apps/app/app/(authenticated)/clubs/page.tsx": {
-    "F11 5cb865479371c3f6": 1
-  },
-  "apps/app/app/(authenticated)/settings/platform/page.tsx": {
-    "F11 6dec1358956b6828": 1
-  },
-  "apps/app/app/(authenticated)/settings/usuarios/page.tsx": {
-    "F11 9ddb736a733b786c": 1
-  },
   "apps/app/components/layouts/edit-profile-dialog.tsx": {
     "F09 4d4939c47badd131": 1
-  },
-  "apps/app/features/clubs/actions.ts": {
-    "F11 5cb865479371c3f6": 1
   },
   "apps/app/features/injuries/actions/injury-actions.ts": {
     "F04 585c4795846952e5": 1,
@@ -32,15 +17,6 @@
   },
   "apps/app/features/sessions/actions/session-actions.ts": {
     "F04 c2ec1a8cfc9594d9": 1
-  },
-  "apps/app/features/settings/actions/platform-actions.ts": {
-    "F11 5cb865479371c3f6": 1
-  },
-  "apps/app/features/settings/actions/staff-invite-actions.ts": {
-    "F11 5cb865479371c3f6": 1
-  },
-  "apps/app/features/settings/actions/staff-password-actions.ts": {
-    "F11 5cb865479371c3f6": 1
   },
   "apps/app/features/settings/actions/team-settings.ts": {
     "F04 1532ce51d8f2d2e3": 1,

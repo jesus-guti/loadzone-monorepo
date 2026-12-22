@@ -12,7 +12,6 @@ import {
   peekStaffInvitation,
   resendStaffInvitation,
   revokeMembership,
-  type StaffIdentityClient,
   StaffIdentityError,
   type StaffInviteRole,
   staffCanInvite,
@@ -31,7 +30,6 @@ export type StaffInviteActionResult = {
 };
 
 const clock = { now: () => new Date() };
-const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function acceptUrlForToken(rawToken: string): string {
   const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
@@ -90,7 +88,7 @@ export async function issueClubStaffInvitation(
     return gate;
   }
   try {
-    const result = await issueStaffInvitation(staffIdentityDb, clock, {
+    const result = await issueStaffInvitation(database, clock, {
       actorUserId: gate.userId,
       actor: gate.actor,
       clubId,
@@ -114,7 +112,7 @@ export async function resendClubStaffInvitation(
     return gate;
   }
   try {
-    const result = await resendStaffInvitation(staffIdentityDb, clock, {
+    const result = await resendStaffInvitation(database, clock, {
       actorUserId: gate.userId,
       actor: gate.actor,
       invitationId,
@@ -136,7 +134,7 @@ export async function cancelClubStaffInvitation(
     return gate;
   }
   try {
-    await cancelStaffInvitation(staffIdentityDb, clock, {
+    await cancelStaffInvitation(database, clock, {
       actorUserId: gate.userId,
       actor: gate.actor,
       invitationId,
@@ -149,7 +147,7 @@ export async function cancelClubStaffInvitation(
 }
 
 export async function loadStaffInvitationPreview(rawToken: string) {
-  return peekStaffInvitation(staffIdentityDb, clock, rawToken);
+  return peekStaffInvitation(database, clock, rawToken);
 }
 
 export async function acceptClubStaffInvitation(input: {
@@ -158,7 +156,7 @@ export async function acceptClubStaffInvitation(input: {
   name?: string;
 }): Promise<StaffInviteActionResult> {
   try {
-    await acceptStaffInvitation(staffIdentityDb, clock, {
+    await acceptStaffInvitation(database, clock, {
       rawToken: input.rawToken,
       password: input.password,
       name: input.name,
@@ -178,7 +176,7 @@ export async function loadClubAccess(
     return gate;
   }
   try {
-    return await listClubAccess(staffIdentityDb, {
+    return await listClubAccess(database, {
       actor: gate.actor,
       clubId,
     });
@@ -196,7 +194,7 @@ export async function revokeClubMembership(
     return gate;
   }
   try {
-    await revokeMembership(staffIdentityDb, {
+    await revokeMembership(database, {
       actor: gate.actor,
       clubId,
       membershipId,
@@ -218,7 +216,7 @@ export async function changeClubMembershipRole(
     return gate;
   }
   try {
-    await changeMembershipRole(staffIdentityDb, {
+    await changeMembershipRole(database, {
       actor: gate.actor,
       clubId,
       membershipId,

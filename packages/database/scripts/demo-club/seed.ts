@@ -10,11 +10,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hash } from "bcryptjs";
 import type { Prisma, PrismaClient } from "../../generated/client";
-import {
-  attachOperatorMembership,
-  createClub,
-  type StaffIdentityClient,
-} from "../../staff-identity";
+import { attachOperatorMembership, createClub } from "../../staff-identity";
 import { DEFAULT_NEW_TEAM_WELLNESS_LIMITS } from "../../wellness-limits";
 import {
   databaseHost,
@@ -92,9 +88,8 @@ async function createDemoAccess(
   email: string,
   password: string
 ): Promise<string> {
-  const identity = db as unknown as StaffIdentityClient;
   const actor = { kind: "platform" } as const;
-  const club = await createClub(identity, {
+  const club = await createClub(db, {
     actor,
     name: DEMO_CLUB_NAME,
     slug: DEMO_CLUB_SLUG,
@@ -107,7 +102,7 @@ async function createDemoAccess(
     },
     select: { id: true },
   });
-  await attachOperatorMembership(identity, {
+  await attachOperatorMembership(db, {
     actor,
     userId: user.id,
     clubId: club.id,

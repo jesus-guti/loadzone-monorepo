@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import type {
+  Membership,
+  Prisma,
+  PrismaClient,
+  StaffInvitation,
+  User,
+} from "../generated/client";
 import {
   acceptStaffInvitation,
   attachOperatorMembership,
@@ -23,36 +30,32 @@ import {
   STAFF_INVITATION_TTL_MS,
   type StaffIdentityClient,
   StaffIdentityError,
-  type StaffInvitationRow,
   staffCanInvite,
   transferMembership,
 } from "../staff-identity";
 
-type MembershipRole = "PLAYER" | "STAFF" | "COORDINATOR";
+it("accepts generated root and transaction clients", () => {
+  expectTypeOf<PrismaClient>().toMatchTypeOf<StaffIdentityClient>();
+  expectTypeOf<Prisma.TransactionClient>().toMatchTypeOf<StaffIdentityClient>();
+});
 
-type MemRow = {
-  id: string;
-  userId: string;
-  clubId: string;
-  role: MembershipRole;
-  hasAllTeams: boolean;
-};
+type MemRow = Omit<Membership, "createdAt" | "updatedAt">;
 
-type UserRow = {
-  id: string;
-  email: string;
-  name: string | null;
-  passwordHash: string | null;
-};
+type InviteRow = Omit<StaffInvitation, "updatedAt">;
 
-type InviteRow = StaffInvitationRow & { createdAt: Date };
+function withDates<T>(row: T) {
+  return { createdAt: FROZEN, updatedAt: FROZEN, ...row };
+}
 
 function sha256(raw: string): string {
   return createHash("sha256").update(raw, "utf8").digest("hex");
 }
 
 type ClubMem = { id: string; name: string; slug: string };
-type UserMem = UserRow & { platformRole: "USER" | "SUPER_ADMIN" };
+type UserMem = Pick<
+  User,
+  "id" | "email" | "name" | "passwordHash" | "platformRole"
+>;
 
 type PlayerMem = { id: string; userId: string | null; name: string };
 
@@ -107,6 +110,14 @@ function createMemoryDb(seed?: {
     });
   };
 
+  function findFirst<T extends Record<string, unknown>>(
+    rows: T[],
+    where: Record<string, unknown>
+  ) {
+    const row = rows.find((item) => matches(item, where));
+    return row ? withDates(row) : null;
+  }
+
   const db: StaffIdentityClient & {
     users: UserMem[];
     memberships: MemRow[];
@@ -139,7 +150,13 @@ function createMemoryDb(seed?: {
           slug: data.slug,
         };
         clubs.push(club);
-        return club;
+        return {
+          ...withDates(club),
+          logoUrl: null,
+          primaryColor: null,
+          secondaryColor: null,
+          ageBandPolicy: null,
+        };
       },
     },
     user: {
@@ -171,13 +188,10 @@ function createMemoryDb(seed?: {
         if (data.email !== undefined) {
           user.email = data.email;
         }
-        if (data.platformRole !== undefined) {
-          user.platformRole = data.platformRole;
-        }
         if (data.passwordHash !== undefined) {
           user.passwordHash = data.passwordHash;
         }
-        return user;
+        return { ...withDates(user), emailVerified: null, image: null };
       },
       delete: async ({ where }) => {
         const index = users.findIndex((row) => row.id === where.id);
@@ -196,25 +210,28 @@ function createMemoryDb(seed?: {
             player.userId = null;
           }
         }
-        return user;
+        return { ...withDates(user), emailVerified: null, image: null };
       },
     },
     membership: {
-      findFirst: async ({ where }) =>
-        memberships.find((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        ) ?? null,
-      findMany: async ({ where, include }) => {
-        const rows = memberships.filter((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        );
-        return include
-          ? rows.map((row) => ({
-              ...row,
-              user: users.find((user) => user.id === row.userId) ?? null,
-            }))
-          : rows;
-      },
+      findFirst: async ({ where }) => findFirst(memberships, where),
+      findMany: async ({ where, include }: Prisma.MembershipFindManyArgs) =>
+        memberships
+          .filter((row) => matches(row, where))
+          .map((row) => {
+            const user =
+              include && users.find((item) => item.id === row.userId);
+            return {
+              ...withDates(row),
+              user: user
+                ? {
+                    email: user.email,
+                    name: user.name,
+                    platformRole: user.platformRole,
+                  }
+                : null,
+            };
+          }),
       create: async ({ data }) => {
         const row: MemRow = {
           id: nextId("mem"),
@@ -224,7 +241,7 @@ function createMemoryDb(seed?: {
           hasAllTeams: data.hasAllTeams,
         };
         memberships.push(row);
-        return row;
+        return withDates(row);
       },
       update: async ({ where, data }) => {
         const row = memberships.find((item) => item.id === where.id);
@@ -232,7 +249,7 @@ function createMemoryDb(seed?: {
           throw new Error("missing membership");
         }
         Object.assign(row, data);
-        return row;
+        return withDates(row);
       },
       delete: async ({ where }) => {
         const index = memberships.findIndex((item) => item.id === where.id);
@@ -243,18 +260,13 @@ function createMemoryDb(seed?: {
         if (!row) {
           throw new Error("missing membership");
         }
-        return row;
+        return withDates(row);
       },
     },
     staffInvitation: {
-      findFirst: async ({ where }) =>
-        invitations.find((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        ) ?? null,
+      findFirst: async ({ where }) => findFirst(invitations, where),
       findMany: async ({ where }) =>
-        invitations.filter((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        ),
+        invitations.filter((row) => matches(row, where)).map(withDates),
       create: async ({ data }) => {
         const row: InviteRow = {
           id: nextId("inv"),
@@ -269,7 +281,7 @@ function createMemoryDb(seed?: {
           createdAt: new Date(),
         };
         invitations.push(row);
-        return row;
+        return withDates(row);
       },
       update: async ({ where, data }) => {
         const row = invitations.find((item) => item.id === where.id);
@@ -277,18 +289,13 @@ function createMemoryDb(seed?: {
           throw new Error("missing invitation");
         }
         Object.assign(row, data);
-        return row;
+        return withDates(row);
       },
     },
     passwordResetToken: {
-      findFirst: async ({ where }) =>
-        passwordResetTokens.find((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        ) ?? null,
+      findFirst: async ({ where }) => findFirst(passwordResetTokens, where),
       findMany: async ({ where }) =>
-        passwordResetTokens.filter((row) =>
-          matches(row as unknown as Record<string, unknown>, where)
-        ),
+        passwordResetTokens.filter((row) => matches(row, where)).map(withDates),
       create: async ({ data }) => {
         const row: PasswordResetTokenRow = {
           id: nextId("prt"),
@@ -298,7 +305,7 @@ function createMemoryDb(seed?: {
           usedAt: null,
         };
         passwordResetTokens.push(row);
-        return row;
+        return withDates(row);
       },
       update: async ({ where, data }) => {
         const row = passwordResetTokens.find((item) => item.id === where.id);
@@ -306,7 +313,7 @@ function createMemoryDb(seed?: {
           throw new Error("missing reset token");
         }
         Object.assign(row, data);
-        return row;
+        return withDates(row);
       },
     },
   };
@@ -804,6 +811,38 @@ describe("resendStaffInvitation", () => {
       })
     ).rejects.toMatchObject({ code: "INVITE_EXPIRED" });
   });
+});
+
+it("keeps staff invites after inviter deletion and rejects player invites", async () => {
+  const db = seedClub();
+  const invite = {
+    clubId: "club_a",
+    email: "pending@club.test",
+    expiresAt: new Date(FROZEN.getTime() + STAFF_INVITATION_TTL_MS),
+    status: "PENDING",
+    invitedById: null,
+    acceptedAt: null,
+    createdAt: FROZEN,
+  } as const;
+  db.invitations.push(
+    { ...invite, id: "staff", role: "STAFF", tokenHash: sha256("valid") },
+    { ...invite, id: "player", role: "PLAYER", tokenHash: sha256("invalid") }
+  );
+  const access = await listClubAccess(db, {
+    actor: { kind: "platform" },
+    clubId: "club_a",
+  });
+  expect(access.pendingInvites.map((row) => row.id)).toEqual(["staff"]);
+  expect(await peekStaffInvitation(db, clockAt(FROZEN), "valid")).toMatchObject(
+    { ok: true, role: "STAFF" }
+  );
+  await expect(
+    acceptStaffInvitation(db, clockAt(FROZEN), {
+      rawToken: "invalid",
+      password: "password1",
+      hashPassword: async (plain) => plain,
+    })
+  ).rejects.toMatchObject({ code: "INVALID_ROLE" });
 });
 
 describe("peekStaffInvitation", () => {

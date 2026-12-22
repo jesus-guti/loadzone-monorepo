@@ -1,5 +1,4 @@
 import { database } from "@repo/database";
-import type { StaffIdentityClient } from "@repo/database/staff-identity";
 import { listOperableClubs } from "@repo/database/staff-identity";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -16,10 +15,9 @@ export default async function PlatformSettingsPage() {
     notFound();
   }
 
-  const clubs = await listOperableClubs(
-    database as unknown as StaffIdentityClient,
-    { actor: { kind: "platform" } }
-  );
+  const clubs = await listOperableClubs(database, {
+    actor: { kind: "platform" },
+  });
 
   const operatingClubId = staffContext.club?.id ?? "";
 

@@ -17,18 +17,6 @@
   "apps/app/__tests__/wellness-csv-answer-text.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 406843f09246f685": 1
   },
-  "apps/app/app/(authenticated)/clubs/[clubId]/page.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
-  },
-  "apps/app/app/(authenticated)/clubs/page.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
-  },
-  "apps/app/app/(authenticated)/settings/platform/page.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 6dec1358956b6828": 1
-  },
-  "apps/app/app/(authenticated)/settings/usuarios/page.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 9ddb736a733b786c": 1
-  },
   "apps/app/app/prototype/form-system/_components/create-team-pilot.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion fc0bf7533999a4d5": 1
   },
@@ -63,9 +51,6 @@
   "apps/app/features/auth/sign-in-collage.test.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 5a507194242c6b72": 1
   },
-  "apps/app/features/clubs/actions.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
-  },
   "apps/app/features/injuries/actions/injury-actions.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 32450823a9232b9d": 1
   },
@@ -99,15 +84,6 @@
   },
   "apps/app/features/sessions/components/session-duration-banner.tsx": {
     "@typescript-eslint/no-floating-promises 4cb5391cb87633c1": 1
-  },
-  "apps/app/features/settings/actions/platform-actions.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
-  },
-  "apps/app/features/settings/actions/staff-invite-actions.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
-  },
-  "apps/app/features/settings/actions/staff-password-actions.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
   },
   "apps/app/features/settings/components/cuenta-settings-form.tsx": {
     "@typescript-eslint/no-floating-promises c5af213fcc76afbe": 1
@@ -185,9 +161,6 @@
   "packages/database/__tests__/care-alerts.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 9d95fd0f3243ad36": 1
   },
-  "packages/database/__tests__/staff-identity.test.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 1f18371850404481": 6
-  },
   "packages/database/check-in-questionnaire-store.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 0bd9bbf3e1696820": 1
   },
@@ -211,9 +184,6 @@
   },
   "packages/database/scripts/demo-club/seed-writes.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 5070fb94fb2a9db1": 1
-  },
-  "packages/database/scripts/demo-club/seed.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 8933b4a690d44918": 1
   },
   "packages/design-system/components/aspect-ratio.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion fddfbc140add7678": 1

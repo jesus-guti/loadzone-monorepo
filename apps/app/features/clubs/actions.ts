@@ -11,7 +11,6 @@ import {
   issueStaffInvitation,
   resendStaffInvitation,
   revokeMembership,
-  type StaffIdentityClient,
   StaffIdentityError,
   type StaffInviteRole,
   transferMembership,
@@ -29,7 +28,6 @@ export type ClubsActionResult = {
 
 const clock = { now: () => new Date() };
 const trailingSlash = /\/$/;
-const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function acceptUrlForToken(rawToken: string): string {
   const base = env.NEXT_PUBLIC_APP_URL.replace(trailingSlash, "");
@@ -71,17 +69,13 @@ export async function createClubWithCoordinator(
     return gate;
   }
   try {
-    const result = await createClubWithFirstCoordinator(
-      staffIdentityDb,
-      clock,
-      {
-        actor: { kind: "platform" },
-        actorUserId: gate.userId,
-        name,
-        email,
-        acceptUrlForToken,
-      }
-    );
+    const result = await createClubWithFirstCoordinator(database, clock, {
+      actor: { kind: "platform" },
+      actorUserId: gate.userId,
+      name,
+      email,
+      acceptUrlForToken,
+    });
     revalidatePath("/clubs");
     revalidatePath(`/clubs/${result.club.id}`);
     return {
@@ -104,7 +98,7 @@ export async function inviteClubMember(
     return gate;
   }
   try {
-    const result = await issueStaffInvitation(staffIdentityDb, clock, {
+    const result = await issueStaffInvitation(database, clock, {
       actor: { kind: "platform" },
       actorUserId: gate.userId,
       clubId,
@@ -128,7 +122,7 @@ export async function resendClubInvitation(
     return gate;
   }
   try {
-    const result = await resendStaffInvitation(staffIdentityDb, clock, {
+    const result = await resendStaffInvitation(database, clock, {
       actor: { kind: "platform" },
       actorUserId: gate.userId,
       invitationId,
@@ -150,7 +144,7 @@ export async function cancelClubInvitation(
     return gate;
   }
   try {
-    await cancelStaffInvitation(staffIdentityDb, clock, {
+    await cancelStaffInvitation(database, clock, {
       actor: { kind: "platform" },
       actorUserId: gate.userId,
       invitationId,
@@ -172,7 +166,7 @@ export async function changeClubMemberRole(
     return gate;
   }
   try {
-    await changeMembershipRole(staffIdentityDb, {
+    await changeMembershipRole(database, {
       actor: { kind: "platform" },
       clubId,
       membershipId,
@@ -195,7 +189,7 @@ export async function changeClubMemberEmail(
     return gate;
   }
   try {
-    await changeUserEmail(staffIdentityDb, {
+    await changeUserEmail(database, {
       actor: { kind: "platform" },
       userId,
       email,
@@ -216,7 +210,7 @@ export async function revokeClubMember(
     return gate;
   }
   try {
-    await revokeMembership(staffIdentityDb, {
+    await revokeMembership(database, {
       actor: { kind: "platform" },
       clubId,
       membershipId,
@@ -264,7 +258,7 @@ export async function addClubToMember(
     return gate;
   }
   try {
-    await attachOperatorMembership(staffIdentityDb, {
+    await attachOperatorMembership(database, {
       actor: { kind: "platform" },
       userId,
       clubId: destinationClubId,
@@ -287,7 +281,7 @@ export async function deleteClubUser(
     return gate;
   }
   try {
-    await deleteStaffUser(staffIdentityDb, {
+    await deleteStaffUser(database, {
       actor: { kind: "platform" },
       userId,
     });
