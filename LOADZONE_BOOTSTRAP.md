@@ -1,31 +1,16 @@
-# LoadZone Bootstrap
+# LoadZone bootstrap
 
-Flujo para entornos nuevos donde la base de datos aún no tiene las tablas creadas.
-**Este flujo NO borra datos. Usa `prisma db push` (no destructivo).**
-
-## Comandos
+Use this workflow for a new local database.
 
 ```bash
 pnpm db:setup
 ```
 
-Esto hace:
+This command generates the Prisma client, applies the schema with `prisma db push`, and seeds the base wellness and RPE forms, a Super Admin, a club, a team, an active season, and an optional demo player. Rerunning the seed can update the matching administrator’s credentials and the matching team’s category.
 
-1. `prisma db push` — crea/actualiza las tablas sin borrar datos existentes
-2. `pnpm db:bootstrap` — inserta datos iniciales (admin, club, equipo, jugador demo)
+## Optional environment variables
 
-## Qué crea el bootstrap
-
-- Formularios base de wellness y RPE
-- Un usuario admin con `platformRole = SUPER_ADMIN`
-- Un `Club`
-- Un `Team`
-- Una temporada activa
-- Un jugador demo con token para probar el flujo del player
-
-## Variables opcionales
-
-Puedes personalizar el arranque exportando variables antes de ejecutar el comando:
+Set these variables to customize the local seed:
 
 ```bash
 BOOTSTRAP_ADMIN_EMAIL=admin@tuclub.com
@@ -39,21 +24,8 @@ BOOTSTRAP_CREATE_SAMPLE_PLAYER=true
 pnpm db:setup
 ```
 
-## Valores por defecto
+## Defaults
 
-Si no defines variables:
+The seed uses `admin@loadzone.local`, LoadZone Admin, Club Demo, Primer Equipo, Senior, and Jugador Demo. When `BOOTSTRAP_ADMIN_PASSWORD` is unset, it generates a password and prints it.
 
-- email admin: `admin@loadzone.local`
-- nombre admin: `LoadZone Admin`
-- club: `Club Demo`
-- equipo: `Primer Equipo`
-- categoría: `Senior`
-- jugador demo: `Jugador Demo`
-
-Si no defines `BOOTSTRAP_ADMIN_PASSWORD`, el script genera una contraseña aleatoria y la imprime por consola.
-
-## Siguiente paso recomendado
-
-1. Inicia la app de staff y entra con el usuario admin creado.
-2. Copia el token del jugador demo que imprime el bootstrap.
-3. Abre la app del player con ese token para probar el check-in diario.
+Sign in to the staff app with the seeded administrator. Use the printed demo player token to open the player app and try the daily check-in.

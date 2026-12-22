@@ -6,4 +6,4 @@ A Coordinator still adds staff only by **Staff Invitation** (one-time link, the 
 
 - **Invitation for every join, including existing Users** — rejected for the operator console; support needs transfer and “add this Club” to take effect before the person clicks a link. Coordinators keep the accept step.
 - **Temporary password set by the operator** — rejected; new people still choose a password on the invite link.
-- **Delete Super Admins from the console** — rejected; the two operators must not be able to remove the platform flag by deleting the User.
+- **Delete Super Admins from the console** — rejected; operators must preserve platform access for Super Admin users.

@@ -6,12 +6,12 @@
       "**/*",
       "!**/generated",
       "!**/playwright-report",
-      "!packages/design-system/components/ui",
       "!packages/design-system/lib",
       "!packages/design-system/hooks",
-      "!docs/components/ui",
-      "!docs/lib",
-      "!docs/hooks"
+      "!!**/.claude/worktrees",
+      "!!**/.cursor/worktrees",
+      "!!**/.worktrees",
+      "!**/.DS_Store"
     ]
   },
   "linter": {
