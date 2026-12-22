@@ -205,7 +205,7 @@ export function CuentaSettingsForm({
               if (nameValue.trim().length < 2) {
                 return;
               }
-              flushDebounced("profile-name", () => saveName(nameValue));
+              flushDebounced("profile-name");
             }}
             onChange={(event) => {
               const next = event.target.value;

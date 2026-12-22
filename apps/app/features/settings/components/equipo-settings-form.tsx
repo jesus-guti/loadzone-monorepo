@@ -52,9 +52,7 @@ export function EquipoSettingsForm({
         <SettingsRow htmlFor="settings-category" label="Categoría">
           <Input
             id="settings-category"
-            onBlur={() => {
-              flushDebounced("category", () => updateTeamCategory(category));
-            }}
+            onBlur={() => flushDebounced("category")}
             onChange={(event) => {
               const next = event.target.value;
               setCategory(next);
@@ -104,9 +102,7 @@ export function EquipoSettingsForm({
         <SettingsRow htmlFor="settings-timezone" label="Zona horaria">
           <Input
             id="settings-timezone"
-            onBlur={() => {
-              flushDebounced("timezone", () => updateTeamTimezone(timezone));
-            }}
+            onBlur={() => flushDebounced("timezone")}
             onChange={(event) => {
               const next = event.target.value;
               setTimezone(next);

@@ -165,15 +165,6 @@ export function PoliticasSettingsForm({
     );
   };
 
-  const flushAge = (
-    key: string,
-    overrides?: Parameters<typeof buildAgeFormData>[0]
-  ): void => {
-    flushDebounced(key, () =>
-      updateTeamAgeBandPolicyFromForm(buildAgeFormData(overrides))
-    );
-  };
-
   const buildConsentFormData = (
     next: ReminderConsentPolicy = consent
   ): FormData => {
@@ -217,7 +208,7 @@ export function PoliticasSettingsForm({
               id="team-age-assisted"
               max={100}
               min={0}
-              onBlur={() => flushAge("assisted")}
+              onBlur={() => flushDebounced("assisted")}
               onChange={(event) => {
                 const next = event.target.value;
                 setAssisted(next);
@@ -233,7 +224,7 @@ export function PoliticasSettingsForm({
               id="team-age-guided"
               max={100}
               min={0}
-              onBlur={() => flushAge("guided")}
+              onBlur={() => flushDebounced("guided")}
               onChange={(event) => {
                 const next = event.target.value;
                 setGuided(next);
@@ -249,7 +240,7 @@ export function PoliticasSettingsForm({
               id="team-age-majority"
               max={100}
               min={0}
-              onBlur={() => flushAge("majority")}
+              onBlur={() => flushDebounced("majority")}
               onChange={(event) => {
                 const next = event.target.value;
                 setMajority(next);

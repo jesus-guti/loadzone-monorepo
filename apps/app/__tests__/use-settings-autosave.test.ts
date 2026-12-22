@@ -30,14 +30,14 @@ it.each([299, 300])("writes once with blur at %i ms", async (ms) => {
   result.current.saveDebounced("energy", write);
   await vi.advanceTimersByTimeAsync(ms);
   expect(write).toHaveBeenCalledTimes(ms === 300 ? 1 : 0);
-  result.current.flushDebounced("energy", write);
+  result.current.flushDebounced("energy");
   expect(write).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(300);
   expect(write).toHaveBeenCalledTimes(1);
 });
 
 it("ignores unchanged blur", () => {
-  mount().result.current.flushDebounced("energy", write);
+  mount().result.current.flushDebounced("energy");
   expect(write).not.toHaveBeenCalled();
 });
 

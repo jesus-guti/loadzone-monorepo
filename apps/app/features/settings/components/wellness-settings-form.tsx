@@ -83,11 +83,7 @@ export function WellnessSettingsForm({
             id="settings-soreness"
             max={5}
             min={1}
-            onBlur={() => {
-              flushDebounced("soreness", () =>
-                updateTeamWellnessLimit({ metric: "soreness", value: soreness })
-              );
-            }}
+            onBlur={() => flushDebounced("soreness")}
             onChange={(event) => {
               const next = event.target.value;
               setSoreness(next);
@@ -106,11 +102,7 @@ export function WellnessSettingsForm({
             id="settings-recovery"
             max={10}
             min={0}
-            onBlur={() => {
-              flushDebounced("recovery", () =>
-                updateTeamWellnessLimit({ metric: "recovery", value: recovery })
-              );
-            }}
+            onBlur={() => flushDebounced("recovery")}
             onChange={(event) => {
               const next = event.target.value;
               setRecovery(next);
@@ -129,11 +121,7 @@ export function WellnessSettingsForm({
             id="settings-energy"
             max={5}
             min={1}
-            onBlur={() => {
-              flushDebounced("energy", () =>
-                updateTeamWellnessLimit({ metric: "energy", value: energy })
-              );
-            }}
+            onBlur={() => flushDebounced("energy")}
             onChange={(event) => {
               const next = event.target.value;
               setEnergy(next);
@@ -152,14 +140,7 @@ export function WellnessSettingsForm({
             id="settings-sleep-hours"
             max={24}
             min={0}
-            onBlur={() => {
-              flushDebounced("sleepHours", () =>
-                updateTeamWellnessLimit({
-                  metric: "sleepHours",
-                  value: sleepHours,
-                })
-              );
-            }}
+            onBlur={() => flushDebounced("sleepHours")}
             onChange={(event) => {
               const next = event.target.value;
               setSleepHours(next);
@@ -178,14 +159,7 @@ export function WellnessSettingsForm({
             id="settings-sleep-quality"
             max={5}
             min={1}
-            onBlur={() => {
-              flushDebounced("sleepQuality", () =>
-                updateTeamWellnessLimit({
-                  metric: "sleepQuality",
-                  value: sleepQuality,
-                })
-              );
-            }}
+            onBlur={() => flushDebounced("sleepQuality")}
             onChange={(event) => {
               const next = event.target.value;
               setSleepQuality(next);
@@ -210,18 +184,7 @@ export function WellnessSettingsForm({
             id="settings-pre-reminder"
             max={1440}
             min={0}
-            onBlur={() => {
-              const parsed = Number(preMinutes);
-              if (!Number.isFinite(parsed)) {
-                return;
-              }
-              flushDebounced("preMinutes", () =>
-                updateTeamReminderMinutes({
-                  field: "preSessionReminderMinutes",
-                  value: parsed,
-                })
-              );
-            }}
+            onBlur={() => flushDebounced("preMinutes")}
             onChange={(event) => {
               const next = event.target.value;
               setPreMinutes(next);
@@ -248,18 +211,7 @@ export function WellnessSettingsForm({
             id="settings-post-reminder"
             max={1440}
             min={0}
-            onBlur={() => {
-              const parsed = Number(postMinutes);
-              if (!Number.isFinite(parsed)) {
-                return;
-              }
-              flushDebounced("postMinutes", () =>
-                updateTeamReminderMinutes({
-                  field: "postSessionReminderMinutes",
-                  value: parsed,
-                })
-              );
-            }}
+            onBlur={() => flushDebounced("postMinutes")}
             onChange={(event) => {
               const next = event.target.value;
               setPostMinutes(next);
