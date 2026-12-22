@@ -1462,8 +1462,102 @@ describe("attachOperatorMembership", () => {
 });
 
 describe("transferMembership", () => {
-  it("moves one Membership and keeps the chosen destination role", async () => {
+  const input = {
+    actor: { kind: "platform" },
+    membershipId: "m_staff_a",
+    destinationClubId: "club_b",
+    role: "STAFF",
+  } as const;
+
+  function transferDb() {
     const db = seedClub();
+    let queue: Promise<unknown> = Promise.resolve();
+    return Object.assign(db, {
+      $transaction<T>(
+        work: (tx: StaffIdentityClient) => Promise<T>,
+        options?: { isolationLevel: "Serializable" }
+      ) {
+        const run = async () => {
+          const before = structuredClone(db.memberships);
+          try {
+            return await work(db);
+          } catch (error) {
+            db.memberships.splice(0, db.memberships.length, ...before);
+            throw error;
+          }
+        };
+        if (options?.isolationLevel !== "Serializable") {
+          return run();
+        }
+        const result = queue.then(run);
+        queue = result.catch(() => null);
+        return result;
+      },
+    });
+  }
+
+  it("rolls back a failed source delete and allows a clean retry", async () => {
+    const db = transferDb();
+    const clubs = () =>
+      db.memberships
+        .filter((row) => row.userId === "staff_a")
+        .map((row) => row.clubId);
+    const remove = db.membership.delete;
+    db.membership.delete = async () => {
+      expect(clubs()).toEqual(["club_a", "club_b"]);
+      throw new Error("source delete failed");
+    };
+    await expect(transferMembership(db, input)).rejects.toThrow(
+      "source delete failed"
+    );
+    expect.soft(clubs()).toEqual(["club_a"]);
+    db.membership.delete = remove;
+    await transferMembership(db, input);
+    expect(clubs()).toEqual(["club_b"]);
+  });
+
+  it("preserves both existing memberships on a duplicate destination", async () => {
+    const db = transferDb();
+    db.memberships.push({
+      id: "m_staff_b",
+      clubId: "club_b",
+      userId: "staff_a",
+      role: "STAFF",
+      hasAllTeams: true,
+    });
+    const before = structuredClone(db.memberships);
+    await expect(transferMembership(db, input)).rejects.toMatchObject({
+      code: "MEMBERSHIP_EXISTS",
+    });
+    expect(db.memberships).toEqual(before);
+  });
+
+  it("keeps a coordinator when both try to transfer concurrently", async () => {
+    const db = transferDb();
+    await db.membership.update({
+      where: { id: "m_staff_a" },
+      data: { role: "COORDINATOR" },
+    });
+    const results = await Promise.allSettled([
+      transferMembership(db, input),
+      transferMembership(db, { ...input, membershipId: "m_coord_a" }),
+    ]);
+    expect(results).toContainEqual({
+      status: "rejected",
+      reason: expect.objectContaining({ code: "LAST_COORDINATOR" }),
+    });
+    expect(
+      db.memberships.filter(
+        (row) => row.clubId === "club_a" && row.role === "COORDINATOR"
+      )
+    ).toHaveLength(1);
+    expect(
+      db.memberships.filter((row) => row.clubId === "club_b")
+    ).toHaveLength(1);
+  });
+
+  it("moves one Membership and keeps the chosen destination role", async () => {
+    const db = transferDb();
     const moved = await transferMembership(db, {
       actor: { kind: "platform" },
       membershipId: "m_staff_a",
@@ -1484,7 +1578,7 @@ describe("transferMembership", () => {
   });
 
   it("refuses when the origin would lose its Last Coordinator", async () => {
-    const db = seedClub();
+    const db = transferDb();
     await expect(
       transferMembership(db, {
         actor: { kind: "platform" },
@@ -1499,7 +1593,7 @@ describe("transferMembership", () => {
   });
 
   it("refuses the same Club as destination", async () => {
-    const db = seedClub();
+    const db = transferDb();
     await expect(
       transferMembership(db, {
         actor: { kind: "platform" },
