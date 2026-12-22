@@ -1,14 +1,17 @@
+import { evaluateAndEmitCareAlert } from "@repo/database/care-alerts";
 import { StaffIdentityError } from "@repo/database/staff-identity";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-function noop(): void {
-  // intentionally empty
-}
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
   issueStaffInvitation: vi.fn(),
+  requestPasswordReset: vi.fn(),
   resendStaffInvitation: vi.fn(),
   cancelStaffInvitation: vi.fn(),
   revokeMembership: vi.fn(),
@@ -36,6 +39,14 @@ vi.mock("@repo/database", () => ({
   database: {},
 }));
 
+vi.mock(import("@repo/database/age-band-policy"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    resolveAgeBandPolicy: actual.computeResolvedAgeBandPolicy,
+  };
+});
+
 vi.mock("@repo/database/staff-identity", async () => {
   const actual = await vi.importActual<
     typeof import("@repo/database/staff-identity")
@@ -43,6 +54,7 @@ vi.mock("@repo/database/staff-identity", async () => {
   return {
     ...actual,
     issueStaffInvitation: stubs.issueStaffInvitation,
+    requestPasswordReset: stubs.requestPasswordReset,
     resendStaffInvitation: stubs.resendStaffInvitation,
     cancelStaffInvitation: stubs.cancelStaffInvitation,
     revokeMembership: stubs.revokeMembership,
@@ -56,6 +68,41 @@ import {
   resendClubStaffInvitation,
   revokeClubMembership,
 } from "@/features/settings/actions/staff-invite-actions";
+import { requestStaffPasswordReset } from "@/features/settings/actions/staff-password-actions";
+
+it("keeps reset responses neutral and logs free of request details", async () => {
+  const info = vi.spyOn(console, "info");
+  stubs.requestPasswordReset
+    .mockResolvedValueOnce({
+      emailIntent: { to: "staff@a.test", resetUrl: "/reset-password/secret" },
+    })
+    .mockResolvedValueOnce({ emailIntent: null });
+  const result = await requestStaffPasswordReset("staff@a.test");
+  expect(result).toEqual({ success: true });
+  expect(await requestStaffPasswordReset("absent@a.test")).toEqual(result);
+  expect(info).not.toHaveBeenCalled();
+});
+
+it("stores an eligible care alert without logging Guardian delivery", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  const info = vi.spyOn(console, "info");
+  const create = vi.fn();
+  const result = await evaluateAndEmitCareAlert({
+    playerId: "player-1",
+    playerDisplayName: "Alex",
+    teamTimezone: "Europe/Madrid",
+    teamAgeBandPolicy: null,
+    clubAgeBandPolicy: null,
+    reminderConsentPolicy: null,
+    ageBandOverride: "GUIDED",
+    signals: { physioAlert: true },
+    checkInCompleted: true,
+    db: { careAlertDispatch: { create } },
+  });
+  expect(result.emitted).toEqual(["INJURY_PAIN"]);
+  expect(create.mock.calls[0]?.[0].data.playerId).toBe("player-1");
+  expect(info).not.toHaveBeenCalled();
+});
 
 describe("issueClubStaffInvitation", () => {
   beforeEach(() => {
@@ -108,8 +155,8 @@ describe("issueClubStaffInvitation", () => {
     expect(stubs.revalidatePath).toHaveBeenCalledWith("/settings/usuarios");
   });
 
-  it("logs delivery without the accept URL or token", async () => {
-    const info = vi.spyOn(console, "info").mockImplementation(noop);
+  it("returns a link for manual copying without logging invitation details", async () => {
+    const info = vi.spyOn(console, "info");
     stubs.getCurrentStaffContext.mockResolvedValue({
       user: { id: "u1" },
       club: { id: "club_a" },
@@ -125,13 +172,9 @@ describe("issueClubStaffInvitation", () => {
         acceptUrl: "https://app.test/invite/secret",
       },
     });
-    await issueClubStaffInvitation("club_a", "a@b.test", "STAFF");
-    const logged = info.mock.calls.flat().map(String).join(" ");
-    expect(logged).toContain("staff_invitation");
-    expect(logged).toContain("a@b.test");
-    expect(logged).not.toContain("secret");
-    expect(logged).not.toContain("/invite/");
-    info.mockRestore();
+    const invite = issueClubStaffInvitation("club_a", "a@b.test", "STAFF");
+    expect((await invite).acceptUrl).toBe("https://app.test/invite/secret");
+    expect(info).not.toHaveBeenCalled();
   });
 
   it("surfaces StaffIdentityError messages in Spanish", async () => {
