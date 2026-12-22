@@ -16,6 +16,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -135,9 +136,12 @@ const updatePlayerSchema = z.object({
     "ILL",
     "UNAVAILABLE",
   ]),
-  dateOfBirth: optionalDateOfBirth,
-  playingPosition: optionalPlayingPositionSchema,
-  shirtNumber: optionalShirtNumberSchema,
+  dateOfBirth: z.union([z.undefined(), optionalDateOfBirth.nullable()]),
+  playingPosition: z.union([
+    z.undefined(),
+    optionalPlayingPositionSchema.nullable(),
+  ]),
+  shirtNumber: z.union([z.undefined(), optionalShirtNumberSchema.nullable()]),
   reminderConsentAction: reminderConsentActionSchema.default("LEAVE"),
 });
 
@@ -150,9 +154,9 @@ export async function updatePlayer(
       id: formData.get("id"),
       name: formData.get("name"),
       status: formData.get("status"),
-      dateOfBirth: formData.get("dateOfBirth") || undefined,
-      playingPosition: formData.get("playingPosition") || undefined,
-      shirtNumber: formData.get("shirtNumber") || undefined,
+      dateOfBirth: blankToNull(formData.get("dateOfBirth")),
+      playingPosition: blankToNull(formData.get("playingPosition")),
+      shirtNumber: blankToNull(formData.get("shirtNumber")),
       reminderConsentAction: formData.get("reminderConsentAction") || "LEAVE",
     });
 
@@ -199,8 +203,10 @@ export async function updatePlayer(
           name: parsed.data.name,
           status: parsed.data.status as PlayerStatus,
           dateOfBirth: parsed.data.dateOfBirth,
-          playingPosition: parsed.data
-            .playingPosition as PlayingPosition | null,
+          playingPosition: parsed.data.playingPosition as
+            | PlayingPosition
+            | null
+            | undefined,
           shirtNumber: parsed.data.shirtNumber,
           ...(nextConsentState
             ? { reminderConsentState: nextConsentState }

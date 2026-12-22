@@ -6,6 +6,7 @@ import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
 import { createdSessionHref, sessionOpenHref } from "../session-open";
 import { type TrainingDayName, trainingDayName } from "../training-day-name";
@@ -31,14 +32,6 @@ const moveSessionSchema = z.object({
 function toDraftStart(value: string): Date | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function blankToNull(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 async function trainingNameForNewSession(
@@ -70,10 +63,14 @@ export async function createSession(
       return { success: false, error: "Equipo no encontrado" };
     }
 
+    const opponentInput = formData.get("opponent");
     const parsed = createSessionSchema.safeParse({
       type: formData.get("type"),
       startsAt: formData.get("startsAt"),
-      opponent: blankToNull(formData.get("opponent")) ?? undefined,
+      opponent:
+        typeof opponentInput === "string"
+          ? opponentInput.trim() || undefined
+          : undefined,
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!(parsed.success && startsAt)) {
@@ -165,22 +162,28 @@ export async function moveSession(input: {
   }
 }
 
+const reminderMinutesSchema = z
+  .string()
+  .pipe(z.coerce.number<string>().int().min(0).max(1440))
+  .nullish();
+
 const updateSessionSchema = z
   .object({
     sessionId: z.string().min(1),
     title: z.string().min(2).max(100),
     description: z
       .string()
+      .trim()
       .max(280, "La descripción admite 280 caracteres.")
-      .nullable(),
+      .nullish(),
     type: z.enum(["TRAINING", "MATCH", "RECOVERY", "OTHER"]),
     visibility: z.enum(["TEAM_PRIVATE", "CLUB_SHARED"]),
-    location: z.string().max(150).optional(),
-    notes: z.string().max(1000).optional(),
+    location: z.string().max(150).nullish(),
+    notes: z.string().max(1000).nullish(),
     startsAt: z.string().min(1),
     endsAt: z.string().min(1),
-    preReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
-    postReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
+    preReminderMinutes: reminderMinutesSchema,
+    postReminderMinutes: reminderMinutesSchema,
     scope: z.enum(["instance", "futureAndCurrent"]).default("instance"),
   })
   .refine(
@@ -208,12 +211,12 @@ export async function updateSession(
       description: blankToNull(formData.get("description")),
       type: formData.get("type"),
       visibility: formData.get("visibility"),
-      location: formData.get("location") || undefined,
-      notes: formData.get("notes") || undefined,
+      location: blankToNull(formData.get("location")),
+      notes: blankToNull(formData.get("notes")),
       startsAt: formData.get("startsAt"),
       endsAt: formData.get("endsAt"),
-      preReminderMinutes: formData.get("preReminderMinutes") || undefined,
-      postReminderMinutes: formData.get("postReminderMinutes") || undefined,
+      preReminderMinutes: blankToNull(formData.get("preReminderMinutes")),
+      postReminderMinutes: blankToNull(formData.get("postReminderMinutes")),
       scope: formData.get("scope") || undefined,
     });
 

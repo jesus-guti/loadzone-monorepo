@@ -23,6 +23,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
 
 export type InjuryActionResult = {
   success: boolean;
@@ -57,7 +58,7 @@ const updateInjurySchema = z.object({
   injuryId: z.string().min(1),
   startDate: CIVIL_DATE,
   cause: z.string().trim().min(1, "La causa es obligatoria").max(500),
-  regionDetail: z.string().trim().max(1000).optional(),
+  regionDetail: z.string().trim().max(1000).nullish(),
   regionIds: regionIdsSchema,
 });
 
@@ -77,8 +78,8 @@ const deleteInjurySchema = z.object({
 /** Interim team `/injuries` triage until JES-52. */
 const triageInjurySchema = z.object({
   injuryId: z.string(),
-  staffNotes: z.string().max(1000).optional(),
-  endDate: z.string().optional(),
+  staffNotes: z.string().max(1000).nullish(),
+  endDate: z.string().nullish(),
 });
 
 function parseRegionIds(raw: FormDataEntryValue | null): string[] {
@@ -238,7 +239,7 @@ export async function updateInjury(
       injuryId: formData.get("injuryId"),
       startDate: formData.get("startDate"),
       cause: formData.get("cause"),
-      regionDetail: formData.get("regionDetail") || undefined,
+      regionDetail: blankToNull(formData.get("regionDetail")),
       regionIds: parseRegionIds(formData.get("regionIds")),
     });
 
@@ -286,7 +287,7 @@ export async function updateInjury(
         data: {
           startDate: civilDateToUtcMidnight(parsed.data.startDate),
           cause: parsed.data.cause,
-          regionDetail: optionalDetail(parsed.data.regionDetail) ?? null,
+          regionDetail: parsed.data.regionDetail,
         },
       }),
     ]);
@@ -501,8 +502,8 @@ export async function updateInjuryTriage(formData: FormData): Promise<void> {
 
   const parsed = triageInjurySchema.safeParse({
     injuryId: formData.get("injuryId"),
-    staffNotes: formData.get("staffNotes") || undefined,
-    endDate: formData.get("endDate") || undefined,
+    staffNotes: blankToNull(formData.get("staffNotes")),
+    endDate: blankToNull(formData.get("endDate")),
   });
 
   if (!parsed.success) {
@@ -522,18 +523,16 @@ export async function updateInjuryTriage(formData: FormData): Promise<void> {
     throw new Error("No tienes acceso a esta lesión.");
   }
 
-  const endDateRaw = parsed.data.endDate?.trim() ?? "";
-  const endDate =
-    endDateRaw.length === 0 ? null : civilDateToUtcMidnight(endDateRaw);
+  const endDate = parsed.data.endDate;
 
   await database.injury.update({
     where: { id: injury.id },
     data: {
-      staffNotes:
-        parsed.data.staffNotes && parsed.data.staffNotes.length > 0
-          ? parsed.data.staffNotes
-          : null,
-      endDate,
+      staffNotes: parsed.data.staffNotes,
+      endDate:
+        typeof endDate === "string"
+          ? civilDateToUtcMidnight(endDate.trim())
+          : endDate,
     },
   });
 

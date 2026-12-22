@@ -15,6 +15,7 @@ import {
   ACTIVE_TEAM_COOKIE_NAME,
   getCurrentStaffContext,
 } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
 import { teamTimezoneSchema } from "@/lib/team-timezone";
 import {
   DEFAULT_NEW_TEAM_WELLNESS_LIMITS,
@@ -24,7 +25,7 @@ import { parseAgeBandPolicyFromFormData } from "../lib/age-band-policy-form";
 import { parseReminderConsentPolicyFromFormData } from "../lib/reminder-consent-policy-form";
 
 const settingsSchema = z.object({
-  category: z.string().max(100).optional(),
+  category: z.string().max(100).nullish(),
   timezone: teamTimezoneSchema,
   preSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
   postSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
@@ -58,7 +59,7 @@ function readCheckbox(formData: FormData, key: string): boolean {
 
 function getTeamSettingsFormPayload(formData: FormData) {
   return {
-    category: formData.get("category") || undefined,
+    category: blankToNull(formData.get("category")),
     timezone: formData.get("timezone"),
     preSessionReminderMinutes: formData.get("preSessionReminderMinutes"),
     postSessionReminderMinutes: formData.get("postSessionReminderMinutes"),
@@ -121,10 +122,7 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
     await transaction.team.update({
       where: { id: activeTeamId },
       data: {
-        category:
-          parsed.data.category && parsed.data.category.length > 0
-            ? parsed.data.category
-            : null,
+        category: parsed.data.category,
         timezone: parsed.data.timezone,
         preSessionReminderMinutes: parsed.data.preSessionReminderMinutes,
         postSessionReminderMinutes: parsed.data.postSessionReminderMinutes,
