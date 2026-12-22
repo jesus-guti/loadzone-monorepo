@@ -28,6 +28,10 @@
     "test": {
       "dependsOn": ["^test", "^build"]
     },
+    "app#test": {
+      "dependsOn": ["^test", "^build"],
+      "cache": false
+    },
     "@repo/database#test": {
       "dependsOn": ["^test", "build"]
     },
