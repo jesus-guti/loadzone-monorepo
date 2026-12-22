@@ -14,7 +14,6 @@ import {
   revokeMembership,
   type StaffIdentityClient,
   StaffIdentityError,
-  type StaffInvitationEmailIntent,
   type StaffInviteRole,
   staffCanInvite,
 } from "@repo/database/staff-identity";
@@ -39,17 +38,11 @@ function acceptUrlForToken(rawToken: string): string {
   return `${base}/invite/${rawToken}`;
 }
 
-function deliverStaffInvitationIntent(
-  intent: StaffInvitationEmailIntent
-): void {
-  console.info("[staff-invitation]", intent.kind, intent.to);
-}
-
 function asActionError(error: unknown): StaffInviteActionResult {
   if (error instanceof StaffIdentityError) {
     return { success: false, error: error.message };
   }
-  console.error("[staff-invitation]", error);
+  console.error("[staff-invitation]");
   return { success: false, error: "No se pudo completar la acción." };
 }
 
@@ -105,7 +98,6 @@ export async function issueClubStaffInvitation(
       role,
       acceptUrlForToken,
     });
-    deliverStaffInvitationIntent(result.emailIntent);
     revalidatePath("/settings/usuarios");
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };
   } catch (error) {
@@ -128,7 +120,6 @@ export async function resendClubStaffInvitation(
       invitationId,
       acceptUrlForToken,
     });
-    deliverStaffInvitationIntent(result.emailIntent);
     revalidatePath("/settings/usuarios");
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };
   } catch (error) {
