@@ -12,6 +12,7 @@ const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
   sessionFindFirst: vi.fn(),
+  update: vi.fn(),
   playerFindMany: vi.fn(),
   lineupUpsert: vi.fn(),
   playerDeleteMany: vi.fn(),
@@ -32,13 +33,15 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@repo/database", () => ({
   database: {
-    teamSession: { findFirst: stubs.sessionFindFirst },
+    teamSession: { findFirst: stubs.sessionFindFirst, update: stubs.update },
     player: { findMany: stubs.playerFindMany },
     $transaction: stubs.transaction,
   },
 }));
 
-import { saveMatchLineup } from "./actions";
+import { totalMatchMinutesByPlayer } from "@/features/players/total-match-minutes";
+import { setSessionDuration } from "@/features/sessions/actions/set-session-duration";
+import { saveMatchLineup, saveSharedMinutes } from "./actions";
 import type { SubstitutionInput } from "./derive";
 
 const starters = Array.from({ length: 11 }, (_, index) => `p${index}`);
@@ -82,6 +85,7 @@ afterAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   stubs.getCurrentStaffContext.mockResolvedValue({
+    activeTeam: { id: "team-1" },
     teams: [{ id: "team-1" }],
   });
   stubs.sessionFindFirst.mockResolvedValue({
@@ -97,7 +101,8 @@ beforeEach(() => {
     async (query: { where: { id: { in: string[] } } }) =>
       query.where.id.in.map((id) => ({ id }))
   );
-  stubs.lineupUpsert.mockResolvedValue({ id: "lineup-1" });
+  const empty = { players: [], substitutions: [] };
+  stubs.lineupUpsert.mockResolvedValue({ id: "lineup-1", ...empty });
   stubs.transaction.mockImplementation(
     async (run: (tx: LineupTx) => Promise<void>) => {
       await run({
@@ -242,4 +247,120 @@ describe("saveMatchLineup", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("keeps duration and shared training minutes independent on readback", async () => {
+  const sessionId = "session-1";
+  const minutes = { durationMinutes: 45, sharedMinutes: 30 };
+  const session = { id: sessionId, type: "TRAINING", ...minutes };
+  stubs.sessionFindFirst.mockResolvedValue(session);
+  stubs.update.mockImplementation(({ where, data }) => {
+    expect(where.id).toBe(sessionId);
+    return Object.assign(session, data);
+  });
+  const duration = await setSessionDuration({ sessionId, durationMinutes: 80 });
+  expect(duration.success).toBe(true);
+  expect(session).toMatchObject({ durationMinutes: 80, sharedMinutes: 30 });
+  const shared = await saveSharedMinutes({ sessionId, sharedMinutes: 60 });
+  expect(shared.success).toBe(true);
+  expect(session).toMatchObject({ durationMinutes: 80, sharedMinutes: 60 });
+});
+
+it("reconciles derived minutes across lineup edits, rollback and retry", async () => {
+  const manual = { playerId: "p0", status: "ABSENT", notes: "Excused" };
+  type Row = { playerId: string; minutesPlayed: number | null };
+  let state = {
+    players: [] as { playerId: string; role: string }[],
+    substitutions: [] as SubstitutionInput[],
+    rows: {} as Record<string, Row>,
+  };
+  function table<T>(rows: T[]) {
+    return {
+      deleteMany: () => rows.splice(0),
+      createMany: ({ data }: { data: T[] }) => rows.push(...data),
+    };
+  }
+  const commit = vi.fn();
+  stubs.transaction.mockImplementation(async (run) => {
+    const draft = structuredClone(state);
+    const { rows } = draft;
+    await run({
+      matchLineup: { upsert: () => ({ id: "lineup-1", ...state }) },
+      matchLineupPlayer: table(draft.players),
+      matchSubstitution: table(draft.substitutions),
+      sessionAttendance: {
+        upsert: vi.fn(({ create, update }) => {
+          const old = rows[create.playerId];
+          rows[create.playerId] = old ? { ...old, ...update } : create;
+        }),
+        updateMany: vi.fn(({ where, data }) => {
+          const row = rows[where.playerId];
+          if (
+            where.teamSessionId === "session-1" &&
+            row?.minutesPlayed === where.minutesPlayed
+          ) {
+            Object.assign(row, data);
+          }
+        }),
+      },
+    });
+    await commit();
+    state = draft;
+  });
+  const save = async (input: SavedLineup) => {
+    expect(await saveMatchLineup(input)).toEqual({ success: true });
+  };
+  const total = () => {
+    const rows = Object.values(state.rows).map((row) => ({
+      ...row,
+      sessionType: "MATCH" as const,
+      sessionStatus: "SCHEDULED" as const,
+      startsAt: new Date("2020-01-01T12:00Z"),
+    }));
+    const day = "2020-01-01";
+    const season = { startDate: day, endDate: day, timeZone: "UTC" };
+    const ids = Object.keys(state.rows);
+    const totals = totalMatchMinutesByPlayer(ids, rows, season);
+    return Object.values(totals).reduce((a, b) => a + b, 0);
+  };
+  const starterIds = ["B", ...starters.slice(1)];
+  const replacement = { ...lineupInput(), starterIds };
+  await save(lineupInput());
+  expect(total()).toBe(1045);
+  Object.assign(state.rows.p0, manual);
+  await save(replacement);
+  expect(total()).toBe(1045);
+  expect(state.rows.p0).toMatchObject({ ...manual, minutesPlayed: null });
+  expect(state.players.map((p) => p.playerId)).toEqual(starterIds);
+  const ids = Object.keys(state.rows);
+  const credited = ids.filter((id) => state.rows[id].minutesPlayed !== null);
+  expect(new Set(credited)).toEqual(new Set(starterIds));
+  await save({ ...replacement, benchIds: ["bench-1"] });
+  expect(state.rows["bench-1"].minutesPlayed).toBe(0);
+  await save(replacement);
+  expect(state.rows["bench-1"].minutesPlayed).toBeNull();
+  await save(lineupInput());
+  expect(state.rows.p0).toMatchObject({ ...manual, minutesPlayed: 95 });
+  await save(lineupInput(60));
+  expect(state.rows.p0.minutesPlayed).toBe(60);
+  expect(state.rows["bench-1"].minutesPlayed).toBe(35);
+  expect(total()).toBe(1045);
+  const red = { minute: 70, playerOutId: "p0", playerInId: null };
+  await save({ ...lineupInput(), substitutions: [red] });
+  expect(total()).toBe(1020);
+  expect(state.rows["bench-1"].minutesPlayed).toBeNull();
+  const before = structuredClone(state);
+  commit.mockRejectedValueOnce(new Error("commit failed"));
+  const log = vi.spyOn(console, "error").mockImplementationOnce(vi.fn());
+  const failed = await saveMatchLineup(replacement);
+  log.mockRestore();
+  expect(failed.success).toBe(false);
+  expect(state).toEqual(before);
+  await save(replacement);
+  expect(total()).toBe(1045);
+  state.rows.B.minutesPlayed = 42;
+  state.rows.other = { ...manual, playerId: "other", minutesPlayed: 95 };
+  await save(lineupInput());
+  expect(state.rows.B.minutesPlayed).toBe(42);
+  expect(state.rows.other.minutesPlayed).toBe(95);
 });
