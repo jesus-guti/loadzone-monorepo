@@ -161,12 +161,6 @@
   "packages/database/__tests__/care-alerts.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 9d95fd0f3243ad36": 1
   },
-  "packages/database/client.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 80777cf99813ae7f": 1
-  },
-  "packages/database/e2e-client.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 045a7bcc8f45a2a5": 1
-  },
   "packages/database/legacy-body-part-map.ts": {
     "@typescript-eslint/no-unsafe-type-assertion ca83570fef855c23": 1,
     "@typescript-eslint/no-unsafe-type-assertion f6385b985cf29a8e": 1

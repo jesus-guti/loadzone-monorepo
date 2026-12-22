@@ -20,7 +20,7 @@ export { Prisma, PrismaClient } from "./generated/client";
 // WebSocket for Neon (same as main client.ts)
 neonConfig.webSocketConstructor = ws;
 
-const globalForDb = globalThis as unknown as { __e2eDb?: PrismaClient };
+const globalForDb: typeof globalThis & { __e2eDb?: PrismaClient } = globalThis;
 
 function createClient(): PrismaClient {
   const url = process.env.DATABASE_URL;

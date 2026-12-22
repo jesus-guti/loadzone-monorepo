@@ -82,12 +82,6 @@
     "F09 656d81f70e86ebb9": 1,
     "F09 e1263c0ea2fa42c3": 1
   },
-  "packages/database/client.ts": {
-    "F11 80777cf99813ae7f": 1
-  },
-  "packages/database/e2e-client.ts": {
-    "F11 045a7bcc8f45a2a5": 1
-  },
   "packages/storage/index.ts": {
     "F09 2a01138ee639da44": 1,
     "F09 3034ac353663f700": 1,
