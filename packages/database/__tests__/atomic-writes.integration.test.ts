@@ -234,10 +234,10 @@ const hooks = vi.hoisted(() => ({
 const pushDb = db.$extends({
   query: {
     player: {
-      async findUnique({ args, query }) {
-        const player = await query(args);
+      async findMany({ args, query }) {
+        const players = await query(args);
         await hooks.afterPlayerRead();
-        return player;
+        return players;
       },
       update({ args, query }) {
         hooks.beforeConsentWrite();

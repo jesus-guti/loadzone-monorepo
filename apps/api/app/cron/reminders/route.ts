@@ -3,10 +3,9 @@ import {
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
 } from "@repo/database/age-band-policy";
-import { mapInjuryRowsToIntervals } from "@repo/database/injury-status";
+import { injuryNotDeletedWhere } from "@repo/database/injury-visibility";
 import {
-  type InjuryInterval,
-  shouldSkipWellnessReminderForInjury,
+  civilDateToUtcMidnight,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
 import {
@@ -28,44 +27,105 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 const LOOKBACK_MS = 15 * 60 * 1000;
+const REMINDER_PLAYER_BATCH_SIZE = 100;
 
-async function loadInjuryIntervalsByPlayerId(
-  playerIds: string[]
-): Promise<Map<string, InjuryInterval[]>> {
-  const intervalsByPlayerId = new Map<string, InjuryInterval[]>();
-  if (playerIds.length === 0) {
-    return intervalsByPlayerId;
-  }
-
-  const injuries = await database.injury.findMany({
-    where: { playerId: { in: playerIds }, deletedAt: null },
+function findReminderPlayers(input: {
+  playerIds: string[];
+  sessionId: string;
+  sessionDate: Date;
+  dueKinds: ReminderDispatchKind[];
+}) {
+  return database.player.findMany({
+    where: { id: { in: input.playerIds } },
     select: {
-      playerId: true,
-      startDate: true,
-      endDate: true,
+      id: true,
+      dateOfBirth: true,
+      ageBandOverride: true,
+      reminderConsentState: true,
+      team: {
+        select: {
+          timezone: true,
+          ageBandPolicy: true,
+          reminderConsentPolicy: true,
+          club: { select: { ageBandPolicy: true } },
+        },
+      },
+      subscriptions: { select: { id: true }, take: 1 },
+      entries: {
+        where: { date: input.sessionDate },
+        take: 1,
+        select: { preFilledAt: true, postFilledAt: true },
+      },
+      pushDispatches: {
+        where: {
+          teamSessionId: input.sessionId,
+          kind: { in: input.dueKinds },
+          origin: "AUTOMATED",
+        },
+        select: { kind: true },
+      },
     },
   });
+}
 
-  for (const injury of injuries) {
-    const mapped = mapInjuryRowsToIntervals([injury]);
-    const existing = intervalsByPlayerId.get(injury.playerId) ?? [];
-    intervalsByPlayerId.set(injury.playerId, [...existing, ...mapped]);
+type ReminderPlayer = Awaited<ReturnType<typeof findReminderPlayers>>[number];
+
+async function loadReminderPlayers(input: {
+  playerIds: string[];
+  sessionId: string;
+  sessionDate: Date;
+  exemptionDate: Date;
+  dueKinds: ReminderDispatchKind[];
+}) {
+  const playersById = new Map<string, ReminderPlayer>();
+
+  for (
+    let offset = 0;
+    offset < input.playerIds.length;
+    offset += REMINDER_PLAYER_BATCH_SIZE
+  ) {
+    const playerIds = input.playerIds.slice(
+      offset,
+      offset + REMINDER_PLAYER_BATCH_SIZE
+    );
+    const injuries = await database.injury.findMany({
+      where: {
+        ...injuryNotDeletedWhere,
+        playerId: { in: playerIds },
+        startDate: { lte: input.exemptionDate },
+        OR: [{ endDate: null }, { endDate: { gte: input.exemptionDate } }],
+      },
+      select: { playerId: true },
+    });
+    const injured = new Set(injuries.map(({ playerId }) => playerId));
+    const eligibleIds = playerIds.filter((id) => !injured.has(id));
+    if (eligibleIds.length === 0) {
+      continue;
+    }
+
+    const players = await findReminderPlayers({
+      playerIds: eligibleIds,
+      sessionId: input.sessionId,
+      sessionDate: input.sessionDate,
+      dueKinds: input.dueKinds,
+    });
+
+    for (const player of players) {
+      playersById.set(player.id, player);
+    }
   }
 
-  return intervalsByPlayerId;
+  return playersById;
 }
 
 async function dispatchReminderForPlayers(input: {
   playerIds: string[];
+  playersById: ReadonlyMap<string, ReminderPlayer>;
   teamSessionId: string;
   kind: ReminderDispatchKind;
   sessionTitle: string;
   timeZone: string;
-  /** Team.timezone civil day D for injury exemption (JES-32 / JES-53). */
-  exemptionCivilDay: string;
-  injuryIntervalsByPlayerId: ReadonlyMap<string, InjuryInterval[]>;
   now: Date;
-  sessionDate: Date;
 }) {
   let sent = 0;
   let uncertain = 0;
@@ -77,57 +137,11 @@ async function dispatchReminderForPlayers(input: {
   };
 
   for (const playerId of input.playerIds) {
-    const intervals = input.injuryIntervalsByPlayerId.get(playerId) ?? [];
-    if (
-      shouldSkipWellnessReminderForInjury({
-        injuryIntervals: intervals,
-        civilDayIso: input.exemptionCivilDay,
-      })
-    ) {
-      continue;
-    }
-
-    const player = await database.player.findUnique({
-      where: { id: playerId },
-      select: {
-        id: true,
-        dateOfBirth: true,
-        ageBandOverride: true,
-        reminderConsentState: true,
-        team: {
-          select: {
-            timezone: true,
-            ageBandPolicy: true,
-            reminderConsentPolicy: true,
-            club: { select: { ageBandPolicy: true } },
-          },
-        },
-        subscriptions: { select: { id: true }, take: 1 },
-        entries: {
-          where: { date: input.sessionDate },
-          take: 1,
-          select: {
-            preFilledAt: true,
-            postFilledAt: true,
-          },
-        },
-        pushDispatches: {
-          where: {
-            teamSessionId: input.teamSessionId,
-            kind: input.kind,
-            origin: "AUTOMATED",
-          },
-          take: 1,
-          select: { id: true },
-        },
-      },
-    });
-
+    const player = input.playersById.get(playerId);
     if (!player) {
       continue;
     }
 
-    const timeZone = input.timeZone || player.team.timezone || "Europe/Madrid";
     const entry = player.entries[0];
     const effectiveAgePolicy = resolveEffectiveAgeBandPolicy({
       teamPolicy: player.team.ageBandPolicy,
@@ -149,13 +163,15 @@ async function dispatchReminderForPlayers(input: {
     const gate = assertCanSendReminder({
       origin: "AUTOMATED",
       now: input.now,
-      timeZone,
+      timeZone: input.timeZone,
       obligationComplete: isObligationComplete({
         kind: input.kind,
         preFilledAt: entry?.preFilledAt,
         postFilledAt: entry?.postFilledAt,
       }),
-      hasOriginDispatch: player.pushDispatches.length > 0,
+      hasOriginDispatch: player.pushDispatches.some(
+        (dispatch) => dispatch.kind === input.kind
+      ),
       mayDeliverByConsent: mayDeliverPlayerReminder({
         resolvedAge,
         reminderConsentPolicy,
@@ -202,17 +218,6 @@ async function dispatchReminderForPlayers(input: {
   }
 
   return { sent, uncertain };
-}
-
-function sessionCalendarDate(startsAt: Date, timeZone: string): Date {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const ymd = formatter.format(startsAt);
-  return new Date(`${ymd}T00:00:00.000Z`);
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -274,69 +279,61 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     const sessionTimeZone =
       session.timezone || session.team.timezone || "Europe/Madrid";
-    const teamTimeZone = session.team.timezone || "Europe/Madrid";
-    const sessionDate = sessionCalendarDate(session.startsAt, sessionTimeZone);
-    // Exemption clock is Team.timezone (JES-32), even when session TZ drives timing.
-    const exemptionCivilDay = toCivilDateString(session.startsAt, teamTimeZone);
-    const injuryIntervalsByPlayerId =
-      await loadInjuryIntervalsByPlayerId(playerIds);
-
-    if (session.preReminderMinutes != null) {
-      const preTarget = new Date(
-        session.startsAt.getTime() - session.preReminderMinutes * 60 * 1000
-      );
-
-      if (
-        isAutomatedReminderDue({
-          configuredTarget: preTarget,
-          now,
-          timeZone: sessionTimeZone,
-          lookbackMs: LOOKBACK_MS,
-        })
-      ) {
-        const result = await dispatchReminderForPlayers({
-          playerIds,
-          teamSessionId: session.id,
-          kind: "PRE_SESSION",
-          sessionTitle: session.title,
-          timeZone: sessionTimeZone,
-          exemptionCivilDay,
-          injuryIntervalsByPlayerId,
-          now,
-          sessionDate,
-        });
-        totalSent += result.sent;
-        totalUncertain += result.uncertain;
-      }
+    const dueKinds: ReminderDispatchKind[] = [];
+    if (
+      session.preReminderMinutes != null &&
+      isAutomatedReminderDue({
+        configuredTarget: new Date(
+          session.startsAt.getTime() - session.preReminderMinutes * 60 * 1000
+        ),
+        now,
+        timeZone: sessionTimeZone,
+        lookbackMs: LOOKBACK_MS,
+      })
+    ) {
+      dueKinds.push("PRE_SESSION");
+    }
+    if (
+      session.postReminderMinutes != null &&
+      isAutomatedReminderDue({
+        configuredTarget: new Date(
+          session.endsAt.getTime() + session.postReminderMinutes * 60 * 1000
+        ),
+        now,
+        timeZone: sessionTimeZone,
+        lookbackMs: LOOKBACK_MS,
+      })
+    ) {
+      dueKinds.push("POST_SESSION");
+    }
+    if (dueKinds.length === 0) {
+      continue;
     }
 
-    if (session.postReminderMinutes != null) {
-      const postTarget = new Date(
-        session.endsAt.getTime() + session.postReminderMinutes * 60 * 1000
-      );
-
-      if (
-        isAutomatedReminderDue({
-          configuredTarget: postTarget,
-          now,
-          timeZone: sessionTimeZone,
-          lookbackMs: LOOKBACK_MS,
-        })
-      ) {
-        const result = await dispatchReminderForPlayers({
-          playerIds,
-          teamSessionId: session.id,
-          kind: "POST_SESSION",
-          sessionTitle: session.title,
-          timeZone: sessionTimeZone,
-          exemptionCivilDay,
-          injuryIntervalsByPlayerId,
-          now,
-          sessionDate,
-        });
-        totalSent += result.sent;
-        totalUncertain += result.uncertain;
-      }
+    const teamTimeZone = session.team.timezone || "Europe/Madrid";
+    const playersById = await loadReminderPlayers({
+      playerIds,
+      sessionId: session.id,
+      sessionDate: civilDateToUtcMidnight(
+        toCivilDateString(session.startsAt, sessionTimeZone)
+      ),
+      exemptionDate: civilDateToUtcMidnight(
+        toCivilDateString(session.startsAt, teamTimeZone)
+      ),
+      dueKinds,
+    });
+    for (const kind of dueKinds) {
+      const result = await dispatchReminderForPlayers({
+        playerIds,
+        playersById,
+        teamSessionId: session.id,
+        kind,
+        sessionTitle: session.title,
+        timeZone: sessionTimeZone,
+        now,
+      });
+      totalSent += result.sent;
+      totalUncertain += result.uncertain;
     }
   }
 
