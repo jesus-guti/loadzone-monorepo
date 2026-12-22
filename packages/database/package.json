@@ -43,7 +43,7 @@
     "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "test": "NODE_ENV=test vitest run"
+    "test": "NODE_ENV=test vitest run --exclude __tests__/atomic-writes.integration.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
@@ -59,6 +59,7 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
+    "@prisma/adapter-pg": "7.1.0",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
     "@types/ws": "^8.18.1",

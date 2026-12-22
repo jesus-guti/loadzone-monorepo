@@ -1,0 +1,257 @@
+{
+  "apps/app/__tests__/age-band-settings-actions.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 0bef6c9e0bd286ea": 1
+  },
+  "apps/app/__tests__/export-team-wellness-csv-action.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 4e7196f79d474ea6": 1
+  },
+  "apps/app/__tests__/injury-actions.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 57f7b056babb5391": 1
+  },
+  "apps/app/__tests__/markdown-links.test.ts": {
+    "@typescript-eslint/no-floating-promises 940037cdf40a4e49": 1
+  },
+  "apps/app/__tests__/promote-pain-alert-contract.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 163b149eec0bfa50": 1
+  },
+  "apps/app/__tests__/wellness-csv-answer-text.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 406843f09246f685": 1
+  },
+  "apps/app/app/(authenticated)/clubs/[clubId]/page.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/app/(authenticated)/clubs/page.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/app/(authenticated)/settings/platform/page.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 6dec1358956b6828": 1
+  },
+  "apps/app/app/(authenticated)/settings/usuarios/page.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 9ddb736a733b786c": 1
+  },
+  "apps/app/app/prototype/form-system/_components/create-team-pilot.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion fc0bf7533999a4d5": 1
+  },
+  "apps/app/app/prototype/form-system/_components/use-prototype-autosave.ts": {
+    "@typescript-eslint/no-floating-promises 32a3e45f19b1339e": 1,
+    "@typescript-eslint/no-floating-promises 9ff398b41bb498d6": 1,
+    "@typescript-eslint/no-floating-promises fa75e24ca789679b": 1
+  },
+  "apps/app/app/prototype/form-system/_components/wellness-autosave-pilot.tsx": {
+    "@typescript-eslint/no-floating-promises 173619cb92cbdf98": 1,
+    "@typescript-eslint/no-floating-promises 41ec2d819e567d4c": 1,
+    "@typescript-eslint/no-floating-promises 4b881a66c2d5dcaa": 1,
+    "@typescript-eslint/no-floating-promises 69279ab21862490a": 1,
+    "@typescript-eslint/no-floating-promises 9052db964dc33f34": 1,
+    "@typescript-eslint/no-floating-promises b8734bf1ff77b6c1": 1,
+    "@typescript-eslint/no-floating-promises ef573242906f7a2b": 1,
+    "@typescript-eslint/no-floating-promises efb2d688afae6dde": 1,
+    "@typescript-eslint/no-unsafe-type-assertion 6ff7067e8e361974": 2
+  },
+  "apps/app/components/layouts/edit-profile-dialog.tsx": {
+    "@typescript-eslint/no-floating-promises 4e3f328a82566fcc": 1
+  },
+  "apps/app/components/layouts/settings-volver-link.tsx": {
+    "react-hooks/set-state-in-effect ca5c15cfea67e7a5": 1
+  },
+  "apps/app/components/layouts/team-branding.tsx": {
+    "react-hooks/set-state-in-effect b2fa3e62f9451345": 1
+  },
+  "apps/app/features/analysis/components/analysis-chat.tsx": {
+    "@typescript-eslint/no-floating-promises 3e5a48b19ab355b1": 1
+  },
+  "apps/app/features/auth/sign-in-collage.test.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 5a507194242c6b72": 1
+  },
+  "apps/app/features/clubs/actions.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/features/injuries/actions/injury-actions.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 32450823a9232b9d": 1
+  },
+  "apps/app/features/injuries/components/close-injury-dialog.tsx": {
+    "react-hooks/set-state-in-effect 47525a7be5c7ddbd": 1
+  },
+  "apps/app/features/injuries/components/dismiss-pain-alert-button.tsx": {
+    "@typescript-eslint/no-floating-promises e46d9b293bc6b1c3": 1
+  },
+  "apps/app/features/injuries/components/injury-log-form.tsx": {
+    "react-hooks/exhaustive-deps b4a4b1690b8e20c5": 1
+  },
+  "apps/app/features/injuries/lib/team-injuries-list.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 461ce4234affab0e": 1
+  },
+  "apps/app/features/minutes/match-lineup-editor.tsx": {
+    "react-hooks/set-state-in-effect 34dfc0a3a6a8909b": 1
+  },
+  "apps/app/features/players/components/excused-absence-form.tsx": {
+    "react-hooks/set-state-in-effect 18a5c4d0d9cf3843": 1
+  },
+  "apps/app/features/primeros-pasos/hooks/use-primeros-pasos-chrome.ts": {
+    "react-hooks/set-state-in-effect 490a6b60df745a21": 1
+  },
+  "apps/app/features/sessions/components/attendance-form.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 4234df07e5708662": 2
+  },
+  "apps/app/features/sessions/components/edit-session-form.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 1e81920fa47b0f4d": 1,
+    "@typescript-eslint/no-unsafe-type-assertion 7d1250fde83be605": 1
+  },
+  "apps/app/features/sessions/components/session-duration-banner.tsx": {
+    "@typescript-eslint/no-floating-promises 4cb5391cb87633c1": 1
+  },
+  "apps/app/features/settings/actions/platform-actions.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/actions/staff-invite-actions.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/actions/staff-password-actions.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/components/cuenta-settings-form.tsx": {
+    "@typescript-eslint/no-floating-promises c5af213fcc76afbe": 1
+  },
+  "apps/app/features/settings/components/questionnaire-builder.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 2e5fbf3030623350": 1
+  },
+  "apps/app/features/settings/components/staff-invites-section.tsx": {
+    "@typescript-eslint/no-floating-promises 39540c34502a956c": 1,
+    "@typescript-eslint/no-unsafe-type-assertion 9551666251fcf5fb": 1
+  },
+  "apps/app/features/settings/hooks/use-settings-autosave.ts": {
+    "@typescript-eslint/no-floating-promises 101ed2f73b41e8ff": 1,
+    "@typescript-eslint/no-floating-promises c9859d99e1447625": 1,
+    "@typescript-eslint/no-floating-promises d230f22e371cfc7f": 1
+  },
+  "apps/app/features/teams/actions/create-team.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 33f91e21a68459ab": 1
+  },
+  "apps/app/lib/settings-volver.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 051a268867d43a92": 4
+  },
+  "apps/app/proxy.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 44c9c573efb0f2fb": 1
+  },
+  "apps/player/app/[token]/components/push-prompt.tsx": {
+    "@typescript-eslint/no-floating-promises 1a87c9c5d125eb46": 1
+  },
+  "apps/player/app/[token]/components/question-input.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 0aa6421e8714768f": 4,
+    "@typescript-eslint/no-unsafe-type-assertion 40aa076ac203dd80": 1,
+    "@typescript-eslint/no-unsafe-type-assertion cca20a6cdc7f68c6": 1
+  },
+  "apps/player/app/[token]/components/session-page.tsx": {
+    "@typescript-eslint/no-floating-promises 1d7fe5c5f060bdfa": 1,
+    "react-hooks/set-state-in-effect ee55d198e44e5415": 1
+  },
+  "apps/player/app/[token]/components/token-persistence.tsx": {
+    "@typescript-eslint/no-floating-promises 75485bf024fbdf08": 1
+  },
+  "apps/player/app/[token]/prototype-dd-05/index.tsx": {
+    "react-hooks/set-state-in-effect a22af8f6ee4f035f": 1
+  },
+  "apps/player/app/[token]/prototype-dd-05/switcher.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 360493981d01f7ad": 1
+  },
+  "apps/player/app/components/install-prompt.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 5a56e8ba3c1b81fe": 1,
+    "@typescript-eslint/no-unsafe-type-assertion cbd763b9c0d154f3": 1,
+    "react-hooks/set-state-in-effect 7d714e67f60c7f7e": 1
+  },
+  "apps/player/app/lib/offline-store.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 3bd35c17050d1837": 1
+  },
+  "apps/player/app/page.tsx": {
+    "react-hooks/set-state-in-effect 708352c182a46d85": 1
+  },
+  "apps/player/e2e/tests/player-checkin.spec.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion be2a2b992eb328e6": 1
+  },
+  "apps/web/app/[locale]/legal/[slug]/page.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 9c9a1714756ac340": 1,
+    "@typescript-eslint/no-unsafe-type-assertion a9e74e6e243c357f": 1
+  },
+  "packages/ai/tools/detect-anomalies.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion d5bda00f2385ddeb": 1,
+    "@typescript-eslint/no-unsafe-type-assertion eafd2ad7748f9f8b": 1
+  },
+  "packages/ai/tools/player-risk.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion cdad9345000e6a8f": 1
+  },
+  "packages/auth/components/sign-in.tsx": {
+    "@typescript-eslint/no-floating-promises 4d1cff946adc0190": 1,
+    "react-hooks/set-state-in-effect 0b76c9a5db6ca146": 1
+  },
+  "packages/auth/server.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 1c8de0c982c7080f": 1,
+    "@typescript-eslint/no-unsafe-type-assertion 97a2bab700bd3d8f": 1
+  },
+  "packages/database/__tests__/care-alerts.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 9d95fd0f3243ad36": 1
+  },
+  "packages/database/__tests__/staff-identity.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 1f18371850404481": 6
+  },
+  "packages/database/check-in-questionnaire-store.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 0bd9bbf3e1696820": 1
+  },
+  "packages/database/client.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 80777cf99813ae7f": 1
+  },
+  "packages/database/e2e-client.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 045a7bcc8f45a2a5": 1
+  },
+  "packages/database/legacy-body-part-map.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion ca83570fef855c23": 1,
+    "@typescript-eslint/no-unsafe-type-assertion f6385b985cf29a8e": 1
+  },
+  "packages/database/scripts/demo-club/generate.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion c45b19763a912d21": 1,
+    "@typescript-eslint/no-unsafe-type-assertion e21f08bb32fd281e": 2,
+    "@typescript-eslint/no-unsafe-type-assertion ef21cacf1da7b05d": 1
+  },
+  "packages/database/scripts/demo-club/media-store.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion a461d8ef0119b938": 1
+  },
+  "packages/database/scripts/demo-club/seed-writes.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 5070fb94fb2a9db1": 1
+  },
+  "packages/database/scripts/demo-club/seed.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion 8933b4a690d44918": 1
+  },
+  "packages/design-system/components/aspect-ratio.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion fddfbc140add7678": 1
+  },
+  "packages/design-system/components/chart.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 41eb1d24eb76def8": 1,
+    "@typescript-eslint/no-unsafe-type-assertion 725606e810b12e80": 1,
+    "@typescript-eslint/no-unsafe-type-assertion e0de397b57b85c47": 2,
+    "@typescript-eslint/no-unsafe-type-assertion ecfebc90496fccd9": 2
+  },
+  "packages/design-system/components/hover-border-gradient.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 41dda13c56cd63df": 1
+  },
+  "packages/design-system/components/input-group.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 74bf6cedac4caddc": 1
+  },
+  "packages/design-system/components/noise-background.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 08b91eb786708aed": 1
+  },
+  "packages/design-system/components/sidebar.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 4723690e9712a9a8": 1,
+    "@typescript-eslint/no-unsafe-type-assertion ec14fe2f913e3a7f": 1
+  },
+  "packages/design-system/components/sonner.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 550a2156d6cfe208": 1,
+    "@typescript-eslint/no-unsafe-type-assertion c403d82f767780ca": 1
+  },
+  "packages/design-system/components/toggle-group.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 7ad428def59c9362": 1
+  },
+  "packages/storage/__tests__/upload-image-access.test.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion b0dc83c11cc4664c": 1,
+    "@typescript-eslint/no-unsafe-type-assertion bfff1389842fb22f": 1,
+    "@typescript-eslint/no-unsafe-type-assertion d4ff8c741a55a05c": 1
+  }
+}

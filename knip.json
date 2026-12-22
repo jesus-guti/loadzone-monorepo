@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": {
+    ".": { "entry": ["scripts/index.ts", "scripts/cleanup/*.mjs"] },
+    "apps/player": { "entry": ["public/sw.js", "e2e/playwright.config.ts"] },
+    "apps/app": { "entry": ["e2e/playwright.config.ts"] },
+    "packages/*": { "entry": ["index.{ts,tsx}", "__tests__/**/*.test.ts"] }
+  }
+}

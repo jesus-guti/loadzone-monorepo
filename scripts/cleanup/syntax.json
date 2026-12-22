@@ -1,0 +1,151 @@
+{
+  "apps/api/app/api/push/unsubscribe/route.ts": {
+    "F09 884141453c592210": 1
+  },
+  "apps/app/app/(authenticated)/clubs/[clubId]/page.tsx": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/app/(authenticated)/clubs/page.tsx": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/app/(authenticated)/settings/platform/page.tsx": {
+    "F11 6dec1358956b6828": 1
+  },
+  "apps/app/app/(authenticated)/settings/usuarios/page.tsx": {
+    "F11 9ddb736a733b786c": 1
+  },
+  "apps/app/components/layouts/edit-profile-dialog.tsx": {
+    "F09 4d4939c47badd131": 1
+  },
+  "apps/app/features/clubs/actions.ts": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/features/injuries/actions/injury-actions.ts": {
+    "F04 006ffb67451598b6": 1,
+    "F04 4360b74a6d072712": 1,
+    "F04 585c4795846952e5": 2,
+    "F04 c60d4eb3714b25bf": 1,
+    "F11 32450823a9232b9d": 1
+  },
+  "apps/app/features/players/actions/excuse-absence.ts": {
+    "F04 5376a1c47b35cc26": 1
+  },
+  "apps/app/features/players/actions/player-actions.ts": {
+    "F04 576d235b98bbc700": 2,
+    "F04 5841990222f1aa4b": 2,
+    "F04 7216381e83a6244b": 2
+  },
+  "apps/app/features/players/components/copy-token-button.tsx": {
+    "F12 9536d930fabdc8a9": 1
+  },
+  "apps/app/features/sessions/actions/session-actions.ts": {
+    "F04 34fbe67857396461": 1,
+    "F04 3e1b0d28d296f84b": 1,
+    "F04 71a79b869bc32eee": 1,
+    "F04 c2ec1a8cfc9594d9": 1,
+    "F04 e5660a55c0b7df01": 1
+  },
+  "apps/app/features/settings/actions/platform-actions.ts": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/actions/staff-invite-actions.ts": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/actions/staff-password-actions.ts": {
+    "F11 5cb865479371c3f6": 1
+  },
+  "apps/app/features/settings/actions/team-settings.ts": {
+    "F04 1532ce51d8f2d2e3": 1,
+    "F04 3bf443a2549b324e": 1,
+    "F04 4f6861d996de8073": 1,
+    "F04 5aa27290af00fc25": 1,
+    "F04 697074578000dd89": 1,
+    "F04 74be78776234b8c0": 1,
+    "F04 77a16e6d5318465f": 1,
+    "F04 95180188f6ef0dd4": 1,
+    "F04 f5b3cf3b5db3bcbe": 1,
+    "F09 1392deeb752a1da3": 1
+  },
+  "apps/app/features/settings/components/club-branding-card.tsx": {
+    "F09 ca4f89dba17a637c": 1
+  },
+  "apps/app/features/settings/components/club-settings-form.tsx": {
+    "F09 ca4f89dba17a637c": 1
+  },
+  "apps/app/features/settings/components/cuenta-settings-form.tsx": {
+    "F09 ff75c4df925bcb5f": 1
+  },
+  "apps/app/features/settings/components/staff-invites-section.tsx": {
+    "F12 bb4a9473d0423284": 1
+  },
+  "apps/app/features/teams/actions/create-team.ts": {
+    "F04 ed0f1e2cb8bf2e24": 1
+  },
+  "apps/app/lib/pwa-icons.ts": {
+    "F09 e771087082e32236": 1
+  },
+  "apps/app/lib/settings-volver.ts": {
+    "F09 4964ac26457a511b": 1,
+    "F09 6a860e02c97ee29b": 1
+  },
+  "apps/app/proxy.ts": {
+    "F11 44c9c573efb0f2fb": 1
+  },
+  "apps/player/app/[token]/actions/save-pain-alert.ts": {
+    "F04 bffdcf40dbdb0817": 1,
+    "F04 f09868abfe28a145": 1
+  },
+  "apps/player/app/[token]/components/push-prompt.tsx": {
+    "F09 5c5e2cc9981c69d3": 1,
+    "F09 706d7d79b842990e": 1,
+    "F09 cc6454b38a3bcb4c": 1,
+    "F09 d2f45534f7b68192": 1
+  },
+  "apps/player/app/components/install-prompt.tsx": {
+    "F11 5a56e8ba3c1b81fe": 1
+  },
+  "apps/player/app/components/sw-register.tsx": {
+    "F09 3c0dd665743ffabe": 1,
+    "F09 8fb3f42e2865b943": 1,
+    "F09 a48405f4b0b93159": 1
+  },
+  "apps/player/app/lib/offline-store.ts": {
+    "F11 3bd35c17050d1837": 1
+  },
+  "apps/player/app/lib/token-storage.ts": {
+    "F09 0cff006c47b4504a": 1,
+    "F09 92faca2940def00d": 1,
+    "F09 f67b5bd06b7f81a8": 1
+  },
+  "apps/player/public/sw.js": {
+    "F09 1b21456dcb57ce4c": 1
+  },
+  "apps/web/app/[locale]/(home)/components/cases.tsx": {
+    "F12 bd2408de8494f2ea": 1
+  },
+  "apps/web/app/[locale]/(home)/components/testimonials.tsx": {
+    "F12 137af68e3e855701": 1
+  },
+  "packages/auth/components/sign-in.tsx": {
+    "F09 551d7a66b734c964": 1,
+    "F09 656d81f70e86ebb9": 1,
+    "F09 e1263c0ea2fa42c3": 1
+  },
+  "packages/database/check-in-questionnaire-store.ts": {
+    "F11 0bd9bbf3e1696820": 1
+  },
+  "packages/database/client.ts": {
+    "F11 80777cf99813ae7f": 1
+  },
+  "packages/database/e2e-client.ts": {
+    "F11 045a7bcc8f45a2a5": 1
+  },
+  "packages/storage/index.ts": {
+    "F09 2a01138ee639da44": 1,
+    "F09 3034ac353663f700": 1,
+    "F09 31eb10ed1b34cb6e": 1
+  },
+  "packages/storage/pwa-icon-publish.ts": {
+    "F09 bf2f93bc5469cf5d": 1
+  }
+}
