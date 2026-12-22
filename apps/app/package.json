@@ -20,7 +20,6 @@
     "@repo/database": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",
-    "@repo/push-notifications": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/storage": "workspace:*",
     "@repo/streak-cromo": "workspace:*",

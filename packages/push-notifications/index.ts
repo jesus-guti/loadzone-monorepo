@@ -17,5 +17,5 @@ export {
   STAFF_QUIET_HOURS_MESSAGE,
 } from "./anti-nag";
 export { keys } from "./keys";
-export { sendPushToPlayer, sendPushToTeam } from "./send";
+export { PushSetupError, sendPushToPlayer, sendPushToTeam } from "./send";
 export { subscribePush, unsubscribePush } from "./subscribe";

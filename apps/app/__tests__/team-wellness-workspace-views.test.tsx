@@ -16,10 +16,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/features/wellness/actions/remind-pending-players", () => ({
-  remindPendingWellnessPlayers: vi.fn(),
-}));
-
 const PLAYER_NAME_PATTERN = /Jugador Uno/;
 const LISTA_TAB_PATTERN = /Lista/;
 

@@ -19,6 +19,7 @@ import {
   isObligationComplete,
   mayDeliverPlayerReminder,
   PLAYER_REMINDER_COPY,
+  PushSetupError,
   type ReminderDispatchKind,
   sendPushToPlayer,
 } from "@repo/push-notifications";
@@ -65,8 +66,9 @@ async function dispatchReminderForPlayers(input: {
   injuryIntervalsByPlayerId: ReadonlyMap<string, InjuryInterval[]>;
   now: Date;
   sessionDate: Date;
-}): Promise<number> {
+}) {
   let sent = 0;
+  let uncertain = 0;
   const copy = PLAYER_REMINDER_COPY[input.kind];
   const payload = {
     title: copy.title,
@@ -167,21 +169,39 @@ async function dispatchReminderForPlayers(input: {
       continue;
     }
 
-    const result = await sendPushToPlayer(playerId, payload);
-    if (result.sent > 0) {
-      await database.pushDispatch.create({
-        data: {
-          teamSessionId: input.teamSessionId,
-          playerId,
-          kind: input.kind,
-          origin: "AUTOMATED",
-        },
-      });
-      sent += result.sent;
+    const [claim] = await database.pushDispatch.createManyAndReturn({
+      data: {
+        teamSessionId: input.teamSessionId,
+        playerId,
+        kind: input.kind,
+        origin: "AUTOMATED",
+      },
+      skipDuplicates: true,
+      select: { id: true },
+    });
+    if (!claim) {
+      continue;
     }
+
+    const release = () =>
+      database.pushDispatch.deleteMany({ where: { id: claim.id } });
+    const result = await sendPushToPlayer(playerId, payload).catch(
+      async (error: unknown) => {
+        if (error instanceof PushSetupError) {
+          await release();
+        }
+        throw error;
+      }
+    );
+    // A provider can accept a request before the connection times out.
+    if (result.sent === 0 && result.uncertain === 0) {
+      await release();
+    }
+    sent += result.sent;
+    uncertain += result.uncertain;
   }
 
-  return sent;
+  return { sent, uncertain };
 }
 
 function sessionCalendarDate(startsAt: Date, timeZone: string): Date {
@@ -241,6 +261,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   });
 
   let totalSent = 0;
+  let totalUncertain = 0;
 
   for (const session of sessions) {
     const playerIds = session.appliesToAllPlayers
@@ -273,7 +294,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           lookbackMs: LOOKBACK_MS,
         })
       ) {
-        totalSent += await dispatchReminderForPlayers({
+        const result = await dispatchReminderForPlayers({
           playerIds,
           teamSessionId: session.id,
           kind: "PRE_SESSION",
@@ -284,6 +305,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           now,
           sessionDate,
         });
+        totalSent += result.sent;
+        totalUncertain += result.uncertain;
       }
     }
 
@@ -300,7 +323,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           lookbackMs: LOOKBACK_MS,
         })
       ) {
-        totalSent += await dispatchReminderForPlayers({
+        const result = await dispatchReminderForPlayers({
           playerIds,
           teamSessionId: session.id,
           kind: "POST_SESSION",
@@ -311,6 +334,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           now,
           sessionDate,
         });
+        totalSent += result.sent;
+        totalUncertain += result.uncertain;
       }
     }
   }
@@ -319,5 +344,6 @@ export async function GET(request: Request): Promise<NextResponse> {
     success: true,
     processedSessions: sessions.length,
     sent: totalSent,
+    uncertain: totalUncertain,
   });
 }
