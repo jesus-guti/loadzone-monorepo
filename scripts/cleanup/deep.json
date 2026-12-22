@@ -159,9 +159,6 @@
     "@typescript-eslint/no-unsafe-type-assertion cbd763b9c0d154f3": 1,
     "react-hooks/set-state-in-effect 7d714e67f60c7f7e": 1
   },
-  "apps/player/app/lib/offline-store.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 3bd35c17050d1837": 1
-  },
   "apps/player/app/page.tsx": {
     "react-hooks/set-state-in-effect 708352c182a46d85": 1
   },
@@ -229,14 +226,8 @@
     "@typescript-eslint/no-unsafe-type-assertion e0de397b57b85c47": 2,
     "@typescript-eslint/no-unsafe-type-assertion ecfebc90496fccd9": 2
   },
-  "packages/design-system/components/hover-border-gradient.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 41dda13c56cd63df": 1
-  },
   "packages/design-system/components/input-group.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 74bf6cedac4caddc": 1
-  },
-  "packages/design-system/components/noise-background.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 08b91eb786708aed": 1
   },
   "packages/design-system/components/sidebar.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 4723690e9712a9a8": 1,

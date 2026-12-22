@@ -53,9 +53,6 @@
     "F04 f5b3cf3b5db3bcbe": 1,
     "F09 1392deeb752a1da3": 1
   },
-  "apps/app/features/settings/components/club-branding-card.tsx": {
-    "F09 ca4f89dba17a637c": 1
-  },
   "apps/app/features/settings/components/club-settings-form.tsx": {
     "F09 ca4f89dba17a637c": 1
   },
@@ -89,9 +86,6 @@
     "F09 3c0dd665743ffabe": 1,
     "F09 8fb3f42e2865b943": 1,
     "F09 a48405f4b0b93159": 1
-  },
-  "apps/player/app/lib/offline-store.ts": {
-    "F11 3bd35c17050d1837": 1
   },
   "apps/player/app/lib/token-storage.ts": {
     "F09 0cff006c47b4504a": 1,

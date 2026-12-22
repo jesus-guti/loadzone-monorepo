@@ -72,9 +72,6 @@ export const guardianCareSliceSchema = z
 
 export type GuardianCareSlice = z.infer<typeof guardianCareSliceSchema>;
 
-/** @deprecated Use GuardianCareSlice — alias kept for ledger JSON typing during transition. */
-export type ProvisionalCareAlertPayload = GuardianCareSlice;
-
 export const GUARDIAN_CARE_SLICE_KEYS = [
   "playerDisplayName",
   "date",
@@ -204,13 +201,6 @@ export function findStaffOnlyKeysOnGuardianPayload(payload: unknown): string[] {
     }
   }
   return found;
-}
-
-/** @deprecated Prefer findStaffOnlyKeysOnGuardianPayload. */
-export function payloadContainsForbiddenFields(
-  payload: GuardianCareSlice
-): string[] {
-  return findStaffOnlyKeysOnGuardianPayload(payload);
 }
 
 export type CareAlertEvaluationSignals = {

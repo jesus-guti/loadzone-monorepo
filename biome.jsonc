@@ -34,26 +34,6 @@
   },
   "overrides": [
     {
-      "includes": ["packages/design-system/components/moving-border.tsx"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noExplicitAny": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/design-system/components/stateful-button.tsx"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedVariables": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": [
         "packages/database/demo-team-plan.ts",
         "packages/database/scripts/seed-wellness-demo.ts"

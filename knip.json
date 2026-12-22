@@ -2,8 +2,20 @@
   "$schema": "./node_modules/knip/schema.json",
   "workspaces": {
     ".": { "entry": ["scripts/index.ts", "scripts/cleanup/*.mjs"] },
-    "apps/player": { "entry": ["public/sw.js", "e2e/playwright.config.ts"] },
-    "apps/app": { "entry": ["e2e/playwright.config.ts"] },
+    "apps/player": {
+      "entry": [
+        "public/sw.js",
+        "e2e/playwright.config.ts",
+        "e2e/global-setup.ts",
+        "e2e/helpers/seed-test-data.ts"
+      ]
+    },
+    "apps/app": {
+      "entry": [
+        "e2e/playwright.config.ts",
+        "e2e/dashboard.playwright.config.ts"
+      ]
+    },
     "packages/*": { "entry": ["index.{ts,tsx}", "__tests__/**/*.test.ts"] }
   }
 }

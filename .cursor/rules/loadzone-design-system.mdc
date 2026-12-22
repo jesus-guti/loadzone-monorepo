@@ -58,6 +58,6 @@ alwaysApply: true
 
 ## Decorative modules
 
-Keep new decorative compositions app-local. The existing `noise-background`, `moving-border`, `hover-border-gradient`, and `stateful-button` components are available for their existing consumers.
+Keep new decorative compositions app-local.
 
 See [ADR 0001](../../docs/adr/0001-design-system-package-boundary.md) for the shared package boundary.

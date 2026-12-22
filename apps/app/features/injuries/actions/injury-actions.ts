@@ -75,13 +75,6 @@ const deleteInjurySchema = z.object({
   injuryId: z.string().min(1),
 });
 
-/** Interim team `/injuries` triage until JES-52. */
-const triageInjurySchema = z.object({
-  injuryId: z.string(),
-  staffNotes: z.string().max(1000).nullish(),
-  endDate: z.string().nullish(),
-});
-
 function parseRegionIds(raw: FormDataEntryValue | null): string[] {
   if (typeof raw !== "string" || raw.trim().length === 0) {
     return [];
@@ -496,65 +489,6 @@ export async function deleteInjury(
   } catch {
     return { success: false, error: "No se pudo eliminar la lesión." };
   }
-}
-
-/**
- * Interim staff triage on `/injuries` until JES-52 (notes + optional endDate).
- */
-export async function updateInjuryTriage(formData: FormData): Promise<void> {
-  const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) {
-    throw new Error("Equipo no encontrado");
-  }
-
-  const parsed = triageInjurySchema.safeParse({
-    injuryId: formData.get("injuryId"),
-    staffNotes: blankToNull(formData.get("staffNotes")),
-    endDate: blankToNull(formData.get("endDate")),
-  });
-
-  if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Datos no válidos");
-  }
-
-  const injury = await database.injury.findFirst({
-    where: {
-      id: parsed.data.injuryId,
-      teamId: staffContext.activeTeam.id,
-      ...injuryNotDeletedWhere,
-    },
-    select: { id: true, playerId: true },
-  });
-
-  if (!injury) {
-    throw new Error("No tienes acceso a esta lesión.");
-  }
-
-  const endDate = parsed.data.endDate;
-
-  await database.injury.update({
-    where: { id: injury.id },
-    data: {
-      staffNotes: parsed.data.staffNotes,
-      endDate:
-        typeof endDate === "string"
-          ? civilDateToUtcMidnight(endDate.trim())
-          : endDate,
-    },
-  });
-
-  await syncPlayerStatusFromInjuries(database, injury.playerId, {
-    timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
-  });
-
-  await recomputeStreakAfterInjury(
-    injury.playerId,
-    staffContext.activeTeam.id,
-    staffContext.activeTeam.timezone || "Europe/Madrid",
-    staffContext.activeSeason?.id
-  );
-
-  revalidateInjuryPaths(injury.playerId);
 }
 
 const promotePainAlertSchema = z.object({
