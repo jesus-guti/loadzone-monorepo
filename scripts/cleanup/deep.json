@@ -161,9 +161,6 @@
   "packages/database/__tests__/care-alerts.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 9d95fd0f3243ad36": 1
   },
-  "packages/database/check-in-questionnaire-store.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 0bd9bbf3e1696820": 1
-  },
   "packages/database/client.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 80777cf99813ae7f": 1
   },

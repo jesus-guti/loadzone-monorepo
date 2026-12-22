@@ -12,8 +12,8 @@ import {
   presetDraft,
   type QuestionnaireDraft,
   type QuestionnaireItemDraft,
-  type ScalePresentation,
   type SelectOption,
+  scalePresentationSchema,
   validateQuestionnaireDraft,
 } from "./check-in-questionnaire";
 import type { Prisma, PrismaClient } from "./generated/client";
@@ -77,19 +77,6 @@ function toOptions(value: Prisma.JsonValue | null): SelectOption[] | null {
   });
 }
 
-function toPresentation(
-  value: Prisma.JsonValue | null
-): ScalePresentation | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return null;
-  }
-  const kind = value.kind;
-  if (kind !== "digits" && kind !== "icons" && kind !== "letters") {
-    return null;
-  }
-  return value as unknown as ScalePresentation;
-}
-
 export function toVersionItem(row: ItemRow): VersionItem {
   return {
     id: row.id,
@@ -105,7 +92,8 @@ export function toVersionItem(row: ItemRow): VersionItem {
     max: toNumber(row.maxValue),
     step: toNumber(row.step),
     options: toOptions(row.options),
-    presentation: toPresentation(row.presentation),
+    presentation:
+      scalePresentationSchema.safeParse(row.presentation).data ?? null,
   };
 }
 

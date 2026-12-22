@@ -147,13 +147,14 @@ export function isMetricKey(value: unknown): value is MetricKey {
 
 export type SelectOption = { value: string; label: string };
 
-export type ScalePresentation = {
-  kind: "digits" | "icons" | "letters";
-  /** Icon set when kind = icons. */
-  icon?: "star" | "heart" | "bolt" | "smile";
-  lowLabel?: string;
-  highLabel?: string;
-};
+export const scalePresentationSchema = z.object({
+  kind: z.enum(["digits", "icons", "letters"]),
+  icon: z.enum(["star", "heart", "bolt", "smile"]).optional(),
+  lowLabel: z.string().max(40).optional(),
+  highLabel: z.string().max(40).optional(),
+});
+
+export type ScalePresentation = z.infer<typeof scalePresentationSchema>;
 
 /** One item of an unpublished edit (or of a published Version, read back). */
 export type QuestionnaireItemDraft = {
@@ -532,15 +533,7 @@ const itemSchema = z.object({
   max: z.number().finite().nullable().optional(),
   step: z.number().finite().nullable().optional(),
   options: z.array(optionSchema).max(40).nullable().optional(),
-  presentation: z
-    .object({
-      kind: z.enum(["digits", "icons", "letters"]),
-      icon: z.enum(["star", "heart", "bolt", "smile"]).optional(),
-      lowLabel: z.string().max(40).optional(),
-      highLabel: z.string().max(40).optional(),
-    })
-    .nullable()
-    .optional(),
+  presentation: scalePresentationSchema.nullable().optional(),
 });
 
 /** Shape check for drafts arriving from the staff builder. */
