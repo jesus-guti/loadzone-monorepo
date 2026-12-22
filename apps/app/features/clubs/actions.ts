@@ -239,7 +239,7 @@ export async function transferClubMember(
     return gate;
   }
   try {
-    await transferMembership(staffIdentityDb, {
+    await transferMembership(database, {
       actor: { kind: "platform" },
       membershipId,
       destinationClubId,

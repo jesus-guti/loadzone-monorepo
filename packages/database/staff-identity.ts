@@ -396,7 +396,7 @@ async function loadClubStaffMembership(
 }
 
 async function coordinatorCountWouldDropToZero(
-  db: StaffIdentityClient,
+  db: Pick<TransferTransaction, "membership">,
   clubId: string,
   membership: MembershipRow
 ): Promise<boolean> {
@@ -417,7 +417,7 @@ function lastCoordinatorError(): never {
 }
 
 async function requireClub(
-  db: StaffIdentityClient,
+  db: Pick<TransferTransaction, "club">,
   clubId: string
 ): Promise<ClubRow> {
   const club = await db.club.findUnique({
@@ -1232,7 +1232,7 @@ async function allocateClubSlug(
 }
 
 async function cancelPendingInvitationForEmail(
-  db: StaffIdentityClient,
+  db: Pick<TransferTransaction, "staffInvitation">,
   clubId: string,
   email: string
 ): Promise<void> {
@@ -1345,8 +1345,43 @@ export async function attachOperatorMembership(
   return { membershipId: membership.id, role: roleParsed.data };
 }
 
+type TransferTransaction = {
+  club: {
+    findUnique(args: {
+      where: { id: string };
+      select: { id: true; name: true };
+    }): Promise<ClubRow | null>;
+  };
+  user: {
+    findUnique(args: {
+      where: { id: string };
+      select: { email: true };
+    }): Promise<Pick<UserRow, "email"> | null>;
+  };
+  membership: Pick<
+    StaffIdentityClient["membership"],
+    "findFirst" | "findMany" | "create" | "delete"
+  >;
+  staffInvitation: {
+    findFirst(args: {
+      where: { clubId: string; email: string; status: "PENDING" };
+    }): Promise<{ id: string } | null>;
+    update(args: {
+      where: { id: string };
+      data: { status: "CANCELLED" };
+    }): Promise<unknown>;
+  };
+};
+
+type MembershipTransferClient = {
+  readonly $transaction: <T>(
+    work: (tx: TransferTransaction) => Promise<T>,
+    options: { isolationLevel: "Serializable" }
+  ) => Promise<T>;
+};
+
 export async function transferMembership(
-  db: StaffIdentityClient,
+  db: MembershipTransferClient,
   input: {
     readonly actor: StaffIdentityActor;
     readonly membershipId: string;
@@ -1362,56 +1397,65 @@ export async function transferMembership(
       "El rol debe ser Coordinador o Staff."
     );
   }
-  const origin = await db.membership.findFirst({
-    where: { id: input.membershipId },
-  });
-  if (!(origin && isClubStaffRole(origin.role))) {
-    throw new StaffIdentityError(
-      "MEMBERSHIP_NOT_FOUND",
-      "No se encontró esa membresía."
-    );
-  }
-  if (origin.clubId === input.destinationClubId) {
-    throw new StaffIdentityError(
-      "SAME_CLUB",
-      "El destino tiene que ser otro club."
-    );
-  }
-  if (await coordinatorCountWouldDropToZero(db, origin.clubId, origin)) {
-    lastCoordinatorError();
-  }
-  await requireClub(db, input.destinationClubId);
-  const duplicate = await db.membership.findFirst({
-    where: { userId: origin.userId, clubId: input.destinationClubId },
-  });
-  if (duplicate) {
-    throw new StaffIdentityError(
-      "MEMBERSHIP_EXISTS",
-      "Esta persona ya tiene acceso a este club."
-    );
-  }
-  const user = await db.user.findUnique({
-    where: { id: origin.userId },
-    select: { id: true, email: true, name: true, passwordHash: true },
-  });
-  if (!user) {
-    throw new StaffIdentityError("USER_NOT_FOUND", "Usuario no encontrado.");
-  }
-  const created = await db.membership.create({
-    data: {
-      userId: origin.userId,
-      clubId: input.destinationClubId,
-      role: roleParsed.data,
-      hasAllTeams: true,
+  const role = roleParsed.data;
+  return db.$transaction(
+    async (tx) => {
+      const origin = await tx.membership.findFirst({
+        where: { id: input.membershipId },
+      });
+      if (!(origin && isClubStaffRole(origin.role))) {
+        throw new StaffIdentityError(
+          "MEMBERSHIP_NOT_FOUND",
+          "No se encontró esa membresía."
+        );
+      }
+      if (origin.clubId === input.destinationClubId) {
+        throw new StaffIdentityError(
+          "SAME_CLUB",
+          "El destino tiene que ser otro club."
+        );
+      }
+      if (await coordinatorCountWouldDropToZero(tx, origin.clubId, origin)) {
+        lastCoordinatorError();
+      }
+      await requireClub(tx, input.destinationClubId);
+      const duplicate = await tx.membership.findFirst({
+        where: { userId: origin.userId, clubId: input.destinationClubId },
+      });
+      if (duplicate) {
+        throw new StaffIdentityError(
+          "MEMBERSHIP_EXISTS",
+          "Esta persona ya tiene acceso a este club."
+        );
+      }
+      const user = await tx.user.findUnique({
+        where: { id: origin.userId },
+        select: { email: true },
+      });
+      if (!user) {
+        throw new StaffIdentityError(
+          "USER_NOT_FOUND",
+          "Usuario no encontrado."
+        );
+      }
+      const created = await tx.membership.create({
+        data: {
+          userId: origin.userId,
+          clubId: input.destinationClubId,
+          role,
+          hasAllTeams: true,
+        },
+      });
+      await tx.membership.delete({ where: { id: origin.id } });
+      await cancelPendingInvitationForEmail(
+        tx,
+        input.destinationClubId,
+        user.email
+      );
+      return { membershipId: created.id, role };
     },
-  });
-  await db.membership.delete({ where: { id: origin.id } });
-  await cancelPendingInvitationForEmail(
-    db,
-    input.destinationClubId,
-    user.email
+    { isolationLevel: "Serializable" }
   );
-  return { membershipId: created.id, role: roleParsed.data };
 }
 
 export async function deleteStaffUser(
