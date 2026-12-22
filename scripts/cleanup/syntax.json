@@ -82,12 +82,6 @@
     "F04 bffdcf40dbdb0817": 1,
     "F04 f09868abfe28a145": 1
   },
-  "apps/player/app/[token]/components/push-prompt.tsx": {
-    "F09 5c5e2cc9981c69d3": 1,
-    "F09 706d7d79b842990e": 1,
-    "F09 cc6454b38a3bcb4c": 1,
-    "F09 d2f45534f7b68192": 1
-  },
   "apps/player/app/components/install-prompt.tsx": {
     "F11 5a56e8ba3c1b81fe": 1
   },

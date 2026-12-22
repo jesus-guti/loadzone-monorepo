@@ -67,7 +67,10 @@ export function PushPrompt({
   canOptOut,
 }: PushPromptProperties) {
   const [surface, setSurface] = useState<ClientSurface>("loading");
-  const [subscribedLocally, setSubscribedLocally] = useState(false);
+  const [subscriptionEndpoint, setSubscriptionEndpoint] = useState<
+    string | null
+  >(null);
+  const [status, setStatus] = useState<"idle" | "error" | "opted_out">("idle");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -93,9 +96,7 @@ export function PushPrompt({
       try {
         const registration = await navigator.serviceWorker.ready;
         const existing = await registration.pushManager.getSubscription();
-        if (existing) {
-          setSubscribedLocally(true);
-        }
+        setSubscriptionEndpoint(existing?.endpoint ?? null);
       } catch {
         // Keep calm; treat as unsupported browser surface.
         setSurface("unsupported");
@@ -143,26 +144,28 @@ export function PushPrompt({
     );
   }
 
-  const showSubscribed = uiMode === "subscribed" || subscribedLocally;
+  const subscribedLocally = subscriptionEndpoint !== null;
+  const showSubscribed =
+    status !== "opted_out" && (uiMode === "subscribed" || subscribedLocally);
   const showOptOut = showSubscribed && (canOptOut || subscribedLocally);
   const showOptIn =
     !showSubscribed &&
     canSubscribe &&
     (uiMode === "offer_opt_in" || uiMode === "offer_assisted_adult");
 
-  if (!(showOptIn || showOptOut)) {
+  if (!(showOptIn || showOptOut || status === "opted_out")) {
     return null;
   }
 
   async function handleSubscribe() {
     setLoading(true);
+    setStatus("idle");
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         if (permission === "denied") {
           setSurface("denied");
         }
-        setLoading(false);
         return;
       }
 
@@ -170,7 +173,6 @@ export function PushPrompt({
       const vapidKey = env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidKey) {
         setSurface("missing_vapid");
-        setLoading(false);
         return;
       }
 
@@ -193,14 +195,14 @@ export function PushPrompt({
       });
 
       if (!response.ok) {
-        await subscription.unsubscribe().catch(() => null);
-        setLoading(false);
+        setStatus("error");
+        await subscription.unsubscribe();
         return;
       }
 
-      setSubscribedLocally(true);
+      setSubscriptionEndpoint(subscription.endpoint);
     } catch {
-      // Silently fail — calm degradation, no token in UI.
+      setStatus("error");
     } finally {
       setLoading(false);
     }
@@ -208,36 +210,52 @@ export function PushPrompt({
 
   async function handleUnsubscribe() {
     setLoading(true);
+    setStatus("idle");
     try {
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
-      if (!existing) {
-        setSubscribedLocally(false);
-        setLoading(false);
+      const endpoint = existing?.endpoint ?? subscriptionEndpoint;
+      if (!endpoint) {
+        setStatus("error");
         return;
       }
+      setSubscriptionEndpoint(endpoint);
 
-      const endpoint = existing.endpoint;
-      await existing.unsubscribe().catch(() => null);
-
-      await fetch(`${apiUrl}/api/push/unsubscribe`, {
+      const response = await fetch(`${apiUrl}/api/push/unsubscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, endpoint }),
       });
 
-      setSubscribedLocally(false);
+      if (!response.ok) {
+        setStatus("error");
+        return;
+      }
+
+      if (existing && !(await existing.unsubscribe())) {
+        setStatus("error");
+        return;
+      }
+
+      setSubscriptionEndpoint(null);
+      setStatus("opted_out");
     } catch {
-      // Silently fail
+      setStatus("error");
     } finally {
       setLoading(false);
     }
   }
 
+  const action = showOptOut ? handleUnsubscribe : handleSubscribe;
+  const actionLabel = showOptOut ? "Desactivar" : "Activar";
+  const buttonLabel = loading ? "..." : actionLabel;
   const isAssisted = uiMode === "offer_assisted_adult";
   let title = "Activar notificaciones";
   let body = "Recibe recordatorios para rellenar tu registro diario.";
-  if (showOptOut) {
+  if (status === "opted_out") {
+    title = "Recordatorios desactivados en este dispositivo";
+    body = showOptIn ? "Puedes volver a activarlos aquí." : "";
+  } else if (showOptOut) {
     title = "Recordatorios activos";
     body = "Puedes desactivar los recordatorios push cuando quieras.";
   } else if (isAssisted) {
@@ -253,30 +271,34 @@ export function PushPrompt({
           <BellIcon className="h-5 w-5 text-text-brand" weight="regular" />
         </div>
         <div className="flex-1">
-          <p className="font-medium text-sm text-text-primary">{title}</p>
-          <p className="mt-1 text-text-secondary text-xs">{body}</p>
+          <p
+            aria-live="polite"
+            className="font-medium text-sm text-text-primary"
+          >
+            {title}
+          </p>
+          {body.length > 0 && (
+            <p className="mt-1 text-text-secondary text-xs">{body}</p>
+          )}
+          {status === "error" && (
+            <p className="mt-1 text-text-secondary text-xs" role="alert">
+              {showOptOut
+                ? "No se pudieron desactivar los recordatorios. Inténtalo de nuevo."
+                : "No se pudieron activar los recordatorios. Inténtalo de nuevo."}
+            </p>
+          )}
         </div>
-        {showOptOut ? (
+        {showOptOut || showOptIn ? (
           <Button
             className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
             disabled={loading}
-            onClick={handleUnsubscribe}
+            onClick={action}
             size="sm"
             variant="outline"
           >
-            {loading ? "..." : "Desactivar"}
+            {buttonLabel}
           </Button>
-        ) : (
-          <Button
-            className="rounded-full border-border-secondary bg-bg-primary hover:bg-bg-tertiary"
-            disabled={loading}
-            onClick={handleSubscribe}
-            size="sm"
-            variant="outline"
-          >
-            {loading ? "..." : "Activar"}
-          </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );
