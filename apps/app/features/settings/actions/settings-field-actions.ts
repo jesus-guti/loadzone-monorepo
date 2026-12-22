@@ -239,42 +239,39 @@ export async function updateTeamWellnessLimit(input: {
       return fail("Métrica no válida");
     }
 
-    const current = staffContext.activeTeam.wellnessLimits ?? {
-      recovery: null,
-      energy: null,
-      soreness: null,
-      sleepHours: null,
-      sleepQuality: null,
-    };
-
     const rawNumber =
       input.value.trim() === "" ? null : Number(input.value.trim());
     if (rawNumber !== null && !Number.isFinite(rawNumber)) {
       return fail("Umbral no válido");
     }
 
-    const nextLimits = {
-      recovery: current.recovery,
-      energy: current.energy,
-      soreness: current.soreness,
-      sleepHours: current.sleepHours,
-      sleepQuality: current.sleepQuality,
-      [metricParsed.data]: rawNumber,
-    };
+    const id = staffContext.activeTeam.id;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { wellnessLimits } = await database.team.findUniqueOrThrow({
+        where: { id },
+        select: { wellnessLimits: true },
+      });
+      const next = parseWellnessLimits({
+        ...parseWellnessLimits(wellnessLimits),
+        [metricParsed.data]: rawNumber,
+      });
+      if (!next) {
+        return fail("Límites de wellness no válidos");
+      }
 
-    const wellnessLimitsPayload = parseWellnessLimits(nextLimits);
-    if (wellnessLimitsPayload === null) {
-      return fail("Límites de wellness no válidos");
+      const { count } = await database.team.updateMany({
+        where: {
+          id,
+          wellnessLimits: { equals: wellnessLimits ?? Prisma.AnyNull },
+        },
+        data: { wellnessLimits: next },
+      });
+      if (count === 1) {
+        revalidateWellness();
+        return ok();
+      }
     }
-
-    await database.team.update({
-      where: { id: staffContext.activeTeam.id },
-      data: {
-        wellnessLimits: wellnessLimitsPayload as Prisma.InputJsonValue,
-      },
-    });
-    revalidateWellness();
-    return ok();
+    return fail("Los umbrales han cambiado. Vuelve a intentarlo.");
   } catch {
     return fail("No se pudo guardar el umbral.");
   }

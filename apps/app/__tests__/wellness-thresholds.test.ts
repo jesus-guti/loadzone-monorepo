@@ -6,7 +6,6 @@ import type { WellnessLimits } from "@/lib/wellness-limits";
 
 const team = vi.hoisted(() => ({
   findUniqueOrThrow: vi.fn(),
-  update: vi.fn(),
   updateMany: vi.fn(),
 }));
 vi.mock("@repo/database", () => ({
@@ -29,9 +28,6 @@ beforeEach(() => {
     wellnessLimits: stored,
   }));
 
-  team.update.mockImplementation(async ({ data }) => {
-    stored = data.wellnessLimits;
-  });
   team.updateMany.mockImplementation(async ({ where, data }) => {
     if (
       where.id !== "team" ||
@@ -50,6 +46,7 @@ it("keeps both edits when two writers start from the same thresholds", async () 
     updateTeamWellnessLimit({ metric: "soreness", value: "4" }),
   ]);
   expect(results).toEqual([{ success: true }, { success: true }]);
+  expect(team.updateMany).toHaveBeenCalledTimes(3);
   expect(stored).toMatchObject({ energy: 3, soreness: 4 });
 });
 
