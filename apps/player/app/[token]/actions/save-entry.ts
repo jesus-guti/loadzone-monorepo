@@ -330,7 +330,10 @@ async function saveCheckIn(
   );
 
   await persistSubmission(parsed, { physioAlert });
-  const streak = await maybePersistStreak(parsed);
+  const streak = await maybePersistStreak(parsed).catch(() => {
+    console.error("Check-in saved but streak calculation failed");
+    return null;
+  });
 
   // PRE always closed the care loop; POST only when it carries wellness metrics.
   const careResult =
@@ -339,6 +342,9 @@ async function saveCheckIn(
           ...parsed.ctx.care,
           signals: { physioAlert: physioAlert ?? false, wellnessFlags },
           checkInCompleted: true,
+        }).catch(() => {
+          console.error("Check-in saved but care alert evaluation failed");
+          return { careFlagPresent: false };
         })
       : { careFlagPresent: false };
 
