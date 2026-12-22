@@ -8,7 +8,7 @@ export default authMiddleware((request) => {
   return NextResponse.next({
     request: { headers: requestHeaders },
   });
-}) as unknown as NextProxy;
+}) satisfies NextProxy;
 
 export const config = {
   matcher: [

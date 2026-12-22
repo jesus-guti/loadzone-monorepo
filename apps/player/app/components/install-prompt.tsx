@@ -27,7 +27,7 @@ function isIos(): boolean {
   }
   return (
     IOS_USER_AGENT_PATTERN.test(navigator.userAgent) &&
-    !(window as unknown as { MSStream?: unknown }).MSStream
+    !("MSStream" in window && window.MSStream)
   );
 }
 

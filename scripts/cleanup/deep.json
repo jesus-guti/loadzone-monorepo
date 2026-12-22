@@ -51,9 +51,6 @@
   "apps/app/features/auth/sign-in-collage.test.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 5a507194242c6b72": 1
   },
-  "apps/app/features/injuries/actions/injury-actions.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 32450823a9232b9d": 1
-  },
   "apps/app/features/injuries/components/close-injury-dialog.tsx": {
     "react-hooks/set-state-in-effect 47525a7be5c7ddbd": 1
   },
@@ -104,9 +101,6 @@
   "apps/app/lib/settings-volver.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 051a268867d43a92": 4
   },
-  "apps/app/proxy.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 44c9c573efb0f2fb": 1
-  },
   "apps/player/app/[token]/components/push-prompt.tsx": {
     "@typescript-eslint/no-floating-promises 1a87c9c5d125eb46": 1
   },
@@ -129,7 +123,6 @@
     "@typescript-eslint/no-unsafe-type-assertion 360493981d01f7ad": 1
   },
   "apps/player/app/components/install-prompt.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 5a56e8ba3c1b81fe": 1,
     "@typescript-eslint/no-unsafe-type-assertion cbd763b9c0d154f3": 1,
     "react-hooks/set-state-in-effect 7d714e67f60c7f7e": 1
   },

@@ -1,10 +1,7 @@
 "use server";
 
 import { database } from "@repo/database";
-import {
-  BODY_REGION_IDS,
-  type BodyRegionCatalogId,
-} from "@repo/database/body-region-catalog";
+import { BODY_REGION_IDS } from "@repo/database/body-region-catalog";
 import { parseBodyRegionIds } from "@repo/database/create-injury";
 import { syncPlayerStatusFromInjuries } from "@repo/database/injury-status";
 import {
@@ -33,9 +30,7 @@ export type InjuryActionResult = {
 
 const CIVIL_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida");
 
-const bodyRegionIdSchema = z.enum(
-  BODY_REGION_IDS as unknown as [BodyRegionCatalogId, ...BodyRegionCatalogId[]]
-);
+const bodyRegionIdSchema = z.enum(BODY_REGION_IDS);
 
 const regionIdsSchema = z
   .array(bodyRegionIdSchema)

@@ -4,8 +4,7 @@
   },
   "apps/app/features/injuries/actions/injury-actions.ts": {
     "F04 585c4795846952e5": 1,
-    "F04 c60d4eb3714b25bf": 1,
-    "F11 32450823a9232b9d": 1
+    "F04 c60d4eb3714b25bf": 1
   },
   "apps/app/features/players/actions/player-actions.ts": {
     "F04 576d235b98bbc700": 1,
@@ -48,15 +47,9 @@
     "F09 4964ac26457a511b": 1,
     "F09 6a860e02c97ee29b": 1
   },
-  "apps/app/proxy.ts": {
-    "F11 44c9c573efb0f2fb": 1
-  },
   "apps/player/app/[token]/actions/save-pain-alert.ts": {
     "F04 bffdcf40dbdb0817": 1,
     "F04 f09868abfe28a145": 1
-  },
-  "apps/player/app/components/install-prompt.tsx": {
-    "F11 5a56e8ba3c1b81fe": 1
   },
   "apps/player/app/components/sw-register.tsx": {
     "F09 3c0dd665743ffabe": 1,
