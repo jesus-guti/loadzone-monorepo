@@ -10,6 +10,7 @@ import {
   shouldPromptMinutes,
 } from "@/features/minutes/derive";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { teamTimezoneSchema } from "@/lib/team-timezone";
 
 function teamHour(timeZone: string, now: Date): number {
   const formatted = new Intl.DateTimeFormat("en-GB", {
@@ -26,8 +27,20 @@ export async function MinutesBanner(): Promise<ReactElement | null> {
   if (!team) {
     return null;
   }
+  const timezone = teamTimezoneSchema.safeParse(team.timezone);
+  if (!timezone.success) {
+    return (
+      <div className="border-border-secondary border-b bg-bg-secondary px-4 py-3 text-sm">
+        Los avisos de minutos requieren una zona horaria válida.{" "}
+        <Link className="text-brand underline" href="/settings/equipo">
+          Corregir la zona horaria del equipo
+        </Link>
+      </div>
+    );
+  }
+  const timeZone = timezone.data;
   const now = new Date();
-  const today = toCivilDateString(now, team.timezone);
+  const today = toCivilDateString(now, timeZone);
   const windowStart = civilDateToUtcMidnight(today);
   windowStart.setUTCDate(windowStart.getUTCDate() - 1);
   const windowEnd = civilDateToUtcMidnight(today);
@@ -49,11 +62,11 @@ export async function MinutesBanner(): Promise<ReactElement | null> {
     orderBy: { startsAt: "asc" },
   });
   const todayRows = rows.filter(
-    (row) => toCivilDateString(row.startsAt, team.timezone) === today
+    (row) => toCivilDateString(row.startsAt, timeZone) === today
   );
   const promptHour = team.minutesPromptHour ?? DEFAULT_PROMPT_HOUR;
   const visible = shouldPromptMinutes({
-    hour: teamHour(team.timezone, now),
+    hour: teamHour(timeZone, now),
     promptHour,
     sessions: todayRows.map((row) => ({
       cancelled: row.status === "CANCELLED",

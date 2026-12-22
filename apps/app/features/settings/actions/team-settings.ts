@@ -15,6 +15,7 @@ import {
   ACTIVE_TEAM_COOKIE_NAME,
   getCurrentStaffContext,
 } from "@/lib/auth-context";
+import { teamTimezoneSchema } from "@/lib/team-timezone";
 import {
   DEFAULT_NEW_TEAM_WELLNESS_LIMITS,
   parseWellnessLimits,
@@ -24,7 +25,7 @@ import { parseReminderConsentPolicyFromFormData } from "../lib/reminder-consent-
 
 const settingsSchema = z.object({
   category: z.string().max(100).optional(),
-  timezone: z.string().min(2).max(100),
+  timezone: teamTimezoneSchema,
   preSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
   postSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
   preFormTemplateId: z.string().optional(),
@@ -41,7 +42,7 @@ const createTeamSchema = z.object({
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(100),
   category: z.string().max(100).optional(),
-  timezone: z.string().min(2).max(100),
+  timezone: teamTimezoneSchema,
 });
 
 type ClubBrandingResult = {
@@ -78,8 +79,6 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
   }
   const activeTeamId = staffContext.activeTeam.id;
 
-  await ensureBaseFormTemplates();
-
   const parsed = settingsSchema.safeParse(getTeamSettingsFormPayload(formData));
 
   if (!parsed.success) {
@@ -115,6 +114,8 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
   if (wellnessLimitsPayload === null) {
     throw new Error("Límites de wellness no válidos");
   }
+
+  await ensureBaseFormTemplates();
 
   await database.$transaction(async (transaction) => {
     await transaction.team.update({
@@ -182,8 +183,6 @@ export async function createTeamFromSettings(
   }
   const clubId = staffContext.club.id;
 
-  await ensureBaseFormTemplates();
-
   const parsed = createTeamSchema.safeParse({
     name: formData.get("name"),
     category: formData.get("category") || undefined,
@@ -193,6 +192,8 @@ export async function createTeamFromSettings(
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Datos no válidos");
   }
+
+  await ensureBaseFormTemplates();
 
   const [existingTeams, preTemplate, postTemplate] = await Promise.all([
     database.team.findMany({

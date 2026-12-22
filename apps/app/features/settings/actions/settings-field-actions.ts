@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { FORMATIONS, type Formation } from "@/features/minutes/derive";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { teamTimezoneSchema } from "@/lib/team-timezone";
 import { parseWellnessLimits } from "@/lib/wellness-limits";
 import { parseAgeBandPolicyFromFormData } from "../lib/age-band-policy-form";
 import { parseReminderConsentPolicyFromFormData } from "../lib/reminder-consent-policy-form";
@@ -59,7 +60,6 @@ function revalidateClub(): void {
 }
 
 const categorySchema = z.string().max(100);
-const timezoneSchema = z.string().min(2).max(100);
 const reminderMinutesSchema = z.coerce.number().int().min(0).max(1440);
 const optionalTemplateIdSchema = z.string().optional();
 const formationSchema = z.enum(FORMATIONS);
@@ -97,7 +97,7 @@ export async function updateTeamTimezone(
     if (!staffContext) {
       return fail("Equipo no encontrado");
     }
-    const parsed = timezoneSchema.safeParse(timezone);
+    const parsed = teamTimezoneSchema.safeParse(timezone);
     if (!parsed.success) {
       return fail("Zona horaria no válida");
     }
