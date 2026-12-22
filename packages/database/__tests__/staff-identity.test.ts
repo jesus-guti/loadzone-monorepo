@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   acceptStaffInvitation,
   attachOperatorMembership,
@@ -94,6 +94,14 @@ function createMemoryDb(seed?: {
     return Object.entries(where).every(([key, value]) => {
       if (value === undefined) {
         return true;
+      }
+      if (
+        typeof value === "object" &&
+        value !== null &&
+        "in" in value &&
+        Array.isArray(value.in)
+      ) {
+        return value.in.includes(row[key]);
       }
       return row[key] === value;
     });
@@ -196,10 +204,17 @@ function createMemoryDb(seed?: {
         memberships.find((row) =>
           matches(row as unknown as Record<string, unknown>, where)
         ) ?? null,
-      findMany: async ({ where }) =>
-        memberships.filter((row) =>
+      findMany: async ({ where, include }) => {
+        const rows = memberships.filter((row) =>
           matches(row as unknown as Record<string, unknown>, where)
-        ),
+        );
+        return include
+          ? rows.map((row) => ({
+              ...row,
+              user: users.find((user) => user.id === row.userId) ?? null,
+            }))
+          : rows;
+      },
       create: async ({ data }) => {
         const row: MemRow = {
           id: nextId("mem"),
@@ -987,6 +1002,60 @@ describe("listClubAccess", () => {
     });
     expect(access.pendingInvites).toHaveLength(1);
     expect(access.pendingInvites[0]?.email).toBe("pending@club.test");
+  });
+
+  it("lists the same member fields with a fixed number of reads for 1 and 20 staff", async () => {
+    const counts: number[] = [];
+    for (const size of [1, 20]) {
+      const expectedMembers = Array.from({ length: size }, (_, i) => ({
+        membershipId: `membership-${i}`,
+        userId: `staff-${i}`,
+        email: `staff-${i}@a.test`,
+        name: i === 0 ? null : `Staff ${i}`,
+        role: "STAFF" as const,
+        platformRole: i === 0 ? ("SUPER_ADMIN" as const) : ("USER" as const),
+      }));
+      const db = createMemoryDb({
+        users: expectedMembers.map(({ userId, email, name, platformRole }) => ({
+          id: userId,
+          email,
+          name,
+          passwordHash: "private",
+          platformRole,
+        })),
+        memberships: [
+          ...expectedMembers.map(({ membershipId, userId, role }) => ({
+            id: membershipId,
+            userId,
+            clubId: "club-a",
+            role,
+            hasAllTeams: false,
+          })),
+          {
+            id: "missing-user",
+            userId: "missing",
+            clubId: "club-a",
+            role: "STAFF",
+            hasAllTeams: false,
+          },
+        ],
+      });
+      const reads = [
+        vi.spyOn(db.membership, "findFirst"),
+        vi.spyOn(db.membership, "findMany"),
+        vi.spyOn(db.user, "findUnique"),
+        vi.spyOn(db.staffInvitation, "findMany"),
+      ];
+
+      expect(
+        await listClubAccess(db, {
+          actor: { kind: "platform" },
+          clubId: "club-a",
+        })
+      ).toEqual({ members: expectedMembers, pendingInvites: [] });
+      counts.push(reads.reduce((sum, read) => sum + read.mock.calls.length, 0));
+    }
+    expect(counts).toEqual([2, 2]);
   });
 
   it("refuses Staff Membership", async () => {

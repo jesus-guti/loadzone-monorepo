@@ -124,6 +124,8 @@ type UserRow = {
   readonly platformRole?: PlatformRoleValue;
 };
 
+type ClubAccessUser = Pick<UserRow, "email" | "name" | "platformRole">;
+
 type ClubRow = {
   readonly id: string;
   readonly name: string;
@@ -203,8 +205,17 @@ export type StaffIdentityClient = {
       };
     }) => Promise<MembershipRow | null>;
     findMany: (args: {
-      where: { userId?: string; clubId?: string; role?: MembershipRole };
-    }) => Promise<MembershipRow[]>;
+      where: {
+        userId?: string;
+        clubId?: string;
+        role?: MembershipRole | { in: MembershipRole[] };
+      };
+      include?: {
+        user: { select: { email: true; name: true; platformRole: true } };
+      };
+    }) => Promise<
+      (MembershipRow & { readonly user?: ClubAccessUser | null })[]
+    >;
     create: (args: {
       data: {
         userId: string;
@@ -1004,24 +1015,15 @@ export async function listClubAccess(
 ): Promise<ClubAccess> {
   await requireActorOnClub(db, input.actor, input.clubId);
   const memberships = await db.membership.findMany({
-    where: { clubId: input.clubId },
+    where: { clubId: input.clubId, role: { in: ["COORDINATOR", "STAFF"] } },
+    include: {
+      user: { select: { email: true, name: true, platformRole: true } },
+    },
   });
   const members: ClubAccessMember[] = [];
   for (const membership of memberships) {
-    if (!isClubStaffRole(membership.role)) {
-      continue;
-    }
-    const user = await db.user.findUnique({
-      where: { id: membership.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        passwordHash: true,
-        platformRole: true,
-      },
-    });
-    if (!user) {
+    const { user } = membership;
+    if (!(isClubStaffRole(membership.role) && user)) {
       continue;
     }
     members.push({
