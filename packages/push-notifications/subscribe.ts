@@ -1,6 +1,6 @@
 import "server-only";
 
-import { database } from "@repo/database";
+import type { Prisma } from "@repo/database";
 
 type SubscriptionPayload = {
   playerId: string;
@@ -10,9 +10,10 @@ type SubscriptionPayload = {
 };
 
 export async function subscribePush(
+  tx: Prisma.TransactionClient,
   payload: SubscriptionPayload
 ): Promise<void> {
-  await database.pushSubscription.upsert({
+  await tx.pushSubscription.upsert({
     where: { endpoint: payload.endpoint },
     create: {
       playerId: payload.playerId,
@@ -28,8 +29,10 @@ export async function subscribePush(
   });
 }
 
-export async function unsubscribePush(endpoint: string): Promise<void> {
-  await database.pushSubscription.delete({
-    where: { endpoint },
-  });
+export async function unsubscribePush(
+  tx: Prisma.TransactionClient,
+  where: Pick<SubscriptionPayload, "endpoint" | "playerId">
+): Promise<number> {
+  const { count } = await tx.pushSubscription.deleteMany({ where });
+  return count;
 }

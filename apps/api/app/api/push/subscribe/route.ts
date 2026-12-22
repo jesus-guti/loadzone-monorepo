@@ -5,7 +5,6 @@ import {
 } from "@repo/database/age-band-policy";
 import {
   consentStateAfterSubscribe,
-  type PlayerReminderConsentState,
   resolveEffectiveReminderConsentPolicy,
   resolvePushConsent,
 } from "@repo/database/reminder-consent";
@@ -37,79 +36,90 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const player = await database.player.findUnique({
-      where: { token: parsed.data.token, isArchived: false },
-      select: {
-        id: true,
-        dateOfBirth: true,
-        ageBandOverride: true,
-        reminderConsentState: true,
-        team: {
+    return await database.$transaction(
+      async (tx) => {
+        const player = await tx.player.findUnique({
+          where: { token: parsed.data.token, isArchived: false },
           select: {
-            timezone: true,
-            ageBandPolicy: true,
-            reminderConsentPolicy: true,
-            club: {
-              select: { ageBandPolicy: true },
+            id: true,
+            dateOfBirth: true,
+            ageBandOverride: true,
+            reminderConsentState: true,
+            team: {
+              select: {
+                timezone: true,
+                ageBandPolicy: true,
+                reminderConsentPolicy: true,
+                club: {
+                  select: { ageBandPolicy: true },
+                },
+              },
             },
           },
-        },
+        });
+
+        if (!player) {
+          return NextResponse.json(
+            { error: "Player not found" },
+            { status: 404 }
+          );
+        }
+
+        const effectiveAge = resolveEffectiveAgeBandPolicy({
+          teamPolicy: player.team.ageBandPolicy,
+          clubPolicy: player.team.club.ageBandPolicy,
+        });
+        const resolvedAge = resolveAgeBandPolicy({
+          policy: effectiveAge.policy,
+          policySource: effectiveAge.source,
+          dateOfBirth: player.dateOfBirth,
+          ageBandOverride: player.ageBandOverride,
+          teamTimezone: player.team.timezone,
+        });
+        const { policy: reminderPolicy } =
+          resolveEffectiveReminderConsentPolicy({
+            teamPolicy: player.team.reminderConsentPolicy,
+          });
+
+        const consent = resolvePushConsent({
+          resolvedAge,
+          reminderConsentPolicy: reminderPolicy,
+          playerConsentState: player.reminderConsentState,
+          // Permission to create/upsert is independent of existing endpoints.
+          hasActiveSubscription: false,
+        });
+
+        if (!consent.canSubscribe) {
+          return NextResponse.json(
+            { error: "Reminder consent does not allow push subscription" },
+            { status: 403 }
+          );
+        }
+
+        await subscribePush(tx, {
+          playerId: player.id,
+          endpoint: parsed.data.endpoint,
+          p256dh: parsed.data.p256dh,
+          auth: parsed.data.auth,
+        });
+
+        await tx.player.update({
+          where: {
+            id: player.id,
+            isArchived: false,
+            reminderConsentState: player.reminderConsentState,
+          },
+          data: {
+            reminderConsentState: consentStateAfterSubscribe(
+              player.reminderConsentState
+            ),
+          },
+        });
+
+        return NextResponse.json({ success: true });
       },
-    });
-
-    if (!player) {
-      return NextResponse.json({ error: "Player not found" }, { status: 404 });
-    }
-
-    const effectiveAge = resolveEffectiveAgeBandPolicy({
-      teamPolicy: player.team.ageBandPolicy,
-      clubPolicy: player.team.club.ageBandPolicy,
-    });
-    const resolvedAge = resolveAgeBandPolicy({
-      policy: effectiveAge.policy,
-      policySource: effectiveAge.source,
-      dateOfBirth: player.dateOfBirth,
-      ageBandOverride: player.ageBandOverride,
-      teamTimezone: player.team.timezone,
-    });
-    const { policy: reminderPolicy } = resolveEffectiveReminderConsentPolicy({
-      teamPolicy: player.team.reminderConsentPolicy,
-    });
-
-    const consent = resolvePushConsent({
-      resolvedAge,
-      reminderConsentPolicy: reminderPolicy,
-      playerConsentState:
-        player.reminderConsentState as PlayerReminderConsentState,
-      // Permission to create/upsert is independent of existing endpoints.
-      hasActiveSubscription: false,
-    });
-
-    if (!consent.canSubscribe) {
-      return NextResponse.json(
-        { error: "Reminder consent does not allow push subscription" },
-        { status: 403 }
-      );
-    }
-
-    await subscribePush({
-      playerId: player.id,
-      endpoint: parsed.data.endpoint,
-      p256dh: parsed.data.p256dh,
-      auth: parsed.data.auth,
-    });
-
-    const nextState = consentStateAfterSubscribe(
-      player.reminderConsentState as PlayerReminderConsentState
+      { isolationLevel: "Serializable" }
     );
-    if (nextState !== player.reminderConsentState) {
-      await database.player.update({
-        where: { id: player.id },
-        data: { reminderConsentState: nextState },
-      });
-    }
-
-    return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json(
       { error: "Internal server error" },

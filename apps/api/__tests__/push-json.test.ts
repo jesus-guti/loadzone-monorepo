@@ -7,7 +7,7 @@ const stubs = vi.hoisted(() => ({
   sendPushToTeam: vi.fn().mockResolvedValue({ sent: 1 }),
   sendPushToPlayer: vi.fn(),
   subscribePush: vi.fn(),
-  unsubscribePush: vi.fn(),
+  unsubscribePush: vi.fn().mockResolvedValue(1),
   playerUpdate: vi.fn(),
 }));
 
@@ -24,25 +24,28 @@ vi.mock("@repo/auth/server", () => ({
   }),
 }));
 
+const tx = vi.hoisted(() => ({
+  player: {
+    findUnique: async () => ({
+      id: "player-1",
+      dateOfBirth: new Date("2000-01-01T12:00:00Z"),
+      ageBandOverride: null,
+      reminderConsentState: "ELIGIBLE",
+      team: {
+        timezone: "Europe/Madrid",
+        ageBandPolicy: null,
+        reminderConsentPolicy: null,
+        club: { ageBandPolicy: null },
+      },
+    }),
+    update: stubs.playerUpdate,
+  },
+}));
+
 vi.mock("@repo/database", () => ({
   database: {
-    player: {
-      findUnique: async () => ({
-        id: "player-1",
-        dateOfBirth: new Date("2000-01-01T12:00:00Z"),
-        ageBandOverride: null,
-        reminderConsentState: "ELIGIBLE",
-        team: {
-          timezone: "Europe/Madrid",
-          ageBandPolicy: null,
-          reminderConsentPolicy: null,
-          club: { ageBandPolicy: null },
-        },
-      }),
-      update: stubs.playerUpdate,
-    },
     team: { findUnique: async () => ({ clubId: "club-1" }) },
-    pushSubscription: { findUnique: async () => ({ playerId: "player-1" }) },
+    $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
   },
 }));
 
@@ -67,7 +70,7 @@ const routes = [
     post: subscribe,
     payload: { ...credentials, p256dh: "key", auth: "auth" },
     effect: stubs.subscribePush,
-    args: [{ playerId: "player-1", endpoint, p256dh: "key", auth: "auth" }],
+    args: [tx, { playerId: "player-1", endpoint, p256dh: "key", auth: "auth" }],
     response: { success: true },
   },
   {
@@ -75,7 +78,7 @@ const routes = [
     post: unsubscribe,
     payload: credentials,
     effect: stubs.unsubscribePush,
-    args: [endpoint],
+    args: [tx, { playerId: "player-1", endpoint }],
     response: { success: true },
   },
 ];
