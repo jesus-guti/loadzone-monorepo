@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+const STATS_PLAYER_BATCH_SIZE = 100;
+
 export async function GET(request: Request): Promise<NextResponse> {
   const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -14,6 +16,16 @@ export async function GET(request: Request): Promise<NextResponse> {
   try {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+
+    const acuteStart = new Date(today);
+    acuteStart.setDate(acuteStart.getDate() - 6);
+
+    const chronicStart = new Date(today);
+    chronicStart.setDate(chronicStart.getDate() - 27);
+
+    // Prisma binds and returns PostgreSQL DATE values by their UTC date.
+    const todayDate = today.toISOString().slice(0, 10);
+    const acuteStartDate = acuteStart.toISOString().slice(0, 10);
 
     const activeSeasons = await database.season.findMany({
       where: {
@@ -38,177 +50,137 @@ export async function GET(request: Request): Promise<NextResponse> {
         select: { id: true },
       });
 
-      for (const player of players) {
-        const todayEntry = await database.dailyEntry.findUnique({
+      for (
+        let offset = 0;
+        offset < players.length;
+        offset += STATS_PLAYER_BATCH_SIZE
+      ) {
+        const playerIds = players
+          .slice(offset, offset + STATS_PLAYER_BATCH_SIZE)
+          .map(({ id }) => id);
+        const entries = await database.dailyEntry.findMany({
           where: {
-            playerId_date: { playerId: player.id, date: today },
-          },
-          select: {
-            rpe: true,
-            duration: true,
-            teamSession: {
-              select: {
-                type: true,
-                sharedMinutes: true,
-                attendance: {
-                  where: { playerId: player.id },
-                  select: { minutesPlayed: true },
-                },
-              },
-            },
-          },
-        });
-
-        const session = todayEntry?.teamSession ?? null;
-        const minutes = resolveLoadMinutes({
-          sessionType: session?.type ?? null,
-          minutesPlayed: session?.attendance[0]?.minutesPlayed ?? null,
-          sharedMinutes: session?.sharedMinutes ?? null,
-          checkInDuration: todayEntry?.duration ?? null,
-        });
-        const srpe =
-          todayEntry !== null && todayEntry.rpe !== null && minutes !== null
-            ? todayEntry.rpe * minutes
-            : null;
-
-        const acuteStart = new Date(today);
-        acuteStart.setDate(acuteStart.getDate() - 6);
-
-        const chronicStart = new Date(today);
-        chronicStart.setDate(chronicStart.getDate() - 27);
-
-        const acuteEntries = await database.dailyEntry.findMany({
-          where: {
-            playerId: player.id,
-            date: { gte: acuteStart, lte: today },
-            rpe: { not: null },
-          },
-          select: {
-            rpe: true,
-            duration: true,
-            teamSession: {
-              select: {
-                type: true,
-                sharedMinutes: true,
-                attendance: {
-                  where: { playerId: player.id },
-                  select: { minutesPlayed: true },
-                },
-              },
-            },
-          },
-        });
-
-        const chronicEntries = await database.dailyEntry.findMany({
-          where: {
-            playerId: player.id,
+            playerId: { in: playerIds },
             date: { gte: chronicStart, lte: today },
-            rpe: { not: null },
           },
           select: {
+            playerId: true,
+            date: true,
             rpe: true,
+            recovery: true,
             duration: true,
             teamSession: {
               select: {
+                id: true,
                 type: true,
                 sharedMinutes: true,
                 attendance: {
-                  where: { playerId: player.id },
-                  select: { minutesPlayed: true },
+                  where: { playerId: { in: playerIds } },
+                  select: { playerId: true, minutesPlayed: true },
                 },
               },
             },
           },
         });
 
-        const loadOf = (entry: (typeof acuteEntries)[number]): number => {
-          const resolved = resolveLoadMinutes({
-            sessionType: entry.teamSession?.type ?? null,
-            minutesPlayed:
-              entry.teamSession?.attendance[0]?.minutesPlayed ?? null,
-            sharedMinutes: entry.teamSession?.sharedMinutes ?? null,
-            checkInDuration: entry.duration,
-          });
-          if (entry.rpe === null || resolved === null) {
-            return 0;
+        const entriesByPlayer = new Map<string, typeof entries>();
+        const minutesBySession = new Map<string, Map<string, number | null>>();
+        for (const entry of entries) {
+          const playerEntries = entriesByPlayer.get(entry.playerId) ?? [];
+          playerEntries.push(entry);
+          entriesByPlayer.set(entry.playerId, playerEntries);
+
+          const session = entry.teamSession;
+          if (session !== null && !minutesBySession.has(session.id)) {
+            minutesBySession.set(
+              session.id,
+              new Map(
+                session.attendance.map(({ playerId, minutesPlayed }) => [
+                  playerId,
+                  minutesPlayed,
+                ])
+              )
+            );
           }
-          return entry.rpe * resolved;
-        };
+        }
 
-        const acuteLoad = acuteEntries.reduce(
-          (sum, entry) => sum + loadOf(entry),
-          0
-        );
+        for (const playerId of playerIds) {
+          let srpe: number | null = null;
+          let acuteLoad = 0;
+          let chronicTotal = 0;
+          let hasChronicRpe = false;
+          let recoveryTotal = 0;
+          let recoveryCount = 0;
+          const acuteRpes: (number | null)[] = [];
 
-        const chronicLoad =
-          chronicEntries.length > 0
-            ? chronicEntries.reduce((sum, entry) => sum + loadOf(entry), 0) / 4
-            : null;
+          for (const entry of entriesByPlayer.get(playerId) ?? []) {
+            const session = entry.teamSession;
+            const minutes = resolveLoadMinutes({
+              sessionType: session?.type ?? null,
+              minutesPlayed: session
+                ? (minutesBySession.get(session.id)?.get(playerId) ?? null)
+                : null,
+              sharedMinutes: session?.sharedMinutes ?? null,
+              checkInDuration: entry.duration,
+            });
+            const load =
+              entry.rpe !== null && minutes !== null
+                ? entry.rpe * minutes
+                : null;
 
-        const acwr =
-          chronicLoad != null && chronicLoad > 0
-            ? acuteLoad / chronicLoad
-            : null;
+            if (entry.rpe !== null) {
+              hasChronicRpe = true;
+              chronicTotal += load ?? 0;
+            }
 
-        const tqrEntries = await database.dailyEntry.findMany({
-          where: {
-            playerId: player.id,
-            date: { gte: acuteStart, lte: today },
-            recovery: { not: null },
-          },
-          select: { recovery: true },
-        });
+            const entryDate = entry.date.toISOString().slice(0, 10);
+            if (entryDate === todayDate) {
+              srpe = load;
+            }
 
-        const rpeOnlyEntries = await database.dailyEntry.findMany({
-          where: {
-            playerId: player.id,
-            date: { gte: acuteStart, lte: today },
-            rpe: { not: null },
-          },
-          select: { rpe: true },
-        });
+            if (entryDate >= acuteStartDate) {
+              acuteLoad += load ?? 0;
+              acuteRpes.push(entry.rpe);
+              if (entry.recovery !== null) {
+                recoveryTotal += entry.recovery;
+                recoveryCount += 1;
+              }
+            }
+          }
 
-        const tqrAvg7d =
-          tqrEntries.length > 0
-            ? tqrEntries.reduce((sum, e) => sum + (e.recovery ?? 0), 0) /
-              tqrEntries.length
-            : null;
-
-        const rpeAvg7d = meanTrainedRpe(
-          rpeOnlyEntries.map((entry) => entry.rpe)
-        );
-
-        const riskLevel = determineRiskLevel(acwr);
-
-        await database.playerDailyStats.upsert({
-          where: {
-            playerId_date: { playerId: player.id, date: today },
-          },
-          create: {
-            date: today,
-            playerId: player.id,
-            seasonId: season.id,
+          const chronicLoad = hasChronicRpe ? chronicTotal / 4 : null;
+          const acwr =
+            chronicLoad !== null && chronicLoad > 0
+              ? acuteLoad / chronicLoad
+              : null;
+          const stats = {
             srpe,
             acuteLoad,
             chronicLoad,
             acwr,
-            tqrAvg7d,
-            rpeAvg7d,
-            riskLevel,
-          },
-          update: {
-            srpe,
-            acuteLoad,
-            chronicLoad,
-            acwr,
-            tqrAvg7d,
-            rpeAvg7d,
-            riskLevel,
-            computedAt: new Date(),
-          },
-        });
+            tqrAvg7d: recoveryCount > 0 ? recoveryTotal / recoveryCount : null,
+            rpeAvg7d: meanTrainedRpe(acuteRpes),
+            riskLevel: determineRiskLevel(acwr),
+          };
 
-        processedCount += 1;
+          await database.playerDailyStats.upsert({
+            where: {
+              playerId_date: { playerId, date: today },
+            },
+            create: {
+              date: today,
+              playerId,
+              seasonId: season.id,
+              ...stats,
+            },
+            update: {
+              ...stats,
+              computedAt: new Date(),
+            },
+          });
+
+          processedCount += 1;
+        }
       }
     }
 
