@@ -71,16 +71,16 @@ export async function GET(request: Request): Promise<NextResponse> {
             ? todayEntry.rpe * minutes
             : null;
 
-        const sevenDaysAgo = new Date(today);
-        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        const acuteStart = new Date(today);
+        acuteStart.setDate(acuteStart.getDate() - 6);
 
-        const twentyEightDaysAgo = new Date(today);
-        twentyEightDaysAgo.setDate(twentyEightDaysAgo.getDate() - 28);
+        const chronicStart = new Date(today);
+        chronicStart.setDate(chronicStart.getDate() - 27);
 
         const acuteEntries = await database.dailyEntry.findMany({
           where: {
             playerId: player.id,
-            date: { gte: sevenDaysAgo, lte: today },
+            date: { gte: acuteStart, lte: today },
             rpe: { not: null },
           },
           select: {
@@ -102,7 +102,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         const chronicEntries = await database.dailyEntry.findMany({
           where: {
             playerId: player.id,
-            date: { gte: twentyEightDaysAgo, lte: today },
+            date: { gte: chronicStart, lte: today },
             rpe: { not: null },
           },
           select: {
@@ -153,7 +153,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         const tqrEntries = await database.dailyEntry.findMany({
           where: {
             playerId: player.id,
-            date: { gte: sevenDaysAgo, lte: today },
+            date: { gte: acuteStart, lte: today },
             recovery: { not: null },
           },
           select: { recovery: true },
@@ -162,7 +162,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         const rpeOnlyEntries = await database.dailyEntry.findMany({
           where: {
             playerId: player.id,
-            date: { gte: sevenDaysAgo, lte: today },
+            date: { gte: acuteStart, lte: today },
             rpe: { not: null },
           },
           select: { rpe: true },
