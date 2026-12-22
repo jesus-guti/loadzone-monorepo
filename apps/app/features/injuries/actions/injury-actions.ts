@@ -179,7 +179,7 @@ export async function createInjury(
       return { success: false, error: "Jugador no encontrado." };
     }
 
-    const injury = await database.injury.create({
+    const injuryArgs = {
       data: {
         playerId: player.id,
         teamId,
@@ -191,21 +191,28 @@ export async function createInjury(
           create: parsed.data.regionIds.map((regionId) => ({ regionId })),
         },
       },
-      select: { id: true },
-    });
-
-    if (parsed.data.painAlertId) {
-      await database.painAlert.updateMany({
-        where: {
-          id: parsed.data.painAlertId,
-          teamId,
-          playerId: player.id,
-          promotedInjuryId: null,
-          dismissedAt: null,
-        },
-        data: { promotedInjuryId: injury.id },
-      });
-    }
+      select: { id: true } as const,
+    };
+    const { painAlertId } = parsed.data;
+    const injury = painAlertId
+      ? await database.$transaction(async (tx) => {
+          const createdInjury = await tx.injury.create(injuryArgs);
+          const { count } = await tx.painAlert.updateMany({
+            where: {
+              id: painAlertId,
+              teamId,
+              playerId: player.id,
+              promotedInjuryId: null,
+              dismissedAt: null,
+            },
+            data: { promotedInjuryId: createdInjury.id },
+          });
+          if (count !== 1) {
+            throw new Error("Could not link the pain alert to the new injury.");
+          }
+          return createdInjury;
+        })
+      : await database.injury.create(injuryArgs);
 
     await syncPlayerStatusFromInjuries(database, player.id, { timeZone });
     await recomputeStreakAfterInjury(
