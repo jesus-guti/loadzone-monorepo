@@ -4,19 +4,19 @@ import type { ReactElement } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
-  getLatestEntry,
-  toneForLowerIsBetter,
-  wellnessValueClass,
-} from "./team-wellness-workspace.utils";
-import {
   clampScaleLevel,
   EmptyScale,
   EnergyScale,
   RecoveryScale,
-  rpeTrafficTone,
   SleepQualityScale,
   SorenessScale,
-} from "./wellness-scales";
+} from "../metric-scales";
+import {
+  rpeTrafficTone,
+  toneForLowerIsBetter,
+  wellnessValueClass,
+} from "../metric-tones";
+import { getLatestEntry } from "./team-wellness-workspace.utils";
 
 function formatSleepHours(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);

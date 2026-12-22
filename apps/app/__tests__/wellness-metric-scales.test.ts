@@ -3,8 +3,8 @@ import {
   clampScaleLevel,
   riskLevelToThermometerLevel,
   rpeLabel,
-  rpeTrafficTone,
-} from "@/features/wellness/components/wellness-scales";
+} from "@/features/wellness/metric-scales";
+import { rpeTrafficTone } from "@/features/wellness/metric-tones";
 
 describe("wellness metric scales helpers", () => {
   it("clamps discrete levels into the metric range", () => {

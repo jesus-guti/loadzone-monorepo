@@ -10,6 +10,7 @@ import {
 } from "@repo/design-system/components/collapsible";
 import Link from "next/link";
 import { useState } from "react";
+import { InjuryBodyFigure } from "../injury-body-figure";
 import {
   countInclusiveCivilDays,
   playerProfileHref,
@@ -21,7 +22,6 @@ import type {
   TeamPainAlertListItem,
 } from "../types";
 import { DismissPainAlertButton } from "./dismiss-pain-alert-button";
-import { InjuryBodyFigure } from "./injury-body-figure";
 import {
   RegisterInjuryDialog,
   type RegisterInjuryDialogTarget,

@@ -7,8 +7,10 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "@repo/design-system/lib/utils";
 import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
-import { wellnessValueClass } from "@/features/wellness/components/team-wellness-workspace.utils";
-import { rpeTrafficTone } from "@/features/wellness/components/wellness-scales/metric-scales";
+import {
+  rpeTrafficTone,
+  wellnessValueClass,
+} from "@/features/wellness/metric-tones";
 import { buildCargaCsvFilename, formatCargaMicrocycleCsv } from "./carga-csv";
 import { MicrocycleChart } from "./microcycle-chart";
 import {

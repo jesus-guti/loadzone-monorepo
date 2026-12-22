@@ -10,7 +10,7 @@ import {
   buildMicrocycleSheet,
   type MicrocycleSheet,
 } from "@/features/carga/microcycles";
-import { formatInjuryDateRangeEs } from "@/features/injuries/lib/injury-history-filters";
+import { formatInjuryDateRangeEs } from "@/features/injuries/format-injury-date-range";
 
 const CLUB = "CD Ejemplo";
 

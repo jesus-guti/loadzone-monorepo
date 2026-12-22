@@ -21,10 +21,8 @@ import {
 } from "@repo/design-system/components/tabs";
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { InfoHint } from "@/components/info-hint";
-import { PlayerInjuriesPanel } from "@/features/injuries/components/player-injuries-panel";
-import type { InjuryListItem } from "@/features/injuries/types";
 import { ExcusedAbsenceForm } from "./excused-absence-form";
 import { PlayerCharts } from "./player-charts";
 import { getRiskLabel, PlayerHistoryTable } from "./player-history-table";
@@ -65,10 +63,7 @@ export type PlayerDetailShellProperties = {
   readonly preDoneToday: boolean;
   readonly postDoneToday: boolean;
   readonly physioAlertToday: boolean;
-  readonly todayCivil: string;
-  readonly openInjuries: readonly InjuryListItem[];
-  readonly closedInjuries: readonly InjuryListItem[];
-  readonly allInjuries: readonly InjuryListItem[];
+  readonly injuriesPanel: ReactNode;
   readonly excusedDates: readonly string[];
   readonly entryCount: number;
   readonly lastRpe: number | null;
@@ -192,14 +187,7 @@ export function PlayerDetailShell(
         </TabsContent>
 
         <TabsContent className="space-y-6 pt-4" value="lesiones">
-          <PlayerInjuriesPanel
-            allInjuries={properties.allInjuries}
-            closedInjuries={properties.closedInjuries}
-            openInjuries={properties.openInjuries}
-            playerId={properties.playerId}
-            playerName={properties.playerName}
-            todayCivil={properties.todayCivil}
-          />
+          {properties.injuriesPanel}
         </TabsContent>
       </Tabs>
     </div>

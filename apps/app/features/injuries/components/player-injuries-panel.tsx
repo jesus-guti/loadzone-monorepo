@@ -17,10 +17,10 @@ import {
   type InjuryActionResult,
   reopenInjury,
 } from "../actions/injury-actions";
+import { formatInjuryDateRangeEs } from "../format-injury-date-range";
 import {
   countRegionsByYear,
   filterHistoryList,
-  formatInjuryDateRangeEs,
   type HistoryInjuryEpisode,
   listInjuryYears,
   type YearFilter,

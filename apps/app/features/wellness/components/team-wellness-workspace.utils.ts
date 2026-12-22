@@ -7,6 +7,8 @@ import {
   type WellnessMetric,
 } from "@/lib/wellness-limits";
 
+import type { WellnessTrafficTone } from "../metric-tones";
+
 const WELLNESS_ALERT_LABELS: Record<WellnessMetric, string> = {
   recovery: "Recuperación",
   energy: "Energía",
@@ -52,24 +54,6 @@ export function getInitials(name: string): string {
     .join("");
 }
 
-export type WellnessTrafficTone = "bad" | "good" | "neutral" | "watch";
-
-/** Clase de valor numérico wellness (semáforo). */
-export function wellnessValueClass(tone: WellnessTrafficTone): string {
-  switch (tone) {
-    case "good":
-      return "text-success";
-    case "watch":
-      return "text-premium";
-    case "bad":
-      return "text-danger";
-    case "neutral":
-      return "text-text-primary";
-    default:
-      return "text-text-primary";
-  }
-}
-
 /** Clase de etiqueta pequeña acoplada al mismo estado. */
 export function wellnessLabelClass(tone: WellnessTrafficTone): string {
   switch (tone) {
@@ -100,56 +84,6 @@ export function wellnessAverageFillClass(tone: WellnessTrafficTone): string {
     default:
       return "bg-text-secondary";
   }
-}
-
-/** Alerta si el valor es bajo (recuperación, energía). */
-export function toneForLowerIsBetter(
-  value: number | null | undefined,
-  alertAtOrBelow: number | null | undefined
-): WellnessTrafficTone {
-  if (
-    value === undefined ||
-    value === null ||
-    alertAtOrBelow === undefined ||
-    alertAtOrBelow === null
-  ) {
-    return "neutral";
-  }
-
-  if (value <= alertAtOrBelow) {
-    return "bad";
-  }
-
-  if (value <= alertAtOrBelow + 1) {
-    return "watch";
-  }
-
-  return "good";
-}
-
-/** Alerta si el valor es alto (agujetas). */
-export function toneForHigherIsWorse(
-  value: number | null | undefined,
-  alertAtOrAbove: number | null | undefined
-): WellnessTrafficTone {
-  if (
-    value === undefined ||
-    value === null ||
-    alertAtOrAbove === undefined ||
-    alertAtOrAbove === null
-  ) {
-    return "neutral";
-  }
-
-  if (value >= alertAtOrAbove) {
-    return "bad";
-  }
-
-  if (value >= alertAtOrAbove - 1) {
-    return "watch";
-  }
-
-  return "good";
 }
 
 /** Ratio completados / plantilla (pre o post). */

@@ -15,7 +15,7 @@ import {
   RecoveryScale,
   RiskScale,
   SorenessScale,
-} from "@/features/wellness/components/wellness-scales";
+} from "@/features/wellness/metric-scales";
 
 type PlayerHistoryRow = {
   readonly date: string;

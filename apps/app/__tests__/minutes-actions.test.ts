@@ -39,10 +39,10 @@ vi.mock("@repo/database", () => ({
   },
 }));
 
+import { saveMatchLineup, saveSharedMinutes } from "@/features/minutes/actions";
+import type { SubstitutionInput } from "@/features/minutes/derive";
 import { totalMatchMinutesByPlayer } from "@/features/players/total-match-minutes";
 import { setSessionDuration } from "@/features/sessions/actions/set-session-duration";
-import { saveMatchLineup, saveSharedMinutes } from "./actions";
-import type { SubstitutionInput } from "./derive";
 
 const starters = Array.from({ length: 11 }, (_, index) => `p${index}`);
 

@@ -9,18 +9,20 @@ import Link from "next/link";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
+  toneForHigherIsWorse,
+  toneForLowerIsBetter,
+  type WellnessTrafficTone,
+  wellnessValueClass,
+} from "../metric-tones";
+import {
   averageProgressPercent,
   formatAverage,
   getInitials,
   listPendingPlayers,
   type TeamWellnessWorkspaceSummary,
   toneAlertDensity,
-  toneForHigherIsWorse,
-  toneForLowerIsBetter,
   tonePendingWorkload,
-  type WellnessTrafficTone,
   wellnessLabelClass,
-  wellnessValueClass,
 } from "./team-wellness-workspace.utils";
 
 type AverageMeterProperties = {

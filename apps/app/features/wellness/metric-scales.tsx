@@ -1,11 +1,5 @@
 import type { RiskLevel } from "@repo/database";
 import { cn } from "@repo/design-system/lib/utils";
-import type { WellnessTrafficTone } from "../team-wellness-workspace.utils";
-import {
-  toneForHigherIsWorse,
-  toneForLowerIsBetter,
-  wellnessValueClass,
-} from "../team-wellness-workspace.utils";
 import {
   ScaleBattery,
   ScaleIntensity,
@@ -13,7 +7,13 @@ import {
   ScaleSlider,
   ScaleStars,
   ScaleThermometer,
-} from "./scale-primitives";
+} from "./components/wellness-scales/scale-primitives";
+import {
+  toneForHigherIsWorse,
+  toneForLowerIsBetter,
+  type WellnessTrafficTone,
+  wellnessValueClass,
+} from "./metric-tones";
 
 type MetricScaleProps = {
   readonly size?: ScaleSize;
@@ -93,18 +93,6 @@ export function rpeLabel(value: number): string {
     return "Exigente";
   }
   return "Máximo";
-}
-
-/** Same gravity bands as the RPE slider fill (0–10, higher is worse). */
-export function rpeTrafficTone(value: number): WellnessTrafficTone {
-  const ratio = value / 10;
-  if (ratio <= 0.4) {
-    return "good";
-  }
-  if (ratio <= 0.7) {
-    return "watch";
-  }
-  return "bad";
 }
 
 export function RecoveryScale({

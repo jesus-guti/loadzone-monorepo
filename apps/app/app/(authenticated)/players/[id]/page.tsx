@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/layouts/header";
+import { PlayerInjuriesPanel } from "@/features/injuries/components/player-injuries-panel";
 import {
   toCivilYmd,
   toIsoTimestamp,
@@ -258,18 +259,25 @@ const PlayerDetailPage = async ({
         }
       >
         <PlayerDetailShell
-          allInjuries={allInjuries}
           chartEntries={chartEntries}
           chartStats={chartStats}
-          closedInjuries={closedInjuries}
           displayStreak={displayStreak}
           entryCount={entries.length}
           excusedDates={excusedDates}
           historyRows={historyRows}
+          injuriesPanel={
+            <PlayerInjuriesPanel
+              allInjuries={allInjuries}
+              closedInjuries={closedInjuries}
+              openInjuries={openInjuries}
+              playerId={player.id}
+              playerName={player.name}
+              todayCivil={todayCivil}
+            />
+          }
           lastAcwr={chartStats.at(-1)?.acwr ?? null}
           lastRpe={entries.at(-1)?.rpe ?? null}
           longestStreak={player.longestStreak}
-          openInjuries={openInjuries}
           physioAlertToday={Boolean(todayEntry?.physioAlert)}
           playerId={player.id}
           playerImageUrl={playerImageUrl}
@@ -277,7 +285,6 @@ const PlayerDetailPage = async ({
           postDoneToday={Boolean(todayEntry?.postFilledAt)}
           preDoneToday={Boolean(todayEntry?.preFilledAt)}
           statusLabel={STATUS_LABELS[player.status] ?? player.status}
-          todayCivil={todayCivil}
         />
       </Suspense>
     </>

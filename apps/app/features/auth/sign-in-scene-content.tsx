@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import { MicrocycleSheetView } from "@/features/carga/screen";
-import { InjuryBodyFigure } from "@/features/injuries/components/injury-body-figure";
+import { InjuryBodyFigure } from "@/features/injuries/injury-body-figure";
 import { SIGN_IN_FIXTURE } from "./sign-in-fixture";
 
 /** The scene is laid out on this fixed canvas, then scaled to fit the panel. */

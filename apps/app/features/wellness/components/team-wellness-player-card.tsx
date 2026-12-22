@@ -21,18 +21,18 @@ import Link from "next/link";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
+  EnergyScale,
+  RecoveryScale,
+  RpeScale,
+  SorenessScale,
+} from "../metric-scales";
+import {
   getDailyPlayerState,
   getInitials,
   getInjuryLabel,
   getLatestEntry,
   getWellnessAlerts,
 } from "./team-wellness-workspace.utils";
-import {
-  EnergyScale,
-  RecoveryScale,
-  RpeScale,
-  SorenessScale,
-} from "./wellness-scales";
 
 type TeamWellnessPlayerCardProperties = {
   readonly player: TeamWellnessPlayer;
