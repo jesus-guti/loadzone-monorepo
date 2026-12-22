@@ -79,10 +79,9 @@ export function useSettingsAutosave({
       }
       clearTimeout(pending.timer);
       pendingSaves.current.delete(fieldKey);
-      const generation = generationRef.current;
-      void runSave(pending.save, generation);
+      saveImmediate(pending.save);
     },
-    [runSave]
+    [saveImmediate]
   );
 
   const saveDebounced = useCallback(

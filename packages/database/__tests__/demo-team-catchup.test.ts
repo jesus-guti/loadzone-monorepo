@@ -1,6 +1,5 @@
 import { expect, it, vi } from "vitest";
 import { catchUpDemoTeam } from "../demo-team-catchup";
-import type { PrismaClient } from "../generated/client";
 
 it("keeps the demo catch-up reads fixed across roster sizes and skips existing entries", async () => {
   const endDate = new Date("2026-07-06");
@@ -45,7 +44,7 @@ it("keeps the demo catch-up reads fixed across roster sizes and skips existing e
     };
 
     expect(
-      await catchUpDemoTeam(db as unknown as PrismaClient, {
+      await catchUpDemoTeam(db, {
         clubId: "club",
         now,
       })

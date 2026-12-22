@@ -120,9 +120,7 @@
     "@typescript-eslint/no-unsafe-type-assertion 9551666251fcf5fb": 1
   },
   "apps/app/features/settings/hooks/use-settings-autosave.ts": {
-    "@typescript-eslint/no-floating-promises 101ed2f73b41e8ff": 1,
-    "@typescript-eslint/no-floating-promises c9859d99e1447625": 1,
-    "@typescript-eslint/no-floating-promises d230f22e371cfc7f": 1
+    "@typescript-eslint/no-floating-promises 101ed2f73b41e8ff": 1
   },
   "apps/app/features/teams/actions/create-team.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 33f91e21a68459ab": 1
