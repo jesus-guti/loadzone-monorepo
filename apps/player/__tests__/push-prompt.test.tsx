@@ -37,7 +37,7 @@ async function clickOptOut() {
   fireEvent.click(await screen.findByRole("button", { name: "Desactivar" }));
 }
 
-describe("PushPrompt opt-out", () => {
+describe("PushPrompt", () => {
   beforeEach(() => {
     getSubscription.mockReset().mockResolvedValue(subscription);
     unsubscribe.mockReset().mockResolvedValue(true);
@@ -56,6 +56,17 @@ describe("PushPrompt opt-out", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("keeps opt-in available when permission lookup fails", async () => {
+    getSubscription.mockResolvedValue(null);
+    vi.stubGlobal("Notification", {
+      requestPermission: vi.fn().mockRejectedValue(new Error("Unavailable")),
+    });
+    renderPrompt("offer_opt_in");
+    fireEvent.click(await screen.findByRole("button", { name: "Activar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("activar");
+    expect(screen.getByRole("button", { name: "Activar" })).toBeTruthy();
   });
 
   it("keeps the subscription active and retryable when the server returns HTTP 500", async () => {

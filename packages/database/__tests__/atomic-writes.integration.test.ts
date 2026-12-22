@@ -12,7 +12,6 @@ import {
 import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
 import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
 import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
-
 import { PrismaClient } from "../generated/client";
 import { transferMembership } from "../staff-identity";
 
@@ -269,7 +268,8 @@ vi.mock("@repo/database", () => ({
     return pushDb;
   },
 }));
-vi.mock("../../push-notifications/send", () => ({
+vi.mock(import("../../push-notifications/send"), async (importOriginal) => ({
+  ...(await importOriginal()),
   sendPushToPlayer: hooks.send,
   sendPushToTeam: vi.fn(),
 }));
@@ -475,4 +475,26 @@ it.each([
   expect(await run()).toMatchObject({ sent: 1 - retained });
   expect(hooks.send).toHaveBeenCalledTimes(2 - retained);
   expect(await count()).toBe(1);
+});
+
+it("releases a claim if transport setup fails before any send", async () => {
+  const { run, count } = await reminderFixture();
+  const transport = await vi.importActual<
+    typeof import("../../push-notifications/send")
+  >("../../push-notifications/send");
+  vi.stubEnv("VAPID_PRIVATE_KEY", undefined);
+  hooks.send.mockImplementationOnce(transport.sendPushToPlayer);
+  await expect(run()).rejects.toThrow("Could not prepare push delivery");
+  expect(await count()).toBe(0);
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  expect(await run()).toMatchObject({ sent: 1 });
+});
+
+it("keeps the claim when delivery throws after a possible send", async () => {
+  const { run, count } = await reminderFixture();
+  hooks.send.mockRejectedValueOnce(new Error("delivery unknown"));
+  await expect(run()).rejects.toThrow("delivery unknown");
+  expect(await count()).toBe(1);
+  expect(await run()).toMatchObject({ sent: 0 });
+  expect(hooks.send).toHaveBeenCalledOnce();
 });
