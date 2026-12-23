@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  newSessionHref,
   parseTestsSearchParams,
   testsHref,
 } from "@/features/physical-tests/url";
@@ -30,6 +31,16 @@ describe("tests page URL", () => {
     expect(testsHref("BODY_WEIGHT")).toBe("/tests?test=body_weight");
     expect(testsHref("CMJ", "2026-12-16")).toBe(
       "/tests?test=cmj&fecha=2026-12-16"
+    );
+  });
+
+  it("carries the test and the day to a new session", () => {
+    expect(newSessionHref("CMJ")).toBe("/sessions/new?test=cmj");
+    expect(newSessionHref("CMJ", "2026-12-30")).toBe(
+      "/sessions/new?date=2026-12-30&test=cmj"
+    );
+    expect(newSessionHref(null, "2026-12-30")).toBe(
+      "/sessions/new?date=2026-12-30"
     );
   });
 });

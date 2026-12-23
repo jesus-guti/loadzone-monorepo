@@ -143,7 +143,6 @@ enum PhysicalTestKind {
   CMJ
   SPRINT_10M
   SPRINT_20M
-  VERTICAL_JUMP
   HORIZONTAL_JUMP
   BODY_WEIGHT
 }
@@ -579,14 +578,14 @@ model Player {
   @@index([streakSeasonId])
 }
 
-/// One value per Player, test and civil day. Not Season scoped.
+/// The attempts of one Player, test and civil day. The result is their mean. Not Season scoped.
 model PhysicalTestResult {
   id        String           @id @default(cuid())
   playerId  String
   player    Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
   kind      PhysicalTestKind
   date      DateTime         @db.Date
-  value     Decimal          @db.Decimal(6, 2)
+  attempts  Decimal[]        @db.Decimal(6, 2)
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
@@ -751,11 +750,21 @@ model TeamSession {
   formSubmissions       FormSubmission[]
   exercises             SessionExercise[]
   attendance            SessionAttendance[]
+  physicalTests         SessionPhysicalTest[]
 
   @@index([createdByMembershipId])
   @@index([clubId, startsAt])
   @@index([teamId, startsAt])
   @@index([seriesId])
+}
+
+/// A Physical Test staff plan to take in a Session.
+model SessionPhysicalTest {
+  teamSessionId String
+  kind          PhysicalTestKind
+  teamSession   TeamSession      @relation(fields: [teamSessionId], references: [id], onDelete: Cascade)
+
+  @@id([teamSessionId, kind])
 }
 
 model TeamSessionPlayer {

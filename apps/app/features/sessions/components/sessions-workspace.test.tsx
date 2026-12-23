@@ -29,6 +29,7 @@ const sessions: readonly CalendarSession[] = [
     startsAt: new Date(2026, 11, 23, 18, 0).toISOString(),
     endsAt: new Date(2026, 11, 23, 19, 20).toISOString(),
     href: "/sessions/s1",
+    tests: "CMJ, Peso",
   },
 ];
 

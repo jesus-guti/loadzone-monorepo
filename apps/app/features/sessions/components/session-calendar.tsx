@@ -45,6 +45,8 @@ export type CalendarSession = {
   startsAt: string;
   endsAt: string;
   href: string;
+  /** Names of the planned Physical Tests, or null when there are none. */
+  tests: string | null;
 };
 
 type ViewMode = "month" | "week";
@@ -253,6 +255,14 @@ function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
   );
 }
 
+function PlannedTests({ tests }: { readonly tests: string | null }) {
+  return tests ? (
+    <span className="break-words text-[10px] text-text-secondary leading-tight md:basis-full md:text-[11px]">
+      Tests<span className="hidden md:inline">: {tests}</span>
+    </span>
+  ) : null;
+}
+
 function EventChip({
   event,
   dimmed,
@@ -293,6 +303,7 @@ function EventChip({
         href={event.href}
       >
         <SessionChipLabel event={event} />
+        <PlannedTests tests={event.tests} />
       </Link>
     </div>
   );
@@ -314,6 +325,7 @@ function SessionPreview({ event }: { readonly event: CalendarSession }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:flex-wrap md:items-center md:gap-x-2 md:py-1 md:pr-2 md:pl-0">
         <SessionChipLabel event={event} />
+        <PlannedTests tests={event.tests} />
       </span>
     </div>
   );

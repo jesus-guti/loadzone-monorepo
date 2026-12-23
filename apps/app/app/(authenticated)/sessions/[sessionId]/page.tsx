@@ -1,4 +1,5 @@
 import { database } from "@repo/database";
+import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { resolveStorageUrl } from "@repo/storage/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import type { ReactElement } from "react";
 import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
+import { formatYmd } from "@/features/sessions/selected-day";
 import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
@@ -49,6 +51,7 @@ const SessionDetailPage = async ({
       teamId: true,
       preReminderMinutes: true,
       postReminderMinutes: true,
+      physicalTests: { select: { kind: true } },
       attendance: {
         select: {
           playerId: true,
@@ -117,7 +120,19 @@ const SessionDetailPage = async ({
         };
 
   return (
-    <SessionDetailBody lineup={lineup} session={session} training={training} />
+    <SessionDetailBody
+      lineup={lineup}
+      session={session}
+      tests={{
+        kinds: session.physicalTests.map((test) => test.kind),
+        date: formatYmd(session.startsAt),
+        today: toCivilDateString(
+          new Date(),
+          staffContext.activeTeam.timezone || "Europe/Madrid"
+        ),
+      }}
+      training={training}
+    />
   );
 };
 

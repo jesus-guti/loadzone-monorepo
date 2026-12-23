@@ -13,6 +13,7 @@ export type PhysicalTest = {
   readonly min: number;
   readonly max: number;
   readonly decimals: number;
+  readonly maxAttempts: number;
   readonly hint: string;
 };
 
@@ -23,7 +24,8 @@ export const PHYSICAL_TESTS = {
     min: 5,
     max: 100,
     decimals: 1,
-    hint: "Salto con contramovimiento, manos en la cadera. Si haces varios saltos, anota la media.",
+    maxAttempts: 3,
+    hint: "Salto con contramovimiento, manos en la cadera.",
   },
   SPRINT_10M: {
     label: "Sprint 10 m",
@@ -31,7 +33,8 @@ export const PHYSICAL_TESTS = {
     min: 1,
     max: 4,
     decimals: 2,
-    hint: "Anota el mejor tiempo.",
+    maxAttempts: 3,
+    hint: "Misma salida y misma superficie siempre.",
   },
   SPRINT_20M: {
     label: "Sprint 20 m",
@@ -39,15 +42,8 @@ export const PHYSICAL_TESTS = {
     min: 2,
     max: 7,
     decimals: 2,
-    hint: "Anota el mejor tiempo.",
-  },
-  VERTICAL_JUMP: {
-    label: "Salto vertical",
-    unit: "cm",
-    min: 5,
-    max: 120,
-    decimals: 1,
-    hint: "Anota el mejor salto. Repite siempre el mismo protocolo.",
+    maxAttempts: 3,
+    hint: "Misma salida y misma superficie siempre.",
   },
   HORIZONTAL_JUMP: {
     label: "Salto horizontal",
@@ -55,7 +51,8 @@ export const PHYSICAL_TESTS = {
     min: 50,
     max: 400,
     decimals: 0,
-    hint: "Anota el mejor salto, en centímetros.",
+    maxAttempts: 3,
+    hint: "En centímetros, hasta el talón más atrasado.",
   },
   BODY_WEIGHT: {
     label: "Peso",
@@ -63,6 +60,7 @@ export const PHYSICAL_TESTS = {
     min: 25,
     max: 180,
     decimals: 1,
+    maxAttempts: 1,
     hint: "Mismo momento del día y misma ropa.",
   },
 } as const satisfies Record<PhysicalTestKind, PhysicalTest>;
@@ -73,6 +71,16 @@ export function isPhysicalTestKind(value: unknown): value is PhysicalTestKind {
 
 export const PHYSICAL_TEST_KINDS: readonly PhysicalTestKind[] =
   Object.keys(PHYSICAL_TESTS).filter(isPhysicalTestKind);
+
+/** "CMJ, Peso" in registry order, or null when there is nothing to name. */
+export function testListLabel(
+  kinds: readonly PhysicalTestKind[]
+): string | null {
+  const labels = PHYSICAL_TEST_KINDS.filter((kind) => kinds.includes(kind)).map(
+    (kind) => PHYSICAL_TESTS[kind].label
+  );
+  return labels.length > 0 ? labels.join(", ") : null;
+}
 
 export type ParsedTestValue =
   | { readonly status: "empty" }
@@ -92,7 +100,7 @@ function decimalsMessage(decimals: number): string {
   return `Máximo ${decimals} ${decimals === 1 ? "decimal" : "decimales"}`;
 }
 
-/** Null when the number can be stored as a result of that test. */
+/** Null when the number can be stored as an attempt at that test. */
 export function testValueError(
   kind: PhysicalTestKind,
   value: number
@@ -126,6 +134,41 @@ export function parseTestValue(
   const value = Number(text.replace(",", "."));
   const message = testValueError(kind, value);
   return message ? { status: "invalid", message } : { status: "valid", value };
+}
+
+/** Null when the attempts can be stored together as one result. */
+export function testAttemptsError(
+  kind: PhysicalTestKind,
+  attempts: readonly number[]
+): string | null {
+  const { maxAttempts } = PHYSICAL_TESTS[kind];
+  if (attempts.length > maxAttempts) {
+    return `Máximo ${maxAttempts} ${maxAttempts === 1 ? "intento" : "intentos"}`;
+  }
+  for (const attempt of attempts) {
+    const message = testValueError(kind, attempt);
+    if (message) {
+      return message;
+    }
+  }
+  return null;
+}
+
+/** The result of a test: its mean attempt, at the precision of the test. */
+export function meanAttempt(
+  kind: PhysicalTestKind,
+  attempts: readonly number[]
+): number | null {
+  if (attempts.length === 0) {
+    return null;
+  }
+  // Summed in whole units, where halves round up instead of drifting.
+  const scale = 10 ** PHYSICAL_TESTS[kind].decimals;
+  const total = attempts.reduce(
+    (sum, attempt) => sum + Math.round(attempt * scale),
+    0
+  );
+  return Math.round(total / attempts.length) / scale;
 }
 
 export function formatTestDelta(kind: PhysicalTestKind, delta: number): string {

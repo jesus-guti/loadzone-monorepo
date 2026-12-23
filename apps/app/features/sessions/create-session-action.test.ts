@@ -223,6 +223,27 @@ describe("createSession", () => {
     expect(stubs.create).not.toHaveBeenCalled();
   });
 
+  it("stores the tests staff picked once each", async () => {
+    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    for (const kind of ["CMJ", "BODY_WEIGHT", "CMJ"]) {
+      data.append("physicalTests", kind);
+    }
+
+    await createSession({ success: false }, data);
+
+    expect(savedSession()).toMatchObject({
+      physicalTests: { create: [{ kind: "CMJ" }, { kind: "BODY_WEIGHT" }] },
+    });
+  });
+
+  it("refuses an unknown test", async () => {
+    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    data.append("physicalTests", "VERTICAL_JUMP");
+
+    expect((await createSession({ success: false }, data)).success).toBe(false);
+    expect(stubs.create).not.toHaveBeenCalled();
+  });
+
   it("does not create a recovery under a new title", async () => {
     const result = await createSession(
       { success: false },

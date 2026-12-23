@@ -4,7 +4,7 @@ import { database } from "@repo/database";
 import {
   isPhysicalTestKind,
   type PhysicalTestKind,
-  testValueError,
+  testAttemptsError,
 } from "@repo/database/physical-tests";
 import {
   civilDateToUtcMidnight,
@@ -19,10 +19,10 @@ const resultSchema = z.object({
   playerId: z.string().min(1),
   kind: z.custom<PhysicalTestKind>(isPhysicalTestKind),
   date: z.string().refine(isCivilDate),
-  value: z.number().nullable(),
+  attempts: z.array(z.number()),
 });
 
-export type SavePhysicalTestResult =
+export type PhysicalTestActionResult =
   | { success: true }
   | { success: false; error: string };
 
@@ -30,17 +30,17 @@ export async function savePhysicalTestResult(input: {
   playerId: string;
   kind: PhysicalTestKind;
   date: string;
-  value: number | null;
-}): Promise<SavePhysicalTestResult> {
+  attempts: number[];
+}): Promise<PhysicalTestActionResult> {
   try {
     const parsed = resultSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: "Resultado no válido." };
     }
-    const { playerId, kind, date, value } = parsed.data;
-    const rangeError = value === null ? null : testValueError(kind, value);
-    if (rangeError) {
-      return { success: false, error: rangeError };
+    const { playerId, kind, date, attempts } = parsed.data;
+    const attemptsError = testAttemptsError(kind, attempts);
+    if (attemptsError) {
+      return { success: false, error: attemptsError };
     }
 
     const staffContext = await getCurrentStaffContext();
@@ -66,13 +66,13 @@ export async function savePhysicalTestResult(input: {
     }
 
     const key = { playerId, kind, date: civilDateToUtcMidnight(date) };
-    if (value === null) {
+    if (attempts.length === 0) {
       await database.physicalTestResult.deleteMany({ where: key });
     } else {
       await database.physicalTestResult.upsert({
         where: { playerId_kind_date: key },
-        create: { ...key, value },
-        update: { value },
+        create: { ...key, attempts },
+        update: { attempts },
       });
     }
 
@@ -81,6 +81,60 @@ export async function savePhysicalTestResult(input: {
     return { success: true };
   } catch (cause) {
     console.error("savePhysicalTestResult", cause);
+    return {
+      success: false,
+      error: "No se pudo guardar. Vuelve a intentarlo.",
+    };
+  }
+}
+
+const sessionTestSchema = z.object({
+  sessionId: z.string().min(1),
+  kind: z.custom<PhysicalTestKind>(isPhysicalTestKind),
+  planned: z.boolean(),
+});
+
+/** Plans a test in a Session, or takes it out. Safe to repeat. */
+export async function setSessionTest(input: {
+  sessionId: string;
+  kind: PhysicalTestKind;
+  planned: boolean;
+}): Promise<PhysicalTestActionResult> {
+  try {
+    const parsed = sessionTestSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: "Test no válido." };
+    }
+    const { sessionId, kind, planned } = parsed.data;
+
+    const staffContext = await getCurrentStaffContext();
+    if (!staffContext?.activeTeam) {
+      return { success: false, error: "No hay un equipo activo." };
+    }
+    const session = await database.teamSession.findFirst({
+      where: { id: sessionId, teamId: staffContext.activeTeam.id },
+      select: { id: true },
+    });
+    if (!session) {
+      return { success: false, error: "Sesión no encontrada." };
+    }
+
+    const key = { teamSessionId: sessionId, kind };
+    if (planned) {
+      await database.sessionPhysicalTest.upsert({
+        where: { teamSessionId_kind: key },
+        create: key,
+        update: {},
+      });
+    } else {
+      await database.sessionPhysicalTest.deleteMany({ where: key });
+    }
+
+    revalidatePath("/tests");
+    revalidatePath("/sessions", "layout");
+    return { success: true };
+  } catch (cause) {
+    console.error("setSessionTest", cause);
     return {
       success: false,
       error: "No se pudo guardar. Vuelve a intentarlo.",

@@ -1,5 +1,6 @@
 import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { database } from "@repo/database";
+import { testListLabel } from "@repo/database/physical-tests";
 import { Button } from "@repo/design-system/components/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +41,7 @@ const SessionsLayout = async ({
       status: true,
       startsAt: true,
       endsAt: true,
+      physicalTests: { select: { kind: true } },
     },
     orderBy: { startsAt: "asc" },
   });
@@ -66,6 +68,7 @@ const SessionsLayout = async ({
           startsAt: toWallClock(session.startsAt),
           endsAt: toWallClock(session.endsAt),
           href: sessionOpenHref(session.id),
+          tests: testListLabel(session.physicalTests.map((test) => test.kind)),
         }))}
       >
         {children}

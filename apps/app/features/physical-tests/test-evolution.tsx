@@ -26,7 +26,7 @@ import { testsHref } from "./url";
 
 type TrendProperties = {
   readonly kind: PhysicalTestKind;
-  readonly results: readonly DatedTestValue[];
+  readonly results: readonly PlayerTestResult[];
   readonly today: string;
 };
 
@@ -186,6 +186,11 @@ function TestTrend({
                   <span className="text-text-secondary text-xs">
                     {result.delta}
                   </span>
+                  {result.attempts.length > 1 ? (
+                    <span className="hidden text-text-secondary text-xs sm:inline">
+                      media de {result.attempts.length}
+                    </span>
+                  ) : null}
                   <Link
                     aria-label={`Corregir ${label} del ${formatTestDay(result.date, today)}`}
                     className="ml-auto flex min-h-11 items-center text-text-secondary text-xs underline underline-offset-4 hover:text-text-primary"

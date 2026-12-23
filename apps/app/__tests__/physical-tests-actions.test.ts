@@ -6,6 +6,9 @@ const stubs = vi.hoisted(() => ({
   playerFindFirst: vi.fn(),
   upsert: vi.fn(),
   deleteMany: vi.fn(),
+  sessionFindFirst: vi.fn(),
+  planUpsert: vi.fn(),
+  planDeleteMany: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: stubs.revalidatePath }));
@@ -19,17 +22,25 @@ vi.mock("@repo/database", () => ({
       upsert: stubs.upsert,
       deleteMany: stubs.deleteMany,
     },
+    teamSession: { findFirst: stubs.sessionFindFirst },
+    sessionPhysicalTest: {
+      upsert: stubs.planUpsert,
+      deleteMany: stubs.planDeleteMany,
+    },
   },
 }));
 
-import { savePhysicalTestResult } from "@/features/physical-tests/actions";
+import {
+  savePhysicalTestResult,
+  setSessionTest,
+} from "@/features/physical-tests/actions";
 
 const input = {
   playerId: "player-1",
   kind: "CMJ",
   date: "2026-12-23",
-  value: 34.5,
-} as const;
+  attempts: [34.5, 35],
+} satisfies Parameters<typeof savePhysicalTestResult>[0];
 
 const key = {
   playerId: "player-1",
@@ -57,12 +68,12 @@ function writes() {
 }
 
 describe("savePhysicalTestResult", () => {
-  it("upserts one value per player, test and day", async () => {
+  it("upserts one result per player, test and day", async () => {
     expect(await savePhysicalTestResult(input)).toEqual({ success: true });
     expect(stubs.upsert).toHaveBeenCalledWith({
       where: { playerId_kind_date: key },
-      create: { ...key, value: 34.5 },
-      update: { value: 34.5 },
+      create: { ...key, attempts: [34.5, 35] },
+      update: { attempts: [34.5, 35] },
     });
     expect(stubs.playerFindFirst).toHaveBeenCalledWith({
       where: { id: "player-1", teamId: "team-1", isArchived: false },
@@ -74,8 +85,8 @@ describe("savePhysicalTestResult", () => {
     ]);
   });
 
-  it("deletes the result when the value is cleared", async () => {
-    expect(await savePhysicalTestResult({ ...input, value: null })).toEqual({
+  it("deletes the result when every attempt is cleared", async () => {
+    expect(await savePhysicalTestResult({ ...input, attempts: [] })).toEqual({
       success: true,
     });
     expect(stubs.deleteMany).toHaveBeenCalledWith({ where: key });
@@ -111,10 +122,11 @@ describe("savePhysicalTestResult", () => {
   });
 
   it.each([
-    [101, "Entre 5,0 y 100,0 cm"],
-    [34.55, "Máximo 1 decimal"],
-  ])("refuses the value %s", async (value, error) => {
-    expect(await savePhysicalTestResult({ ...input, value })).toEqual({
+    [[34, 101], "Entre 5,0 y 100,0 cm"],
+    [[34.55], "Máximo 1 decimal"],
+    [[34, 35, 36, 37], "Máximo 3 intentos"],
+  ])("refuses the attempts %j", async (attempts, error) => {
+    expect(await savePhysicalTestResult({ ...input, attempts })).toEqual({
       success: false,
       error,
     });
@@ -138,5 +150,48 @@ describe("savePhysicalTestResult", () => {
       error: "No se pudo guardar. Vuelve a intentarlo.",
     });
     log.mockRestore();
+  });
+});
+
+describe("setSessionTest", () => {
+  const plan = { sessionId: "session-1", kind: "CMJ", planned: true } as const;
+  const planKey = { teamSessionId: "session-1", kind: "CMJ" };
+
+  beforeEach(() => {
+    stubs.sessionFindFirst.mockResolvedValue({ id: "session-1" });
+  });
+
+  it("plans a test in a session of the active team", async () => {
+    expect(await setSessionTest(plan)).toEqual({ success: true });
+    expect(stubs.sessionFindFirst).toHaveBeenCalledWith({
+      where: { id: "session-1", teamId: "team-1" },
+      select: { id: true },
+    });
+    expect(stubs.planUpsert).toHaveBeenCalledWith({
+      where: { teamSessionId_kind: planKey },
+      create: planKey,
+      update: {},
+    });
+    expect(stubs.revalidatePath.mock.calls).toEqual([
+      ["/tests"],
+      ["/sessions", "layout"],
+    ]);
+  });
+
+  it("takes a test out of the session", async () => {
+    expect(await setSessionTest({ ...plan, planned: false })).toEqual({
+      success: true,
+    });
+    expect(stubs.planDeleteMany).toHaveBeenCalledWith({ where: planKey });
+    expect(stubs.planUpsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses a session outside the active team", async () => {
+    stubs.sessionFindFirst.mockResolvedValue(null);
+    expect(await setSessionTest(plan)).toEqual({
+      success: false,
+      error: "Sesión no encontrada.",
+    });
+    expect(stubs.planUpsert).not.toHaveBeenCalled();
   });
 });

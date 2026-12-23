@@ -9,8 +9,12 @@ import { PreviousResult } from "./previous-result";
 import type { PlayerTestResult } from "./queries";
 import { TestDatePicker } from "./test-date-picker";
 import { TestEvolution } from "./test-evolution";
-import { TEST_FIELD_LIST, TestResultField } from "./test-result-field";
-import { useSavedValues } from "./use-saved-values";
+import {
+  TEST_FIELD_LIST,
+  TestResultField,
+  testRowClass,
+} from "./test-result-field";
+import { useSavedAttempts } from "./use-saved-attempts";
 
 /** `results` ascending by date. */
 export function PlayerTestsPanel({
@@ -25,9 +29,12 @@ export function PlayerTestsPanel({
   readonly today: string;
 }): React.JSX.Element {
   const [date, setDate] = useState(today);
-  const [savedValueOf, markSaved] = useSavedValues(
+  const [savedAttemptsOf, markSaved] = useSavedAttempts(
     new Map(
-      results.map((result) => [`${result.kind}:${result.date}`, result.value])
+      results.map((result) => [
+        `${result.kind}:${result.date}`,
+        result.attempts,
+      ])
     )
   );
 
@@ -51,10 +58,7 @@ export function PlayerTestsPanel({
                 .filter((result) => result.kind === kind && result.date < date)
                 .at(-1) ?? null;
             return (
-              <li
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3"
-                key={`${playerId}:${key}`}
-              >
+              <li className={testRowClass(kind)} key={`${playerId}:${key}`}>
                 <div className="min-w-0">
                   <span className="block truncate font-medium text-sm text-text-primary">
                     {PHYSICAL_TESTS[kind].label}
@@ -64,11 +68,11 @@ export function PlayerTestsPanel({
                 <TestResultField
                   date={date}
                   kind={kind}
-                  onSaved={(value) => markSaved(key, value)}
+                  onSaved={(attempts) => markSaved(key, attempts)}
                   playerId={playerId}
                   playerName={playerName}
                   previousValue={previous?.value ?? null}
-                  savedValue={savedValueOf(key)}
+                  savedAttempts={savedAttemptsOf(key)}
                 />
               </li>
             );

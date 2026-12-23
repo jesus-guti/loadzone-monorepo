@@ -6,50 +6,63 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SquadTestRow } from "@/features/physical-tests/queries";
+import type {
+  SquadTestRow,
+  UpcomingSession,
+} from "@/features/physical-tests/queries";
 import { SquadTestSheet } from "@/features/physical-tests/squad-test-sheet";
 
-const stubs = vi.hoisted(() => ({ save: vi.fn() }));
+const stubs = vi.hoisted(() => ({ save: vi.fn(), plan: vi.fn() }));
 
 vi.mock("@/features/physical-tests/actions", () => ({
   savePhysicalTestResult: stubs.save,
+  setSessionTest: stubs.plan,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 
 const ANA_LINK = /Ana/;
+const NEXT_LINK = /Próximo/;
+const MD4 = /MD-4/;
+const MD2 = /MD-2/;
 
 const rows: SquadTestRow[] = [
   {
     playerId: "ana",
     name: "Ana",
     imageUrl: null,
-    value: null,
+    attempts: [],
     previous: { date: "2026-12-16", value: 33 },
   },
   {
     playerId: "bea",
     name: "Bea",
     imageUrl: null,
-    value: 30,
+    attempts: [30],
     previous: null,
   },
 ];
 
-function sheet(sheetRows: SquadTestRow[] = rows) {
+function sheet(
+  sheetRows: SquadTestRow[] = rows,
+  upcomingSessions: UpcomingSession[] = []
+) {
   return (
     <SquadTestSheet
       date="2026-12-23"
       kind="CMJ"
       rows={sheetRows}
       today="2026-12-23"
+      upcomingSessions={upcomingSessions}
     />
   );
 }
 
-function field(name: string): HTMLInputElement {
-  return screen.getByRole("textbox", { name: `CMJ de ${name}` });
+function field(name: string, attempt = 1): HTMLInputElement {
+  return screen.getByRole("textbox", {
+    name: `CMJ de ${name}, intento ${attempt}`,
+  });
 }
 
 function type(input: HTMLInputElement, value: string) {
@@ -91,7 +104,7 @@ describe("squad test sheet", () => {
 
     expect(document.activeElement).toBe(field("Bea"));
     expect(stubs.save.mock.calls).toEqual([
-      [{ playerId: "ana", kind: "CMJ", date: "2026-12-23", value: 34.2 }],
+      [{ playerId: "ana", kind: "CMJ", date: "2026-12-23", attempts: [34.2] }],
     ]);
     expect(field("Ana").value).toBe("34,2");
     screen.getByText("+1,2 cm");
@@ -148,7 +161,7 @@ describe("squad test sheet", () => {
     await leave(field("Bea"));
 
     expect(stubs.save.mock.calls).toEqual([
-      [{ playerId: "bea", kind: "CMJ", date: "2026-12-23", value: null }],
+      [{ playerId: "bea", kind: "CMJ", date: "2026-12-23", attempts: [] }],
     ]);
     expect(field("Bea").value).toBe("");
     screen.getByText("0 de 2 anotados");
@@ -190,7 +203,7 @@ describe("squad test sheet", () => {
     expect(screen.queryByText("Guardado")).toBeNull();
     await leave(field("Ana"));
     expect(stubs.save).toHaveBeenLastCalledWith(
-      expect.objectContaining({ value: 35 })
+      expect.objectContaining({ attempts: [35] })
     );
     expect(field("Ana").value).toBe("35,0");
   });
@@ -204,14 +217,17 @@ describe("squad test sheet", () => {
     type(field("Bea"), "30");
     await leave(field("Bea"));
 
-    expect(stubs.save.mock.calls.map(([call]) => call.value)).toEqual([31, 30]);
+    expect(stubs.save.mock.calls.map(([call]) => call.attempts)).toEqual([
+      [31],
+      [30],
+    ]);
   });
 
   it("keeps what is being typed through a server refresh and shows other updates", () => {
     const view = render(sheet());
     type(field("Ana"), "3");
 
-    view.rerender(sheet(rows.map((row) => ({ ...row, value: 41 }))));
+    view.rerender(sheet(rows.map((row) => ({ ...row, attempts: [41] }))));
 
     expect(field("Ana").value).toBe("3");
     expect(field("Bea").value).toBe("41,0");
@@ -229,6 +245,96 @@ describe("squad test sheet", () => {
     expect(
       screen.getByRole("link", { name: "Peso" }).getAttribute("href")
     ).toBe("/tests?test=body_weight");
+  });
+
+  it("saves each attempt as it is left and shows the mean", async () => {
+    render(sheet());
+    expect(field("Ana", 2).disabled).toBe(true);
+
+    for (const [index, value] of ["34", "35,2", "33,1"].entries()) {
+      type(field("Ana", index + 1), value);
+    }
+    await leave(field("Ana", 3));
+
+    expect(stubs.save.mock.calls.map(([call]) => call.attempts)).toEqual([
+      [34],
+      [34, 35.2],
+      [34, 35.2, 33.1],
+    ]);
+    screen.getByText("34,1 cm");
+    screen.getByText("+1,1 cm");
+  });
+
+  it("closes the gap of a removed attempt once the player is left", async () => {
+    render(sheet([{ ...rows[0], attempts: [34, 35, 36] }]));
+
+    type(field("Ana", 2), "");
+    await act(async () => field("Ana", 3).focus());
+    expect(field("Ana", 3).value).toBe("36,0");
+    await leave(field("Ana", 3));
+
+    expect(stubs.save.mock.calls.map(([call]) => call.attempts)).toEqual([
+      [34, 36],
+    ]);
+    expect([1, 2, 3].map((attempt) => field("Ana", attempt).value)).toEqual([
+      "34,0",
+      "36,0",
+      "",
+    ]);
+  });
+
+  it("marks only the attempt that is wrong", async () => {
+    render(sheet());
+
+    type(field("Ana"), "34");
+    type(field("Ana", 2), "340");
+    await leave(field("Ana", 2));
+
+    expect(field("Ana").getAttribute("aria-invalid")).toBe("false");
+    expect(field("Ana", 2).getAttribute("aria-invalid")).toBe("true");
+    expect(stubs.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("plans the test in an upcoming session", async () => {
+    stubs.plan.mockResolvedValue({ success: true });
+    render(
+      sheet(rows, [
+        {
+          id: "s1",
+          title: "MD-4",
+          date: "2026-12-30",
+          time: "18:00",
+          tests: ["CMJ"],
+        },
+        {
+          id: "s2",
+          title: "MD-2",
+          date: "2027-01-01",
+          time: "18:00",
+          tests: ["BODY_WEIGHT"],
+        },
+      ])
+    );
+    expect(
+      screen.getByRole("link", { name: NEXT_LINK }).getAttribute("href")
+    ).toBe("/sessions/s1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Programar" }));
+    expect(
+      screen.getByRole("button", { name: MD4 }).getAttribute("aria-pressed")
+    ).toBe("true");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: MD2 }));
+    });
+
+    expect(stubs.plan.mock.calls).toEqual([
+      [{ sessionId: "s2", kind: "CMJ", planned: true }],
+    ]);
+    expect(
+      screen
+        .getByRole("link", { name: "Nueva sesión con CMJ" })
+        .getAttribute("href")
+    ).toBe("/sessions/new?test=cmj");
   });
 
   it("points to player creation when the team is empty", () => {

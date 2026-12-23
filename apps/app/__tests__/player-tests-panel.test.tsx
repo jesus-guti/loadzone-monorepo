@@ -21,9 +21,9 @@ afterEach(cleanup);
 const CORRECT_CMJ_LINK = /^Corregir CMJ/;
 
 const results: PlayerTestResult[] = [
-  { kind: "CMJ", date: "2026-12-09", value: 33 },
-  { kind: "CMJ", date: "2026-12-16", value: 34.2 },
-  { kind: "BODY_WEIGHT", date: "2026-12-23", value: 72 },
+  { kind: "CMJ", date: "2026-12-09", value: 33, attempts: [33] },
+  { kind: "CMJ", date: "2026-12-16", value: 34.2, attempts: [34.2] },
+  { kind: "BODY_WEIGHT", date: "2026-12-23", value: 72, attempts: [72] },
 ];
 
 function panel(panelResults: PlayerTestResult[] = results) {
@@ -49,7 +49,7 @@ describe("player tests panel", () => {
     screen.getByText("Antes: 34,2 cm · 16 dic");
 
     const jump = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "CMJ de Ana",
+      name: "CMJ de Ana, intento 1",
     });
     act(() => jump.focus());
     fireEvent.change(jump, { target: { value: "35" } });
@@ -59,7 +59,7 @@ describe("player tests panel", () => {
       playerId: "ana",
       kind: "CMJ",
       date: "2026-12-23",
-      value: 35,
+      attempts: [35],
     });
     expect(jump.value).toBe("35,0");
     screen.getByText("+0,8 cm");

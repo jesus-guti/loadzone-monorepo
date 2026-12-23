@@ -11,17 +11,23 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { PlayerFace } from "@/features/dashboard/player-switcher";
 import { PreviousResult } from "./previous-result";
-import type { SquadTestRow } from "./queries";
+import type { SquadTestRow, UpcomingSession } from "./queries";
+import { ScheduleTest } from "./schedule-test";
 import { TestDatePicker } from "./test-date-picker";
-import { TEST_FIELD_LIST, TestResultField } from "./test-result-field";
+import {
+  TEST_FIELD_LIST,
+  TestResultField,
+  testRowClass,
+} from "./test-result-field";
 import { testsHref } from "./url";
-import { useSavedValues } from "./use-saved-values";
+import { useSavedAttempts } from "./use-saved-attempts";
 
 type SquadTestSheetProperties = {
   readonly kind: PhysicalTestKind;
   readonly date: string;
   readonly today: string;
   readonly rows: readonly SquadTestRow[];
+  readonly upcomingSessions: readonly UpcomingSession[];
 };
 
 /** Deep links can land on a pill that is scrolled out of a phone's width. */
@@ -34,8 +40,10 @@ export function SquadTestSheet({
   date,
   today,
   rows,
+  upcomingSessions,
 }: SquadTestSheetProperties): React.JSX.Element {
   const router = useRouter();
+  const { hint, maxAttempts } = PHYSICAL_TESTS[kind];
   // Today stays implicit so a bookmarked test keeps opening on the current day.
   const linkedDate = date === today ? undefined : date;
 
@@ -62,7 +70,15 @@ export function SquadTestSheet({
         ))}
       </nav>
 
-      <p className="text-sm text-text-secondary">{PHYSICAL_TESTS[kind].hint}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-text-secondary">
+          {hint}
+          {maxAttempts > 1
+            ? ` Anota hasta ${maxAttempts} intentos y se guarda la media. Con uno basta.`
+            : null}
+        </p>
+        <ScheduleTest kind={kind} sessions={upcomingSessions} today={today} />
+      </div>
 
       <SquadList
         date={date}
@@ -86,15 +102,11 @@ function SquadList({
   date,
   rows,
   datePicker,
-}: Omit<SquadTestSheetProperties, "today"> & {
+}: Pick<SquadTestSheetProperties, "kind" | "date" | "rows"> & {
   readonly datePicker: ReactNode;
 }): React.JSX.Element {
-  const [savedValueOf, markSaved] = useSavedValues(
-    new Map(
-      rows.flatMap((row) =>
-        row.value === null ? [] : [[row.playerId, row.value] as const]
-      )
-    )
+  const [savedAttemptsOf, markSaved] = useSavedAttempts(
+    new Map(rows.map((row) => [row.playerId, row.attempts]))
   );
 
   if (rows.length === 0) {
@@ -112,7 +124,7 @@ function SquadList({
   }
 
   const filled = rows.filter(
-    (row) => savedValueOf(row.playerId) !== null
+    (row) => savedAttemptsOf(row.playerId).length > 0
   ).length;
 
   return (
@@ -128,10 +140,7 @@ function SquadList({
         {...TEST_FIELD_LIST}
       >
         {rows.map((row) => (
-          <li
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3"
-            key={row.playerId}
-          >
+          <li className={testRowClass(kind)} key={row.playerId}>
             <Link
               className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
               href={`/players/${row.playerId}?tab=tests`}
@@ -158,11 +167,11 @@ function SquadList({
             <TestResultField
               date={date}
               kind={kind}
-              onSaved={(value) => markSaved(row.playerId, value)}
+              onSaved={(attempts) => markSaved(row.playerId, attempts)}
               playerId={row.playerId}
               playerName={row.name}
               previousValue={row.previous?.value ?? null}
-              savedValue={savedValueOf(row.playerId)}
+              savedAttempts={savedAttemptsOf(row.playerId)}
             />
           </li>
         ))}

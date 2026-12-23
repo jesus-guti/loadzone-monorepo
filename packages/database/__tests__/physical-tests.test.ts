@@ -3,8 +3,11 @@ import {
   formatTestDelta,
   formatTestValue,
   isPhysicalTestKind,
+  meanAttempt,
   PHYSICAL_TEST_KINDS,
   parseTestValue,
+  testAttemptsError,
+  testListLabel,
 } from "../physical-tests";
 
 describe("physical test registry", () => {
@@ -13,7 +16,6 @@ describe("physical test registry", () => {
       "CMJ",
       "SPRINT_10M",
       "SPRINT_20M",
-      "VERTICAL_JUMP",
       "HORIZONTAL_JUMP",
       "BODY_WEIGHT",
     ]);
@@ -75,11 +77,38 @@ describe("parseTestValue", () => {
   });
 });
 
+describe("attempts", () => {
+  it.each([
+    ["CMJ", [34.5], 34.5],
+    ["CMJ", [34, 35.2, 33.1], 34.1],
+    ["SPRINT_10M", [1.82, 1.85], 1.84],
+    ["SPRINT_10M", [1.01, 1.02], 1.02],
+    ["HORIZONTAL_JUMP", [210, 215], 213],
+    ["CMJ", [], null],
+  ] as const)("averages %s %j", (kind, attempts, mean) => {
+    expect(meanAttempt(kind, attempts)).toBe(mean);
+  });
+
+  it("limits how many attempts a result holds and checks each one", () => {
+    expect(testAttemptsError("CMJ", [34, 35, 36])).toBeNull();
+    expect(testAttemptsError("CMJ", [34, 35, 36, 37])).toBe(
+      "Máximo 3 intentos"
+    );
+    expect(testAttemptsError("BODY_WEIGHT", [70, 71])).toBe("Máximo 1 intento");
+    expect(testAttemptsError("CMJ", [34, 340])).toBe("Entre 5,0 y 100,0 cm");
+  });
+});
+
 describe("formatting", () => {
   it("writes values with a comma and the precision of the test", () => {
     expect(formatTestValue("CMJ", 34)).toBe("34,0");
     expect(formatTestValue("SPRINT_10M", 1.8)).toBe("1,80");
     expect(formatTestValue("HORIZONTAL_JUMP", 215)).toBe("215");
+  });
+
+  it("names planned tests in registry order", () => {
+    expect(testListLabel(["BODY_WEIGHT", "CMJ"])).toBe("CMJ, Peso");
+    expect(testListLabel([])).toBeNull();
   });
 
   it("signs deltas and survives float subtraction", () => {

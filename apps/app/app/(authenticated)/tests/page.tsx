@@ -2,7 +2,10 @@ import { toCivilDateString } from "@repo/database/recoverable-streak";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layouts/header";
-import { loadSquadTestRows } from "@/features/physical-tests/queries";
+import {
+  loadSquadTestRows,
+  loadUpcomingSessions,
+} from "@/features/physical-tests/queries";
 import { SquadTestSheet } from "@/features/physical-tests/squad-test-sheet";
 import { parseTestsSearchParams } from "@/features/physical-tests/url";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -26,21 +29,25 @@ const TestsPage = async ({
     notFound();
   }
 
-  const today = toCivilDateString(
-    new Date(),
-    staffContext.activeTeam.timezone || "Europe/Madrid"
-  );
+  const teamId = staffContext.activeTeam.id;
+  const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+  const today = toCivilDateString(new Date(), timeZone);
   const { kind, date } = parseTestsSearchParams(await searchParams, today);
-  const rows = await loadSquadTestRows({
-    teamId: staffContext.activeTeam.id,
-    kind,
-    date,
-  });
+  const [rows, upcomingSessions] = await Promise.all([
+    loadSquadTestRows({ teamId, kind, date }),
+    loadUpcomingSessions(teamId),
+  ]);
 
   return (
     <>
       <Header page="Tests" pages={["LoadZone"]} />
-      <SquadTestSheet date={date} kind={kind} rows={rows} today={today} />
+      <SquadTestSheet
+        date={date}
+        kind={kind}
+        rows={rows}
+        today={today}
+        upcomingSessions={upcomingSessions}
+      />
     </>
   );
 };
