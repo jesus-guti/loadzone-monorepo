@@ -129,7 +129,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
 
       <SheetActionBar>
         <Button
-          className="h-11 w-full md:w-auto md:min-w-48"
+          className="h-11 @2xl:w-auto w-full @2xl:min-w-48"
           disabled={isPending || time === "" || plannedInvalid}
           type="submit"
         >

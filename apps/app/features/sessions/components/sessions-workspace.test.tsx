@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarSession } from "./session-calendar";
@@ -38,6 +44,7 @@ function workspace(): ReactElement {
 const TRAINING_CHIP = /Entrenamiento MD-1/;
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 10, 12, 0));
   url.pathname = "/sessions";
@@ -49,8 +56,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// CSS picks the week strip or the whole calendar, so jsdom shows both.
+function week() {
+  return within(screen.getByRole("list", { name: "Semana" }));
+}
+
 function weekDays(): HTMLElement[] {
-  return screen.getAllByRole("listitem");
+  return week().getAllByRole("listitem");
 }
 
 describe("SessionsWorkspace", () => {
@@ -74,11 +86,10 @@ describe("SessionsWorkspace", () => {
     expect(current[0]?.textContent).toContain("23");
     expect(
       screen
-        .getByRole("link", { name: TRAINING_CHIP })
-        .getAttribute("aria-current")
-    ).toBe("page");
+        .getAllByRole("link", { name: TRAINING_CHIP })
+        .map((chip) => chip.getAttribute("aria-current"))
+    ).toEqual(["page", "page"]);
     expect(screen.getByText("miércoles, 23 de diciembre")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Hoy" })).toBeNull();
     expect(screen.getByText("Contenido")).toBeTruthy();
     expect(
       screen
@@ -110,7 +121,7 @@ describe("SessionsWorkspace", () => {
       weekDays().filter((day) => day.getAttribute("aria-current") === "date")
     ).toHaveLength(0);
     expect(
-      screen.getByRole("link", { name: "Crear sesión el 2026-12-10" })
+      week().getByRole("link", { name: "Crear sesión el 2026-12-10" })
     ).toBeTruthy();
   });
 });

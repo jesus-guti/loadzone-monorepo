@@ -204,6 +204,27 @@ try {
     true
   );
   await shot(page, "7-desktop-sheet");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(500);
+  check(
+    "wide screen keeps the whole month beside the sheet",
+    [
+      await page.getByRole("link", { name: /^Crear sesión el / }).count(),
+      await page.getByRole("list", { name: "Semana" }).count(),
+      await overflow(page),
+    ],
+    [42, 0, 0]
+  );
+  await shot(page, "7b-wide-sheet");
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(500);
+  await shot(page, "7c-full-hd-sheet");
+  await page.getByRole("link", { name: "Editar sesión" }).click();
+  await page.waitForURL("**/edit");
+  await page.getByLabel("Título").waitFor();
+  await page.waitForTimeout(500);
+  await shot(page, "7d-full-hd-edit");
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("link", { name: "Volver al calendario" }).click();
   await page.waitForURL(`${BASE}/sessions`);
   await page.getByRole("button", { name: "Mes" }).waitFor();
