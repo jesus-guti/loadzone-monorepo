@@ -6,78 +6,20 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/table";
-import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
-import type { ReactElement } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
-  clampScaleLevel,
-  EmptyScale,
   EnergyScale,
   RecoveryScale,
   SleepQualityScale,
   SorenessScale,
 } from "../metric-scales";
 import {
-  rpeTrafficTone,
-  toneForLowerIsBetter,
-  wellnessValueClass,
-} from "../metric-tones";
+  RpeNumber,
+  SleepHoursNumber,
+} from "./team-wellness-comparison-metrics";
 import { getLatestEntry } from "./team-wellness-workspace.utils";
-
-function formatSleepHours(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function SleepHoursNumber({
-  value,
-  alertAtOrBelow,
-}: {
-  readonly value: number | null;
-  readonly alertAtOrBelow: number | null;
-}): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="Sueño sin datos" />;
-  }
-
-  const tone = toneForLowerIsBetter(value, alertAtOrBelow);
-
-  return (
-    <div
-      aria-label={`Sueño ${formatSleepHours(value)} horas`}
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-      role="img"
-    >
-      {formatSleepHours(value)}
-    </div>
-  );
-}
-
-function RpeNumber({ value }: { readonly value: number | null }): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="RPE sin datos" />;
-  }
-
-  const level = clampScaleLevel(value, 0, 10);
-  const tone = rpeTrafficTone(level);
-
-  return (
-    <div
-      aria-label={`RPE ${level} de 10`}
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-      role="img"
-    >
-      {level}
-    </div>
-  );
-}
 
 type TeamWellnessComparisonRowProperties = {
   readonly player: TeamWellnessPlayer;
@@ -124,6 +66,7 @@ function TeamWellnessComparisonRow({
       <TableCell className="hidden py-2 tabular-nums md:table-cell">
         <SleepHoursNumber
           alertAtOrBelow={wellnessLimits?.sleepHours ?? null}
+          labelled
           value={entry?.sleepHours ?? null}
         />
       </TableCell>
@@ -131,7 +74,7 @@ function TeamWellnessComparisonRow({
         <SleepQualityScale size="sm" value={entry?.sleepQuality ?? null} />
       </TableCell>
       <TableCell className="hidden py-2 pr-0 tabular-nums md:table-cell">
-        <RpeNumber value={entry?.rpe ?? null} />
+        <RpeNumber labelled value={entry?.rpe ?? null} />
       </TableCell>
     </TableRow>
   );

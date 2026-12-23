@@ -39,6 +39,28 @@ function createPlayer(
   };
 }
 
+const wellnessLimits = {
+  recovery: 4,
+  energy: 2,
+  soreness: 4,
+  sleepHours: 6,
+  sleepQuality: 2,
+};
+
+const completedEntry = {
+  date: "2026-08-26T00:00:00.000Z",
+  recovery: 8,
+  energy: 4,
+  soreness: 1,
+  sleepHours: 8,
+  sleepQuality: 4,
+  rpe: null,
+  duration: null,
+  physioAlert: false,
+  preFilledAt: "2026-08-26T07:00:00.000Z",
+  postFilledAt: "2026-08-26T21:00:00.000Z",
+};
+
 describe("TeamWellnessWorkspace exclusive roster views", () => {
   it("places Tarjetas / Lista above the team summary", () => {
     const { container } = render(
@@ -85,12 +107,34 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
 
     const list = screen.getByRole("list", { name: "Comparativa de bienestar" });
     expect(within(list).getByText("Jugador Uno")).toBeDefined();
-    expect(within(list).getByText("Recuperación")).toBeDefined();
-    expect(within(list).getByText("Energía")).toBeDefined();
-    expect(within(list).getByText("Agujetas")).toBeDefined();
-    expect(within(list).getByText("Sueño")).toBeDefined();
-    expect(within(list).getByText("Calidad")).toBeDefined();
-    expect(within(list).getByText("RPE")).toBeDefined();
+    const metricOrder = [
+      "Recuperación",
+      "Energía",
+      "Agujetas",
+      "Sueño",
+      "Calidad",
+      "RPE",
+    ];
+    expect(
+      [
+        ...within(list)
+          .getByRole("listitem")
+          .querySelectorAll(".grid > div > p:first-child"),
+      ].map((label) => label.textContent)
+    ).toEqual(metricOrder);
+    expect(
+      within(screen.getByRole("table"))
+        .getAllByRole("columnheader")
+        .slice(3)
+        .map((header) => header.textContent)
+    ).toEqual(metricOrder);
+    expect(list.parentElement?.classList.contains("md:hidden")).toBe(true);
+    expect(
+      screen
+        .getByRole("table")
+        .closest(".md\\:block")
+        ?.classList.contains("hidden")
+    ).toBe(true);
     expect(within(list).queryByText("Riesgo")).toBeNull();
     expect(within(screen.getByRole("table")).queryByText("Riesgo")).toBeNull();
     expect(
@@ -99,27 +143,111 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
     expect(container.querySelector('[data-slot="card"]')).toBeNull();
   });
 
-  it("uses the same severity order on Tarjetas, the desktop table, and the mobile list", () => {
-    const wellnessLimits = {
-      recovery: 4,
-      energy: 2,
-      soreness: 4,
-      sleepHours: 6,
-      sleepQuality: 2,
-    };
-    const completedEntry = {
-      date: "2026-08-26T00:00:00.000Z",
-      recovery: 8,
-      energy: 4,
-      soreness: 1,
-      sleepHours: 8,
-      sleepQuality: 4,
+  it.each([
+    {
+      sleepHours: null,
       rpe: null,
-      duration: null,
-      physioAlert: false,
-      preFilledAt: "2026-08-26T07:00:00.000Z",
-      postFilledAt: "2026-08-26T21:00:00.000Z",
-    };
+      sleep: "—",
+      effort: "—",
+      sleepTone: "text-text-tertiary",
+      rpeTone: "text-text-tertiary",
+    },
+    {
+      sleepHours: 0,
+      rpe: 0,
+      sleep: "0",
+      effort: "0",
+      sleepTone: "text-danger",
+      rpeTone: "text-success",
+    },
+    {
+      sleepHours: 6,
+      rpe: 4.4,
+      sleep: "6",
+      effort: "4",
+      sleepTone: "text-danger",
+      rpeTone: "text-success",
+    },
+    {
+      sleepHours: 6.25,
+      rpe: 4.5,
+      sleep: "6.3",
+      effort: "5",
+      sleepTone: "text-premium",
+      rpeTone: "text-premium",
+    },
+    {
+      sleepHours: 7,
+      rpe: 7.4,
+      sleep: "7",
+      effort: "7",
+      sleepTone: "text-premium",
+      rpeTone: "text-premium",
+    },
+    {
+      sleepHours: 7.25,
+      rpe: 7.5,
+      sleep: "7.3",
+      effort: "8",
+      sleepTone: "text-success",
+      rpeTone: "text-danger",
+    },
+    {
+      sleepHours: 8,
+      rpe: 11,
+      sleep: "8",
+      effort: "10",
+      sleepTone: "text-success",
+      rpeTone: "text-danger",
+    },
+  ])("presents sleep $sleepHours and RPE $rpe in both layouts", ({
+    sleepHours,
+    rpe,
+    sleep,
+    effort,
+    sleepTone,
+    rpeTone,
+  }) => {
+    render(
+      <TeamWellnessWorkspace
+        players={[
+          createPlayer({ entries: [{ ...completedEntry, sleepHours, rpe }] }),
+        ]}
+        wellnessLimits={wellnessLimits}
+      />
+    );
+    fireEvent.click(screen.getByRole("tab", { name: LISTA_TAB_PATTERN }));
+
+    const table = within(screen.getByRole("table"));
+    const list = within(
+      screen.getByRole("list", { name: "Comparativa de bienestar" })
+    );
+    const desktopSleep = table.getByRole("img", {
+      name: sleepHours === null ? "Sueño sin datos" : `Sueño ${sleep} horas`,
+    });
+    const desktopRpe = table.getByRole("img", {
+      name: rpe === null ? "RPE sin datos" : `RPE ${effort} de 10`,
+    });
+    const mobileSleep = list.getByText("Sueño").nextElementSibling;
+    const mobileRpe = list.getByText("RPE").nextElementSibling;
+
+    for (const element of [desktopSleep, mobileSleep]) {
+      expect(element?.textContent).toBe(sleep);
+      expect(element?.classList.contains(sleepTone)).toBe(true);
+    }
+    for (const element of [desktopRpe, mobileRpe]) {
+      expect(element?.textContent).toBe(effort);
+      expect(element?.classList.contains(rpeTone)).toBe(true);
+    }
+    if (sleepHours === null && rpe === null) {
+      expect(mobileSleep).toBe(
+        list.getByRole("img", { name: "Sueño sin datos" })
+      );
+      expect(mobileRpe).toBe(list.getByRole("img", { name: "RPE sin datos" }));
+    }
+  });
+
+  it("uses the same severity order on Tarjetas, the desktop table, and the mobile list", () => {
     const roster = [
       createPlayer({
         id: "pending",

@@ -1,71 +1,18 @@
-import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
-  clampScaleLevel,
-  EmptyScale,
   EnergyScale,
   RecoveryScale,
   SleepQualityScale,
   SorenessScale,
 } from "../metric-scales";
 import {
-  rpeTrafficTone,
-  toneForLowerIsBetter,
-  wellnessValueClass,
-} from "../metric-tones";
+  RpeNumber,
+  SleepHoursNumber,
+} from "./team-wellness-comparison-metrics";
 import { getLatestEntry } from "./team-wellness-workspace.utils";
-
-function formatSleepHours(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function SleepHoursNumber({
-  value,
-  alertAtOrBelow,
-}: {
-  readonly value: number | null;
-  readonly alertAtOrBelow: number | null;
-}): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="Sueño sin datos" />;
-  }
-
-  const tone = toneForLowerIsBetter(value, alertAtOrBelow);
-
-  return (
-    <p
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-    >
-      {formatSleepHours(value)}
-    </p>
-  );
-}
-
-function RpeNumber({ value }: { readonly value: number | null }): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="RPE sin datos" />;
-  }
-
-  const level = clampScaleLevel(value, 0, 10);
-  const tone = rpeTrafficTone(level);
-
-  return (
-    <p
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-    >
-      {level}
-    </p>
-  );
-}
 
 type MetricCellProperties = {
   readonly label: string;
