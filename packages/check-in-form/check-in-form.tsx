@@ -51,6 +51,8 @@ type CheckInFormProperties = {
   readonly onBeforeSubmit?: (values: CheckInValues) => boolean;
   readonly onValuesChange?: (values: CheckInValues) => void;
   readonly footerBadge?: (values: CheckInValues) => ReactNode;
+  /** Question shown first; read on mount only. */
+  readonly initialStep?: number;
 };
 
 function renderSubmitLabel({
@@ -129,11 +131,12 @@ export function CheckInForm({
   onBeforeSubmit,
   onValuesChange,
   footerBadge,
+  initialStep = 0,
 }: CheckInFormProperties) {
   const questions = template.questions;
   const [values, setValues] = useState<CheckInValues>({});
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(initialStep);
   // Fresh instance on each mount — Strict Mode disposes on cleanup.
   const advanceSchedulerRef = useRef(createFocusAdvanceScheduler());
 
