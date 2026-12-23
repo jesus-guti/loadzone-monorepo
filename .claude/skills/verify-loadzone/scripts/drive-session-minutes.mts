@@ -141,6 +141,12 @@ try {
     .getByRole("button", { name: "Añadir 5 minutos: Minutos del equipo" })
     .click();
   check("+5 from 63", await team.inputValue(), "68");
+  await page
+    .getByRole("button", { name: "Quitar 1 minuto: Minutos del equipo" })
+    .click();
+  check("-1 from 68", await team.inputValue(), "67");
+  await team.fill("50");
+  await team.blur();
   await team.click();
   await page.keyboard.type("67");
   check("typing replaces the value", await team.inputValue(), "67");

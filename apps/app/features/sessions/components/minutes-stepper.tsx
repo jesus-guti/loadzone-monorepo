@@ -34,34 +34,45 @@ export function MinutesStepper({
   invalid = false,
 }: MinutesStepperProps): ReactElement {
   const large = size === "large";
-  const buttonClass = cn(
-    "tabular-nums",
-    large ? "size-14 text-lg" : "size-11 text-sm"
-  );
 
-  function step(direction: 1 | -1): void {
-    onChange(stepMinutes(value ?? placeholder, direction, { min, max }));
+  function stepButton(delta: number): ReactElement {
+    const amount = Math.abs(delta);
+    const fine = amount === 1;
+    const width = large && !fine ? "w-14" : "w-11";
+    const action = delta < 0 ? "Quitar" : "Añadir";
+    const unit = fine ? "minuto" : "minutos";
+    return (
+      <Button
+        aria-label={`${action} ${amount} ${unit}: ${label}`}
+        className={cn(
+          "shrink-0 tabular-nums",
+          large ? "h-14 text-lg" : "h-11 text-sm",
+          width
+        )}
+        disabled={disabled}
+        onClick={() =>
+          onChange(stepMinutes(value ?? placeholder, delta, { min, max }))
+        }
+        size="icon"
+        type="button"
+        variant={fine ? "secondary" : "outline"}
+      >
+        {delta < 0 ? "−" : "+"}
+        {amount}
+      </Button>
+    );
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Button
-        aria-label={`Quitar 5 minutos: ${label}`}
-        className={buttonClass}
-        disabled={disabled}
-        onClick={() => step(-1)}
-        size="icon"
-        type="button"
-        variant="outline"
-      >
-        −5
-      </Button>
+    <div className="flex items-center gap-1">
+      {stepButton(-5)}
+      {stepButton(-1)}
       <input
         aria-invalid={invalid}
         aria-label={label}
         className={cn(
           "rounded-lg border border-border-secondary bg-bg-primary text-center text-text-primary tabular-nums placeholder:text-text-tertiary disabled:opacity-50 aria-invalid:border-danger",
-          large ? "h-14 w-28 font-semibold text-4xl" : "h-11 w-16 text-base",
+          large ? "h-14 w-24 font-semibold text-4xl" : "h-11 w-14 text-base",
           emphasized ? "border-brand bg-brand/10 font-semibold" : null
         )}
         disabled={disabled}
@@ -77,17 +88,8 @@ export function MinutesStepper({
         type="text"
         value={value ?? ""}
       />
-      <Button
-        aria-label={`Añadir 5 minutos: ${label}`}
-        className={buttonClass}
-        disabled={disabled}
-        onClick={() => step(1)}
-        size="icon"
-        type="button"
-        variant="outline"
-      >
-        +5
-      </Button>
+      {stepButton(1)}
+      {stepButton(5)}
     </div>
   );
 }

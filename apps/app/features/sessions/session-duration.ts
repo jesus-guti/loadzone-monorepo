@@ -7,7 +7,6 @@ export const SESSION_MINUTES_MIN = 1;
 export const SESSION_MINUTES_MAX = 300;
 export const SESSION_MINUTES_ERROR = "Escribe entre 1 y 300 minutos.";
 
-const MINUTES_STEP = 5;
 const MINUTE_MS = 60_000;
 
 export type SessionDurationType = "TRAINING" | "MATCH" | "RECOVERY" | "OTHER";
@@ -32,10 +31,10 @@ export function isSessionMinutes(value: number | null): value is number {
 
 export function stepMinutes(
   current: number,
-  direction: 1 | -1,
+  delta: number,
   range: { readonly min: number; readonly max: number }
 ): number {
-  return clamp(current + direction * MINUTES_STEP, range.min, range.max);
+  return clamp(current + delta, range.min, range.max);
 }
 
 /** The team minutes a training record opens on. */

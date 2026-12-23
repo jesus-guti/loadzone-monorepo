@@ -23,15 +23,17 @@ describe("session minutes", () => {
     expect(defaultDurationMinutes("MATCH")).toBe(95);
   });
 
-  it("steps by five from the current value without snapping", () => {
-    expect(stepMinutes(63, 1, range)).toBe(68);
-    expect(stepMinutes(63, -1, range)).toBe(58);
+  it("steps from the current value without snapping", () => {
+    expect(stepMinutes(63, 5, range)).toBe(68);
+    expect(stepMinutes(63, -5, range)).toBe(58);
+    expect(stepMinutes(63, 1, range)).toBe(64);
+    expect(stepMinutes(63, -1, range)).toBe(62);
   });
 
   it("stays inside the range", () => {
-    expect(stepMinutes(3, -1, range)).toBe(1);
-    expect(stepMinutes(298, 1, range)).toBe(300);
-    expect(stepMinutes(3, -1, { min: 0, max: 300 })).toBe(0);
+    expect(stepMinutes(3, -5, range)).toBe(1);
+    expect(stepMinutes(298, 5, range)).toBe(300);
+    expect(stepMinutes(3, -5, { min: 0, max: 300 })).toBe(0);
   });
 
   it("opens on the logged team minutes", () => {

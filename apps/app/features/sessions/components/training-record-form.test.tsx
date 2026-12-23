@@ -95,13 +95,18 @@ describe("TrainingRecordForm", () => {
     });
   });
 
-  it("steps by five from the current value", () => {
+  it.each([
+    ["Quitar 5 minutos", "58"],
+    ["Quitar 1 minuto", "62"],
+    ["Añadir 1 minuto", "64"],
+    ["Añadir 5 minutos", "68"],
+  ])("%s steps from 63 to %s", (button, expected) => {
     show({ openingMinutes: 63 });
-    press(`Añadir 5 minutos: ${TEAM}`);
+    press(`${button}: ${TEAM}`);
 
     expect(screen.getByRole("textbox", { name: TEAM })).toHaveProperty(
       "value",
-      "68"
+      expected
     );
   });
 

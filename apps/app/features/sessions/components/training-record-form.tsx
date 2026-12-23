@@ -170,7 +170,7 @@ export function TrainingRecordForm({
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                   key={row.playerId}
                 >
-                  <p className="w-full min-w-0 truncate font-medium text-sm text-text-primary md:w-auto md:flex-1">
+                  <p className="min-w-0 flex-1 truncate font-medium text-sm text-text-primary">
                     {row.playerName}
                   </p>
                   <Select
@@ -201,20 +201,22 @@ export function TrainingRecordForm({
                     </SelectContent>
                   </Select>
                   {trains ? (
-                    <MinutesStepper
-                      disabled={pending}
-                      emphasized={isException}
-                      invalid={tooLong}
-                      label={`Minutos de ${row.playerName}`}
-                      max={SESSION_MINUTES_MAX}
-                      min={0}
-                      onChange={(value) =>
-                        updateRow(row.playerId, { minutesPlayed: value })
-                      }
-                      placeholder={team ?? record.openingMinutes}
-                      size="compact"
-                      value={row.minutesPlayed}
-                    />
+                    <div className="flex w-full justify-end md:w-auto">
+                      <MinutesStepper
+                        disabled={pending}
+                        emphasized={isException}
+                        invalid={tooLong}
+                        label={`Minutos de ${row.playerName}`}
+                        max={SESSION_MINUTES_MAX}
+                        min={0}
+                        onChange={(value) =>
+                          updateRow(row.playerId, { minutesPlayed: value })
+                        }
+                        placeholder={team ?? record.openingMinutes}
+                        size="compact"
+                        value={row.minutesPlayed}
+                      />
+                    </div>
                   ) : null}
                   {isException ? (
                     <div className="flex w-full justify-end">
