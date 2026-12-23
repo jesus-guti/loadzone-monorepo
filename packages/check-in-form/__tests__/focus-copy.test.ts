@@ -6,7 +6,7 @@ import {
   resolveQuestionLabel,
   shouldShowAssistedPresence,
   shouldShowCareSilentNote,
-} from "../app/[token]/lib/focus-copy";
+} from "../focus-copy";
 
 const PUNITIVE_STREAK_WORDS = /perd|romp|fall|culpa|urgencia/;
 

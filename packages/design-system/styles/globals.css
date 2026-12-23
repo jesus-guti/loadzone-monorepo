@@ -158,7 +158,8 @@
 }
 
 :root,
-.dark {
+.dark,
+.player-theme {
   --background: var(--bg-primary);
   --foreground: var(--text-primary);
   --card: var(--bg-tertiary);

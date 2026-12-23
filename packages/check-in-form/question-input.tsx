@@ -12,10 +12,7 @@ import { StarIcon } from "@phosphor-icons/react/Star";
 import { Button } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
-import type {
-  CheckInAnswerValue,
-  CheckInQuestion,
-} from "../lib/check-in-types";
+import type { CheckInAnswerValue, CheckInQuestion } from "./check-in-types";
 import { ChipInput } from "./chip-input";
 import { ScaleInput } from "./scale-input";
 import { SliderInput } from "./slider-input";

@@ -1,5 +1,8 @@
+import {
+  type PlayerFormTemplate,
+  toCheckInQuestion,
+} from "@repo/check-in-form/check-in-types";
 import type { LoadedVersion } from "@repo/database/check-in-questionnaire-store";
-import type { PlayerFormTemplate } from "./check-in-types";
 
 /** One form of a Version as the player app renders it; null when that form is empty (not owed). */
 export function toPlayerFormTemplate(
@@ -14,19 +17,6 @@ export function toPlayerFormTemplate(
     id: version.id,
     name: `Cuestionario v${version.number}`,
     form,
-    questions: items.map((item) => ({
-      id: item.id,
-      key: item.questionKey,
-      label: item.label,
-      helpText: item.helpText ?? null,
-      type: item.type,
-      mappingKey: item.metricKey,
-      required: item.required,
-      minValue: item.min ?? null,
-      maxValue: item.max ?? null,
-      step: item.step ?? null,
-      options: item.options ?? null,
-      presentation: item.presentation ?? null,
-    })),
+    questions: items.map((item) => toCheckInQuestion(item, item.id)),
   };
 }

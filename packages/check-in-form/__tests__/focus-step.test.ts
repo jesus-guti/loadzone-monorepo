@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextFocusStepIndex } from "../app/[token]/lib/focus-step";
+import { nextFocusStepIndex } from "../focus-step";
 
 describe("nextFocusStepIndex", () => {
   it("advances to the next unanswered step after the current index", () => {

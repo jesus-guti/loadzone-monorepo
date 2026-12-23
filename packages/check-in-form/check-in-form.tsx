@@ -8,24 +8,32 @@ import {
   answerFieldName,
   type CheckInAnswerValue,
   type PlayerFormTemplate,
-} from "../lib/check-in-types";
-import { createFocusAdvanceScheduler } from "../lib/focus-advance";
+} from "./check-in-types";
+import { createFocusAdvanceScheduler } from "./focus-advance";
 import {
   type AgeBand,
   FOCUS_COPY,
   resolveQuestionLabel,
   shouldShowAssistedPresence,
-} from "../lib/focus-copy";
-import { nextFocusStepIndex } from "../lib/focus-step";
-import {
-  FIXED_SAVE_CTA_INNER_CLASS,
-  FIXED_SAVE_CTA_INNER_STYLE,
-  FOCUS_FORM_SCROLL_PADDING_STYLE,
-} from "../lib/session-chrome";
+} from "./focus-copy";
 import { FocusProgress } from "./focus-progress";
+import { nextFocusStepIndex } from "./focus-step";
 import { FocusStepList } from "./focus-step-list";
 import { QuestionCard, type QuestionState } from "./question-card";
 import { answerSummary, QuestionInput } from "./question-input";
+
+/** Fixed save chrome shell (padding via FIXED_SAVE_CTA_INNER_STYLE). */
+const FIXED_SAVE_CTA_INNER_CLASS =
+  "pointer-events-auto mx-auto max-w-md bg-linear-to-t from-bg-primary via-bg-primary to-transparent px-4 pt-6";
+
+const FIXED_SAVE_CTA_INNER_STYLE = {
+  paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
+} as const;
+
+/** Extra form scroll padding so the last question clears the fixed CTA. */
+const FOCUS_FORM_SCROLL_PADDING_STYLE = {
+  paddingBottom: "calc(7rem + env(safe-area-inset-bottom, 0px))",
+} as const;
 
 export type CheckInValues = Readonly<Record<string, CheckInAnswerValue | null>>;
 
