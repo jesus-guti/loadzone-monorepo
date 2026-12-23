@@ -79,6 +79,23 @@ describe("uploadImage", () => {
     expect(result.pathname).toBe(ORIGINAL);
   });
 
+  it("keeps the new image when the old thumbnail is missing", async () => {
+    const { uploadImage } = await import("../index");
+    delMock
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("missing"));
+    const result = await uploadImage({
+      file: pngFile(),
+      objectKey: ORIGINAL,
+      previousUrl: "clubs/a/logo.png",
+    });
+    expect(delMock.mock.calls.map(([path]) => path)).toEqual([
+      "clubs/a/logo.png",
+      "clubs/a/logo.png.thumb.webp",
+    ]);
+    expect(result.pathname).toBe(ORIGINAL);
+  });
+
   it("deletes the previous original and its thumbnail", async () => {
     const { uploadImage } = await import("../index");
     const previous = "teams/t-1/players/p-1/0-photo.jpg";

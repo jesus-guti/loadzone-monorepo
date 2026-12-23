@@ -1,5 +1,12 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { saveSharedMinutes } from "./actions";
 import { MinutesEditor } from "./minutes-editor";
 
 vi.mock("./actions", () => ({
@@ -9,6 +16,7 @@ vi.mock("./actions", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.resetAllMocks();
 });
 
 const players = [
@@ -98,5 +106,56 @@ describe("MinutesEditor", () => {
       screen.getByRole("button", { name: "Guardar minutos" })
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Guardar hora" })).toBeNull();
+  });
+});
+
+it.each([
+  "rejected request",
+  "server failure",
+])("keeps the edited training minutes available after a %s", async (failure) => {
+  const save = vi.mocked(saveSharedMinutes);
+  if (failure === "rejected request") {
+    save.mockRejectedValueOnce(new Error("offline"));
+  } else {
+    save.mockResolvedValueOnce({ success: false, error: "Minutos no válidos" });
+  }
+  save.mockResolvedValueOnce({ success: true });
+  render(
+    <MinutesEditor
+      initialBench={[]}
+      initialFormation="F_4_4_2"
+      initialStarters={[]}
+      initialSubs={[]}
+      isMatch={false}
+      players={players}
+      sessionId="session-2"
+      sharedMinutes={80}
+      startsAt="2020-01-01T12:00:00.000Z"
+      timeZone="Europe/Madrid"
+    />
+  );
+  const input = screen.getByRole("spinbutton");
+  const button = screen.getByRole("button", { name: "Guardar minutos" });
+  fireEvent.change(input, { target: { value: "85" } });
+  fireEvent.click(button);
+  expect(button.hasAttribute("disabled")).toBe(true);
+
+  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+
+  expect(input).toHaveProperty("value", "85");
+  expect(
+    screen.getAllByText(
+      failure === "rejected request"
+        ? "No se pudieron guardar los minutos. Vuelve a intentarlo."
+        : "Minutos no válidos"
+    )
+  ).toHaveLength(1);
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(screen.getByText("Minutos guardados")).toBeTruthy()
+  );
+  expect(save).toHaveBeenLastCalledWith({
+    sessionId: "session-2",
+    sharedMinutes: 85,
   });
 });

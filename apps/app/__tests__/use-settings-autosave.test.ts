@@ -30,14 +30,14 @@ it.each([299, 300])("writes once with blur at %i ms", async (ms) => {
   result.current.saveDebounced("energy", write);
   await vi.advanceTimersByTimeAsync(ms);
   expect(write).toHaveBeenCalledTimes(ms === 300 ? 1 : 0);
-  result.current.flushDebounced("energy");
+  await result.current.flushDebounced("energy");
   expect(write).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(300);
   expect(write).toHaveBeenCalledTimes(1);
 });
 
-it("ignores unchanged blur", () => {
-  mount().result.current.flushDebounced("energy");
+it("ignores unchanged blur", async () => {
+  await mount().result.current.flushDebounced("energy");
   expect(write).not.toHaveBeenCalled();
 });
 
@@ -59,13 +59,16 @@ it.each([
   "unmount",
 ])("drops pending writes and stale errors on %s", async (action) => {
   const { result, rerender, unmount } = mount();
-  result.current.saveImmediate(async () => ({ success: false }));
+  const completion = result.current.saveImmediate(async () => ({
+    success: false,
+  }));
   result.current.saveDebounced("energy", write);
   if (action === "switch") {
     rerender("b");
   } else {
     unmount();
   }
+  await completion;
   await vi.advanceTimersByTimeAsync(300);
   expect(write).not.toHaveBeenCalled();
   expect(toast.error).not.toHaveBeenCalled();
@@ -81,4 +84,19 @@ it("reports a rejected request once", async () => {
   expect(toast.error).toHaveBeenCalledExactlyOnceWith(
     "No se pudo guardar el cambio."
   );
+});
+
+it("reports a server failure once and allows a later save", async () => {
+  const { result } = mount();
+  const save = vi
+    .fn()
+    .mockResolvedValueOnce({ success: false, error: "No autorizado." })
+    .mockResolvedValueOnce({ success: true });
+
+  await result.current.saveImmediate(save);
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith("No autorizado.");
+
+  await result.current.saveImmediate(save);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(toast.error).toHaveBeenCalledTimes(1);
 });
