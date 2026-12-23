@@ -18,7 +18,6 @@ export type LineupSessionSlice = {
   readonly id: string;
   readonly type: "TRAINING" | "MATCH" | "RECOVERY" | "OTHER";
   readonly startsAt: Date;
-  readonly sharedMinutes: number | null;
   readonly teamId: string;
   readonly lineup: {
     readonly formation: Formation;
@@ -33,8 +32,6 @@ export type LineupSessionSlice = {
 
 export type LineupEditorState = {
   readonly sessionId: string;
-  readonly isMatch: boolean;
-  readonly sharedMinutes: number | null;
   readonly players: readonly {
     readonly id: string;
     readonly name: string;
@@ -48,7 +45,7 @@ export type LineupEditorState = {
   readonly timeZone: string;
 };
 
-/** Players and the opening lineup for the minutes editor. */
+/** Players and the opening lineup of a match. */
 export async function loadLineupEditorState(
   session: LineupSessionSlice,
   teamDefault: Formation,
@@ -77,8 +74,6 @@ export async function loadLineupEditorState(
   });
   return {
     sessionId: session.id,
-    isMatch: session.type === "MATCH",
-    sharedMinutes: session.sharedMinutes,
     players: players.map((player) => ({
       id: player.id,
       name: player.name,

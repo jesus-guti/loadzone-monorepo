@@ -3,8 +3,11 @@ import {
   SHARED_SESSION_MINUTES_DEFAULT,
 } from "@repo/database/session-minutes";
 
-export const SESSION_DURATION_MIN = 1;
-export const SESSION_DURATION_MAX = 240;
+export const SESSION_MINUTES_MIN = 1;
+export const SESSION_MINUTES_MAX = 300;
+
+const MINUTES_STEP = 5;
+const MINUTE_MS = 60_000;
 
 export type SessionDurationType = "TRAINING" | "MATCH" | "RECOVERY" | "OTHER";
 
@@ -14,21 +17,32 @@ export function defaultDurationMinutes(type: SessionDurationType): number {
     : SHARED_SESSION_MINUTES_DEFAULT;
 }
 
-export function displayedDurationMinutes(
-  type: SessionDurationType,
-  saved: number | null
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function stepMinutes(
+  current: number,
+  direction: 1 | -1,
+  range: { readonly min: number; readonly max: number }
 ): number {
-  return saved ?? defaultDurationMinutes(type);
+  return clamp(current + direction * MINUTES_STEP, range.min, range.max);
 }
 
-export function clampDurationMinutes(value: number): number {
-  return Math.min(SESSION_DURATION_MAX, Math.max(SESSION_DURATION_MIN, value));
-}
-
-export function stepDurationMinutes(current: number, delta: 1 | -1): number {
-  return clampDurationMinutes(current + delta);
-}
-
-export function shouldShowDurationBanner(endsAt: Date, now: Date): boolean {
-  return now.getTime() > endsAt.getTime();
+/** The team minutes a training record opens on. */
+export function openingMinutes(session: {
+  readonly sharedMinutes: number | null;
+  readonly durationMinutes: number | null;
+  readonly startsAt: Date;
+  readonly endsAt: Date;
+}): number {
+  const planned = Math.floor(
+    (session.endsAt.getTime() - session.startsAt.getTime()) / MINUTE_MS
+  );
+  return (
+    session.sharedMinutes ??
+    // Read only, so minutes typed in the retired duration banner are not lost.
+    session.durationMinutes ??
+    clamp(planned, SESSION_MINUTES_MIN, SESSION_MINUTES_MAX)
+  );
 }

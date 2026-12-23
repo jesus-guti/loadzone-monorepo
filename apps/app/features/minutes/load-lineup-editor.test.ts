@@ -30,7 +30,6 @@ describe("loadLineupEditorState kickoff", () => {
         id: "session-1",
         type: "MATCH",
         startsAt: new Date(storedIso),
-        sharedMinutes: null,
         teamId: "team-1",
         lineup: null,
       },

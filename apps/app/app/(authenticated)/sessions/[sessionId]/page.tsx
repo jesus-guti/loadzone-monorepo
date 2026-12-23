@@ -6,14 +6,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { Header } from "@/components/layouts/header";
+import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
-import {
-  CancelSessionButton,
-  PrintButton,
-  SessionDurationBanner,
-} from "@/features/sessions";
+import { CancelSessionButton, PrintButton } from "@/features/sessions";
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
-import { shouldShowDurationBanner } from "@/features/sessions/session-duration";
+import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -61,7 +58,6 @@ const SessionDetailPage = async ({
           playerId: true,
           status: true,
           minutesPlayed: true,
-          startedMinute: true,
         },
       },
       lineup: {
@@ -99,21 +95,26 @@ const SessionDetailPage = async ({
   const attendanceMap = new Map(
     session.attendance.map((entry) => [entry.playerId, entry])
   );
-  const attendanceRows = players.map((player) => {
-    const existing = attendanceMap.get(player.id);
-    return {
-      playerId: player.id,
-      playerName: player.name,
-      status: existing?.status ?? "PENDING",
-      minutesPlayed: existing?.minutesPlayed ?? null,
-      startedMinute: existing?.startedMinute ?? null,
-    } as const;
-  });
-
-  const showDurationBanner = shouldShowDurationBanner(
-    session.endsAt,
-    new Date()
-  );
+  const training =
+    isMatch || session.status === "CANCELLED"
+      ? null
+      : {
+          sharedMinutes: session.sharedMinutes,
+          openingMinutes: openingMinutes(session),
+          startsAt: kickoffInstant(
+            session.startsAt,
+            staffContext.activeTeam.timezone
+          ).toISOString(),
+          players: players.map((player) => {
+            const existing = attendanceMap.get(player.id);
+            return {
+              playerId: player.id,
+              playerName: player.name,
+              status: existing?.status ?? "PENDING",
+              minutesPlayed: existing?.minutesPlayed ?? null,
+            } as const;
+          }),
+        };
 
   return (
     <>
@@ -139,17 +140,10 @@ const SessionDetailPage = async ({
       </Header>
 
       <SessionDetailBody
-        attendanceRows={attendanceRows}
         lineup={lineup}
         session={session}
+        training={training}
       />
-      {showDurationBanner ? (
-        <SessionDurationBanner
-          savedMinutes={session.durationMinutes}
-          sessionId={session.id}
-          sessionType={session.type}
-        />
-      ) : null}
     </>
   );
 };

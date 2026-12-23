@@ -9,6 +9,7 @@ import {
   DEFAULT_PROMPT_HOUR,
   shouldPromptMinutes,
 } from "@/features/minutes/derive";
+import { MinutesReminder } from "@/features/minutes/minutes-reminder";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { teamTimezoneSchema } from "@/lib/team-timezone";
 
@@ -88,20 +89,11 @@ export async function MinutesBanner(): Promise<ReactElement | null> {
     return row.sharedMinutes === null;
   });
   return (
-    <div className="border-border-secondary border-b bg-bg-secondary px-4 py-3">
-      <p className="font-medium text-sm">Faltan los minutos de hoy</p>
-      <ul className="mt-2 flex flex-col gap-1">
-        {pending.map((row) => (
-          <li key={row.id}>
-            <Link
-              className="text-brand text-sm underline"
-              href={`/sessions/${row.id}/minutos`}
-            >
-              {row.type === "MATCH" ? "Alinear" : "Minutos"} · {row.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <MinutesReminder
+      rows={pending.map((row) => ({
+        id: row.id,
+        label: `${row.type === "MATCH" ? "Alinear" : "Minutos"} · ${row.title}`,
+      }))}
+    />
   );
 }
