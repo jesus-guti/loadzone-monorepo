@@ -77,7 +77,7 @@ export function SessionDetailBody({
 }: SessionDetailBodyProps): ReactElement {
   const cancelled = session.status === "CANCELLED";
   const secondary = (
-    <footer className="flex flex-col gap-3 pb-4">
+    <footer className="flex flex-wrap items-center justify-between gap-2 pb-3">
       <p className="text-text-tertiary text-xs tabular-nums">
         Recordatorios: pre {session.preReminderMinutes ?? 0} min · post{" "}
         {session.postReminderMinutes ?? 0} min
@@ -90,18 +90,18 @@ export function SessionDetailBody({
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-5 pt-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="min-w-0 break-words pt-2 font-semibold text-text-primary text-xl tracking-tight">
+    <div className="flex flex-1 flex-col gap-4 pt-3">
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 break-words font-semibold text-base text-text-primary">
             {session.title}
           </h2>
           {cancelled ? null : (
             <Link
               aria-label="Editar sesión"
               className={cn(
-                buttonVariants({ size: "icon", variant: "outline" }),
-                "size-11 print:hidden"
+                buttonVariants({ size: "icon", variant: "ghost" }),
+                "size-9 md:size-8 print:hidden"
               )}
               href={`/sessions/${session.id}/edit`}
             >
@@ -112,11 +112,11 @@ export function SessionDetailBody({
         {session.description ? (
           <p className="text-sm text-text-secondary">{session.description}</p>
         ) : null}
-        <p className="text-sm text-text-secondary">
-          {TIME.format(session.startsAt)} - {TIME.format(session.endsAt)}
-          {session.location ? ` · ${session.location}` : null}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-text-secondary text-xs tabular-nums">
+            {TIME.format(session.startsAt)} - {TIME.format(session.endsAt)}
+            {session.location ? ` · ${session.location}` : null}
+          </p>
           <Badge className="text-text-secondary" variant="outline">
             {TYPE_LABEL[session.type]}
           </Badge>

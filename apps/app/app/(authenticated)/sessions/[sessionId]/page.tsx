@@ -1,4 +1,5 @@
 import { database } from "@repo/database";
+import { resolveStorageUrl } from "@repo/storage/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
@@ -86,7 +87,7 @@ const SessionDetailPage = async ({
       ? []
       : await database.player.findMany({
           where: { teamId: staffContext.activeTeam.id, isArchived: false },
-          select: { id: true, name: true },
+          select: { id: true, name: true, imageUrl: true },
           orderBy: { name: "asc" },
         });
 
@@ -108,6 +109,7 @@ const SessionDetailPage = async ({
             return {
               playerId: player.id,
               playerName: player.name,
+              imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
               status: existing?.status ?? "PENDING",
               minutesPlayed: existing?.minutesPlayed ?? null,
             } as const;

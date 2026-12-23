@@ -61,6 +61,7 @@ const training: TrainingRecord = {
     {
       playerId: "p1",
       playerName: "Ana García",
+      imageUrl: null,
       status: "PENDING",
       minutesPlayed: null,
     },

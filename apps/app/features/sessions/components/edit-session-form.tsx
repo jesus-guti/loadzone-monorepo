@@ -82,11 +82,13 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
   return (
     <form
       action={action}
-      className="flex flex-1 flex-col gap-6 pt-4"
+      className="flex flex-1 flex-col gap-5 pt-3"
       id={formId}
     >
       <input name="sessionId" type="hidden" value={session.id} />
-      <h2 className="font-semibold text-text-primary text-xl">Editar sesión</h2>
+      <h2 className="font-semibold text-base text-text-primary">
+        Editar sesión
+      </h2>
 
       <FormSection
         description="Información principal de la sesión."
@@ -339,12 +341,12 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
       <SheetActionBar>
         <div className="flex gap-2">
           <Button
-            className="h-11 @2xl:flex-none flex-1"
+            className="h-9 @2xl:flex-none flex-1"
             render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
             variant="outline"
           />
           <Button
-            className="h-11 @2xl:min-w-48 @2xl:flex-none flex-1"
+            className="h-9 @2xl:min-w-48 @2xl:flex-none flex-1"
             disabled={isPending}
             type="submit"
           >

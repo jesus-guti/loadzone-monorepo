@@ -175,6 +175,15 @@ try {
 
   await page.reload();
   await team.waitFor();
+  await page.getByRole("button", { name, exact: true }).tap();
+  check(
+    "tapping the photo shows the name",
+    await page.getByRole("dialog").innerText(),
+    name
+  );
+  await page.waitForTimeout(300);
+  await shot(page, "4b-photo-name");
+  await page.keyboard.press("Escape");
   check(
     "reload keeps both values",
     [await team.inputValue(), await players.first().inputValue()],

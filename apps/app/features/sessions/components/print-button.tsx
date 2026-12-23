@@ -6,7 +6,7 @@ import { Button } from "@repo/design-system/components/button";
 export function PrintButton() {
   return (
     <Button
-      className="h-11"
+      className="h-9 text-xs md:h-8"
       onClick={() => {
         if (typeof window !== "undefined") {
           window.print();

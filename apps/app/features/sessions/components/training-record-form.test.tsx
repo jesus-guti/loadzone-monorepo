@@ -30,12 +30,14 @@ const record: TrainingRecord = {
     {
       playerId: "ana",
       playerName: "Ana García",
+      imageUrl: null,
       status: "PRESENT",
       minutesPlayed: null,
     },
     {
       playerId: "luis",
       playerName: "Luis Pérez",
+      imageUrl: null,
       status: "PRESENT",
       minutesPlayed: null,
     },
@@ -165,11 +167,18 @@ describe("TrainingRecordForm", () => {
     expect((await sent())?.players).toEqual(bothPresent);
   });
 
+  it("shows the player's name when the photo is tapped", async () => {
+    show();
+    press("Ana García");
+
+    expect((await screen.findByRole("dialog")).textContent).toBe("Ana García");
+  });
+
   it("clears an exception back to the team minutes", async () => {
     show({
       players: [{ ...record.players[0], minutesPlayed: 45 }, record.players[1]],
     });
-    press("Igual que el equipo: Ana García");
+    type(ANA, "");
 
     expect((await sent())?.players).toEqual(bothPresent);
   });

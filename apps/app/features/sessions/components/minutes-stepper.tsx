@@ -34,20 +34,19 @@ export function MinutesStepper({
   invalid = false,
 }: MinutesStepperProps): ReactElement {
   const large = size === "large";
+  const height = large ? "h-10" : "h-9 md:h-8";
 
   function stepButton(delta: number): ReactElement {
     const amount = Math.abs(delta);
-    const fine = amount === 1;
-    const width = large && !fine ? "w-14" : "w-11";
     const action = delta < 0 ? "Quitar" : "Añadir";
-    const unit = fine ? "minuto" : "minutos";
+    const unit = amount === 1 ? "minuto" : "minutos";
     return (
       <Button
         aria-label={`${action} ${amount} ${unit}: ${label}`}
         className={cn(
-          "shrink-0 tabular-nums",
-          large ? "h-14 text-lg" : "h-11 text-sm",
-          width
+          "rounded-none text-text-secondary text-xs tabular-nums focus-visible:ring-inset",
+          height,
+          large ? "w-10" : "w-8"
         )}
         disabled={disabled}
         onClick={() =>
@@ -55,7 +54,7 @@ export function MinutesStepper({
         }
         size="icon"
         type="button"
-        variant={fine ? "secondary" : "outline"}
+        variant="ghost"
       >
         {delta < 0 ? "−" : "+"}
         {amount}
@@ -64,16 +63,22 @@ export function MinutesStepper({
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div
+      className={cn(
+        "inline-flex shrink-0 overflow-hidden rounded-lg border",
+        invalid ? "border-danger" : "border-border-secondary"
+      )}
+    >
       {stepButton(-5)}
       {stepButton(-1)}
       <input
         aria-invalid={invalid}
         aria-label={label}
         className={cn(
-          "rounded-lg border border-border-secondary bg-bg-primary text-center text-text-primary tabular-nums placeholder:text-text-tertiary disabled:opacity-50 aria-invalid:border-danger",
-          large ? "h-14 w-24 font-semibold text-4xl" : "h-11 w-14 text-base",
-          emphasized ? "border-brand bg-brand/10 font-semibold" : null
+          "border-border-tertiary border-x bg-bg-primary text-center text-text-primary tabular-nums outline-none placeholder:text-text-tertiary focus-visible:bg-brand/5 disabled:opacity-50",
+          height,
+          large ? "w-14 font-semibold text-lg" : "w-11 text-base md:text-sm",
+          emphasized ? "bg-brand/10 font-semibold text-brand" : null
         )}
         disabled={disabled}
         inputMode="numeric"

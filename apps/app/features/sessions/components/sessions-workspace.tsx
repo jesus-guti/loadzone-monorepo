@@ -63,21 +63,21 @@ export function SessionsWorkspace({
             aria-label="Sesión"
             className="slide-in-from-bottom-16 @6xl/sessions:slide-in-from-bottom-0 @6xl/sessions:slide-in-from-right-16 relative @6xl/sessions:mt-0 mt-2 min-h-96 @6xl/sessions:w-[30rem] @6xl/sessions:flex-none flex-1 animate-in motion-reduce:animate-none print:min-h-0"
           >
-            <div className="@container absolute inset-0 flex flex-col overflow-hidden @6xl/sessions:rounded-t-none rounded-t-xl @6xl/sessions:rounded-tl-xl border border-border-secondary border-b-0 bg-bg-primary shadow-lg print:static print:overflow-visible">
-              <div className="flex shrink-0 items-center justify-between gap-2 border-border-secondary border-b py-1 pr-2 @2xl:pl-6 pl-4">
-                <p className="font-medium text-sm text-text-primary">
+            <div className="@container absolute inset-0 flex flex-col overflow-hidden @6xl/sessions:rounded-t-none rounded-t-xl border-border-secondary border-t @6xl/sessions:border-l bg-bg-primary print:static print:overflow-visible">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-border-tertiary border-b py-0.5 pr-2 @2xl:pl-6 pl-4">
+                <p className="font-medium text-text-secondary text-xs">
                   {day ? DAY_LABEL.format(day) : null}
                 </p>
                 <Link
                   aria-label="Volver al calendario"
                   className={cn(
                     buttonVariants({ size: "icon", variant: "ghost" }),
-                    "size-11"
+                    "size-10 md:size-8"
                   )}
                   href="/sessions"
                 >
-                  <CaretUpIcon className="@6xl/sessions:hidden size-5" />
-                  <XIcon className="@6xl/sessions:block hidden size-5" />
+                  <CaretUpIcon className="@6xl/sessions:hidden size-4" />
+                  <XIcon className="@6xl/sessions:block hidden size-4" />
                 </Link>
               </div>
               <div

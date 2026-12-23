@@ -55,11 +55,13 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
   }, [state, router]);
 
   return (
-    <form action={action} className="flex flex-1 flex-col gap-6 pt-4">
+    <form action={action} className="flex flex-1 flex-col gap-4 pt-3">
       <input name="type" type="hidden" value={type} />
       <input name="startsAt" type="hidden" value={`${date}T${time}`} />
 
-      <h2 className="font-semibold text-text-primary text-xl">Nueva sesión</h2>
+      <h2 className="font-semibold text-base text-text-primary">
+        Nueva sesión
+      </h2>
 
       <div className="space-y-2">
         <FieldLabel htmlFor="session-type">Tipo</FieldLabel>
@@ -67,7 +69,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
           {SESSION_TYPES.map((option) => (
             <Button
               aria-pressed={type === option.value}
-              className="h-11"
+              className="h-9 md:h-8"
               key={option.value}
               onClick={() => setType(option.value)}
               type="button"
@@ -84,7 +86,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
           <FieldLabel htmlFor="session-opponent">Rival</FieldLabel>
           <Input
             autoComplete="off"
-            className="h-11"
+            className="h-9 md:h-8"
             id="session-opponent"
             maxLength={80}
             name="opponent"
@@ -96,7 +98,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
       <div className="space-y-2">
         <FieldLabel htmlFor="session-time">Hora</FieldLabel>
         <Input
-          className="h-11"
+          className="h-9 md:h-8"
           id="session-time"
           onChange={(event) => setTime(event.target.value)}
           required
@@ -122,14 +124,14 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
             value={planned}
           />
           {plannedInvalid ? (
-            <p className="text-danger text-sm">{SESSION_MINUTES_ERROR}</p>
+            <p className="text-danger text-xs">{SESSION_MINUTES_ERROR}</p>
           ) : null}
         </div>
       ) : null}
 
       <SheetActionBar>
         <Button
-          className="h-11 @2xl:w-auto w-full @2xl:min-w-48"
+          className="h-9 @2xl:w-auto w-full @2xl:min-w-48"
           disabled={isPending || time === "" || plannedInvalid}
           type="submit"
         >

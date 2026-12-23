@@ -19,11 +19,13 @@ import {
   SESSION_MINUTES_MIN,
 } from "../session-duration";
 import { MinutesStepper } from "./minutes-stepper";
+import { PlayerPhoto } from "./player-photo";
 import { SheetActionBar } from "./sheet-action-bar";
 
 type PlayerRecord = {
   readonly playerId: string;
   readonly playerName: string;
+  readonly imageUrl: string | null;
   readonly status: AttendanceStatus;
   /** Null when the player trained the team minutes. */
   readonly minutesPlayed: number | null;
@@ -125,11 +127,16 @@ export function TrainingRecordForm({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <section className="flex flex-col items-center gap-2">
-        <h2 className="font-semibold text-base text-text-primary">
-          Minutos del equipo
-        </h2>
+    <div className="flex flex-1 flex-col gap-4">
+      <section className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div>
+          <h2 className="font-medium text-sm text-text-primary">
+            Minutos del equipo
+          </h2>
+          {record.sharedMinutes === null ? (
+            <p className="text-text-tertiary text-xs">Sin registrar</p>
+          ) : null}
+        </div>
         <MinutesStepper
           disabled={pending}
           invalid={teamInvalid}
@@ -144,16 +151,24 @@ export function TrainingRecordForm({
           size="large"
           value={team}
         />
-        {record.sharedMinutes === null ? (
-          <p className="text-sm text-text-secondary">Sin registrar</p>
-        ) : null}
         {teamInvalid ? (
-          <p className="text-danger text-sm">{SESSION_MINUTES_ERROR}</p>
+          <p className="w-full text-right text-danger text-xs">
+            {SESSION_MINUTES_ERROR}
+          </p>
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold text-base text-text-primary">Jugadores</h2>
+      <section className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-medium text-text-secondary text-xs uppercase tracking-wide">
+            Jugadores
+          </h2>
+          {rows.length === 0 ? null : (
+            <p className="text-text-tertiary text-xs">
+              Vacío: igual que el equipo
+            </p>
+          )}
+        </div>
         {rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-text-secondary">
             No hay jugadores en este equipo.
@@ -167,12 +182,16 @@ export function TrainingRecordForm({
               const tooLong = (minutes ?? 0) > SESSION_MINUTES_MAX;
               return (
                 <li
-                  className="flex flex-wrap items-center justify-between gap-2 py-3"
+                  className="flex flex-wrap items-center gap-2 py-1.5"
                   key={row.playerId}
                 >
-                  <p className="min-w-0 flex-1 truncate font-medium text-sm text-text-primary">
+                  <PlayerPhoto imageUrl={row.imageUrl} name={row.playerName} />
+                  <span
+                    aria-hidden
+                    className="@md:block hidden min-w-0 flex-1 truncate text-sm text-text-primary"
+                  >
                     {row.playerName}
-                  </p>
+                  </span>
                   <Select
                     disabled={pending}
                     items={STATUS_OPTIONS}
@@ -188,7 +207,7 @@ export function TrainingRecordForm({
                   >
                     <SelectTrigger
                       aria-label={`Estado de ${row.playerName}`}
-                      className="w-32 data-[size=default]:h-11"
+                      className="@md:w-28 min-w-0 @md:flex-none flex-1 text-xs data-[size=default]:h-9 md:data-[size=default]:h-8"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -201,41 +220,23 @@ export function TrainingRecordForm({
                     </SelectContent>
                   </Select>
                   {trains ? (
-                    <div className="flex @2xl:w-auto w-full justify-end">
-                      <MinutesStepper
-                        disabled={pending}
-                        emphasized={isException}
-                        invalid={tooLong}
-                        label={`Minutos de ${row.playerName}`}
-                        max={SESSION_MINUTES_MAX}
-                        min={0}
-                        onChange={(value) =>
-                          updateRow(row.playerId, { minutesPlayed: value })
-                        }
-                        placeholder={team ?? record.openingMinutes}
-                        size="compact"
-                        value={row.minutesPlayed}
-                      />
-                    </div>
-                  ) : null}
-                  {isException ? (
-                    <div className="flex w-full justify-end">
-                      <Button
-                        aria-label={`Igual que el equipo: ${row.playerName}`}
-                        className="h-11"
-                        disabled={pending}
-                        onClick={() =>
-                          updateRow(row.playerId, { minutesPlayed: null })
-                        }
-                        type="button"
-                        variant="link"
-                      >
-                        Igual que el equipo
-                      </Button>
-                    </div>
+                    <MinutesStepper
+                      disabled={pending}
+                      emphasized={isException}
+                      invalid={tooLong}
+                      label={`Minutos de ${row.playerName}`}
+                      max={SESSION_MINUTES_MAX}
+                      min={0}
+                      onChange={(value) =>
+                        updateRow(row.playerId, { minutesPlayed: value })
+                      }
+                      placeholder={team ?? record.openingMinutes}
+                      size="compact"
+                      value={row.minutesPlayed}
+                    />
                   ) : null}
                   {tooLong ? (
-                    <p className="w-full text-right text-danger text-sm">
+                    <p className="w-full text-right text-danger text-xs">
                       Escribe entre 0 y 300 minutos.
                     </p>
                   ) : null}
@@ -255,7 +256,7 @@ export function TrainingRecordForm({
           </p>
         ) : null}
         <Button
-          className="h-11 @2xl:w-auto w-full @2xl:min-w-48"
+          className="h-9 @2xl:w-auto w-full @2xl:min-w-48"
           disabled={pending || teamInvalid || playerInvalid}
           onClick={save}
           type="button"
