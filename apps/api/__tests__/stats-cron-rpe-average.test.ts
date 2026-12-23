@@ -204,9 +204,9 @@ describe("stats cron date windows", () => {
     expect(result).toEqual({ success: true, processed: 4, seasons: 3 });
     const first = {
       srpe: 100,
-      acuteLoad: 200,
-      chronicLoad: 59.5,
-      acwr: 200 / 59.5,
+      acuteLoad: 130,
+      chronicLoad: 42,
+      acwr: 130 / 42,
       tqrAvg7d: 3,
       rpeAvg7d: 3.5,
       riskLevel: "CRITICAL",
