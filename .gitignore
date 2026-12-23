@@ -154,7 +154,8 @@ web_modules/
 .next
 out
 
-# Playwright HTML reporter output
+# Playwright fixtures and artifacts
+apps/player/e2e/seed-context.json
 **/playwright-report/
 **/test-results/
 

@@ -1,18 +1,11 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { requireFixtureUrl } from "../../../scripts/e2e/fixture-url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
-const PLAYER_URL =
-  process.env.E2E_PLAYER_URL ||
-  process.env.NEXT_PUBLIC_PLAYER_URL ||
-  "https://player.loadzone.app";
-
-const STAFF_URL =
-  process.env.E2E_STAFF_URL ||
-  process.env.NEXT_PUBLIC_APP_URL ||
-  "https://app.loadzone.app";
+const playerUrl = requireFixtureUrl("E2E_PLAYER_URL");
+requireFixtureUrl("E2E_STAFF_URL");
 
 export default defineConfig({
   testDir: "./tests",
@@ -21,10 +14,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   timeout: 60_000,
-  reporter: [["list"], ["html", { outputFolder: "playwright-report" }]],
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: resolve(__dirname, "playwright-report") }],
+  ],
 
   use: {
-    baseURL: PLAYER_URL,
+    baseURL: playerUrl,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
@@ -39,8 +35,4 @@ export default defineConfig({
       },
     },
   ],
-
-  globalSetup: resolve(__dirname, "global-setup.ts"),
 });
-
-export { PLAYER_URL, STAFF_URL };

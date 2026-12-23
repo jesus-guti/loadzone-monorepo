@@ -37,12 +37,19 @@ Each row may repeat for distinct flows. The cap applies **per PR**, including fi
 
 The workflow URL is a **generation placeholder**. Never point mutation tests at shared data. For actual rollback and concurrency verification use an isolated migrated test database compatible with the project's driver, per-test rows and cleanup. Add **new** `packages/database/__tests__/atomic-writes.integration.test.ts` in A11 only with a real isolated fixture. Its dedicated job runs `pnpm --filter @repo/database exec vitest run __tests__/atomic-writes.integration.test.ts && pnpm check`. Keep that job required for F06/F08 changes and fail if its fixture is missing. A mocked transaction callback alone cannot prove rollback. Arrange the normal unit run and integration job so the normal dummy URL never triggers an integration write.
 
-The current Playwright harness is outside `pnpm check`. Staff launchers read a staging configuration at `apps/app/e2e/start-lineup-drag-server.sh:5` and `apps/app/e2e/start-dashboard-server.sh:6`. Both specs create a machine-specific artifact directory. Player defaults include hosted URLs at `apps/player/e2e/playwright.config.ts:7` and require seed context at `apps/player/e2e/tests/player-checkin.spec.ts:42`. The convenience seed script writes records. Do not run these as anonymous smoke checks. After A11 isolates the harness, run from root with its test servers and disposable fixtures ready.
+The Playwright suites use explicitly started loopback servers backed by
+disposable fixtures. Enable `LINEUP_DRAG_FIXTURE=1` on the staff app for the
+lineup spec. The dashboard spec needs the age-band QA records in the disposable
+database and fixture credentials in `E2E_STAFF_EMAIL` and `E2E_STAFF_PASSWORD`.
+The player spec needs the [player seed context](../../apps/player/e2e/README.md).
+Start the fixture servers and run from the root.
 
 ```sh
+export E2E_STAFF_URL=http://127.0.0.1:3000
+export E2E_PLAYER_URL=http://127.0.0.1:3003
 pnpm exec playwright test --config apps/app/e2e/playwright.config.ts
 pnpm exec playwright test --config apps/app/e2e/dashboard.playwright.config.ts
-E2E_PLAYER_URL=http://127.0.0.1:3003 E2E_STAFF_URL=http://127.0.0.1:3000 pnpm exec playwright test --config apps/player/e2e/playwright.config.ts
+pnpm exec playwright test --config apps/player/e2e/playwright.config.ts
 ```
 
 Add the relevant browser command to UI behavior PRs when the scenario is covered. The existing dashboard and lineup specs cannot verify autosave or password mail. Keep deterministic equivalents for those outcomes under Vitest in the root gate.
