@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlayerTestsPanel } from "@/features/physical-tests/player-tests-panel";
 import type { PlayerTestResult } from "@/features/physical-tests/queries";
+import { trendTicks } from "@/features/physical-tests/test-evolution";
 
 const stubs = vi.hoisted(() => ({ save: vi.fn() }));
 
@@ -45,7 +46,7 @@ describe("player tests panel", () => {
       name: "Peso de Ana",
     });
     expect(weight.value).toBe("72,0");
-    screen.getByText("Anterior: 34,2 cm · 16 dic");
+    screen.getByText("Antes: 34,2 cm · 16 dic");
 
     const jump = screen.getByRole<HTMLInputElement>("textbox", {
       name: "CMJ de Ana",
@@ -89,4 +90,13 @@ describe("player tests panel", () => {
       "Cuando anotes un test, aquí verás su último valor y su evolución."
     );
   });
+});
+
+it("labels the trend axis with values the test can record", () => {
+  expect(trendTicks("SPRINT_10M", [1.72, 1.7])).toEqual([
+    1.69, 1.7, 1.71, 1.72, 1.73,
+  ]);
+  expect(trendTicks("CMJ", [31, 29.6, 32.1])).toEqual([
+    29.5, 30.2, 30.9, 31.6, 32.3,
+  ]);
 });

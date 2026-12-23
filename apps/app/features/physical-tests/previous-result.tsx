@@ -18,7 +18,7 @@ export function PreviousResult({
   return (
     <span className="block text-text-secondary text-xs tabular-nums">
       {previous
-        ? `Anterior: ${formatTestValue(kind, previous.value)} ${PHYSICAL_TESTS[kind].unit} · ${formatTestDay(previous.date, date)}`
+        ? `Antes: ${formatTestValue(kind, previous.value)} ${PHYSICAL_TESTS[kind].unit} · ${formatTestDay(previous.date, date)}`
         : "Sin registros"}
     </span>
   );

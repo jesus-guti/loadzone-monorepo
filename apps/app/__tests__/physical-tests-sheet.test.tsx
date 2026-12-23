@@ -82,7 +82,7 @@ describe("squad test sheet", () => {
   it("saves on Enter, moves to the next player and counts the result", async () => {
     render(sheet());
     screen.getByText("1 de 2 anotados");
-    screen.getByText("Anterior: 33,0 cm · 16 dic");
+    screen.getByText("Antes: 33,0 cm · 16 dic");
 
     type(field("Ana"), "34.2");
     await act(async () => {

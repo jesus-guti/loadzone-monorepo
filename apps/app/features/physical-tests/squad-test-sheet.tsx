@@ -8,6 +8,7 @@ import {
 import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { PlayerFace } from "@/features/dashboard/player-switcher";
 import { PreviousResult } from "./previous-result";
 import type { SquadTestRow } from "./queries";
@@ -40,40 +41,42 @@ export function SquadTestSheet({
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-4 pt-0 pb-24 md:pb-4">
-      <div className="flex flex-col items-start gap-3 md:flex-row md:items-center">
-        <nav
-          aria-label="Tests"
-          className="flex w-full min-w-0 gap-2 overflow-x-auto p-1 md:flex-1"
-        >
-          {PHYSICAL_TEST_KINDS.map((option) => (
-            <Link
-              {...(option === kind && {
-                "aria-current": "page" as const,
-                ref: revealPill,
-              })}
-              className={cn(
-                "flex h-11 shrink-0 items-center rounded-full border px-4 font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring",
-                option === kind
-                  ? "border-transparent bg-text-primary text-bg-primary"
-                  : "border-border-secondary text-text-secondary hover:text-text-primary"
-              )}
-              href={testsHref(option, linkedDate)}
-              key={option}
-            >
-              {PHYSICAL_TESTS[option].label}
-            </Link>
-          ))}
-        </nav>
-        <TestDatePicker
-          date={date}
-          onChange={(next) => router.replace(testsHref(kind, next))}
-          today={today}
-        />
-      </div>
+      <nav aria-label="Tests" className="flex gap-2 overflow-x-auto p-1">
+        {PHYSICAL_TEST_KINDS.map((option) => (
+          <Link
+            {...(option === kind && {
+              "aria-current": "page" as const,
+              ref: revealPill,
+            })}
+            className={cn(
+              "flex h-11 shrink-0 items-center rounded-full border px-4 font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring",
+              option === kind
+                ? "border-transparent bg-text-primary text-bg-primary"
+                : "border-border-secondary text-text-secondary hover:text-text-primary"
+            )}
+            href={testsHref(option, linkedDate)}
+            key={option}
+          >
+            {PHYSICAL_TESTS[option].label}
+          </Link>
+        ))}
+      </nav>
 
       <p className="text-sm text-text-secondary">{PHYSICAL_TESTS[kind].hint}</p>
 
-      <SquadList date={date} key={`${kind}:${date}`} kind={kind} rows={rows} />
+      <SquadList
+        date={date}
+        datePicker={
+          <TestDatePicker
+            date={date}
+            onChange={(next) => router.replace(testsHref(kind, next))}
+            today={today}
+          />
+        }
+        key={`${kind}:${date}`}
+        kind={kind}
+        rows={rows}
+      />
     </div>
   );
 }
@@ -82,7 +85,10 @@ function SquadList({
   kind,
   date,
   rows,
-}: Omit<SquadTestSheetProperties, "today">): React.JSX.Element {
+  datePicker,
+}: Omit<SquadTestSheetProperties, "today"> & {
+  readonly datePicker: ReactNode;
+}): React.JSX.Element {
   const [savedValueOf, markSaved] = useSavedValues(
     new Map(
       rows.flatMap((row) =>
@@ -111,9 +117,12 @@ function SquadList({
 
   return (
     <div className="space-y-2">
-      <p className="text-right text-text-secondary text-xs tabular-nums">
-        {filled} de {rows.length} anotados
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        {datePicker}
+        <p className="text-text-secondary text-xs tabular-nums">
+          {filled} de {rows.length} anotados
+        </p>
+      </div>
       <ul
         className="divide-y divide-border-secondary border-border-secondary border-y"
         {...TEST_FIELD_LIST}

@@ -148,46 +148,52 @@ export function TestResultField({
 
   return (
     <>
-      <div className="flex flex-col items-end gap-1">
-        <div className="flex items-center gap-2">
-          <Input
-            aria-describedby={describedBy}
-            aria-invalid={save.status === "error" && !save.retryable}
-            aria-label={`${label} de ${playerName}`}
-            autoComplete="off"
-            className="h-11 w-20 text-right text-base tabular-nums md:text-base"
-            data-test-field
-            enterKeyHint="next"
-            inputMode="decimal"
-            onBlur={commit}
-            onChange={(event) => {
-              edit(event.target.value);
-              setSave({ status: "idle" });
-            }}
-            onFocus={(event) => event.target.select()}
-            onKeyDown={handleKeyDown}
-            // Without this the click that focuses the field drops the selection.
-            onMouseUp={(event) => event.preventDefault()}
-            type="text"
-            value={draft ?? saved}
-          />
-          <span aria-hidden className="w-6 text-sm text-text-secondary">
-            {unit}
-          </span>
-          <span aria-hidden className="flex size-4 items-center justify-center">
+      <div className="flex items-center gap-2">
+        <Input
+          aria-describedby={describedBy}
+          aria-invalid={save.status === "error" && !save.retryable}
+          aria-label={`${label} de ${playerName}`}
+          autoComplete="off"
+          className="h-11 w-16 text-right text-base tabular-nums md:text-base"
+          data-test-field
+          enterKeyHint="next"
+          inputMode="decimal"
+          onBlur={commit}
+          onChange={(event) => {
+            edit(event.target.value);
+            setSave({ status: "idle" });
+          }}
+          onFocus={(event) => event.target.select()}
+          onKeyDown={handleKeyDown}
+          // Without this the click that focuses the field drops the selection.
+          onMouseUp={(event) => event.preventDefault()}
+          type="text"
+          value={draft ?? saved}
+        />
+        {/* Fixed box: a saved row must not grow and push the next one away. */}
+        <div className="flex h-11 w-16 flex-col justify-center text-text-secondary">
+          <span className="flex items-center gap-1 text-sm">
+            <span aria-hidden>{unit}</span>
             {save.status === "saving" ? (
-              <CircleNotchIcon className="size-4 animate-spin text-text-secondary motion-reduce:animate-none" />
+              <CircleNotchIcon
+                aria-hidden
+                className="size-4 animate-spin motion-reduce:animate-none"
+              />
             ) : null}
             {save.status === "saved" ? (
-              <CheckIcon className="size-4 text-text-primary" weight="bold" />
+              <CheckIcon
+                aria-hidden
+                className="size-4 text-text-primary"
+                weight="bold"
+              />
             ) : null}
           </span>
+          {delta ? (
+            <span className="whitespace-nowrap text-xs tabular-nums">
+              {delta}
+            </span>
+          ) : null}
         </div>
-        {delta ? (
-          <span className="pr-14 text-text-secondary text-xs tabular-nums">
-            {delta}
-          </span>
-        ) : null}
       </div>
       <div className="col-span-full flex items-center justify-end gap-2">
         <output className="text-danger text-sm" id={statusId}>

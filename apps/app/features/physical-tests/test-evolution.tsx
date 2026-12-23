@@ -30,6 +30,25 @@ type TrendProperties = {
   readonly today: string;
 };
 
+const AXIS_STEPS = 4;
+
+/** Ticks on values the test can record, so no two share a label. */
+export function trendTicks(
+  kind: PhysicalTestKind,
+  values: readonly number[]
+): number[] {
+  const scale = 10 ** PHYSICAL_TESTS[kind].decimals;
+  const units = values.map((value) => Math.round(value * scale));
+  const low = Math.min(...units);
+  const span = Math.max(...units) - low;
+  const step = Math.max(1, Math.ceil(span / AXIS_STEPS));
+  const start = low - Math.floor((step * AXIS_STEPS - span) / 2);
+  return Array.from(
+    { length: AXIS_STEPS + 1 },
+    (_, index) => (start + index * step) / scale
+  );
+}
+
 function TrendChart({
   kind,
   results,
@@ -40,6 +59,10 @@ function TrendChart({
     ...result,
     time: Date.parse(`${result.date}T00:00:00.000Z`),
   }));
+  const ticks = trendTicks(
+    kind,
+    results.map((result) => result.value)
+  );
   const formatTime = (time: number): string =>
     formatTestDay(new Date(time).toISOString().slice(0, 10), today);
 
@@ -62,9 +85,10 @@ function TrendChart({
         />
         <YAxis
           axisLine={false}
-          domain={["auto", "auto"]}
+          domain={[ticks[0], ticks[AXIS_STEPS]]}
           tickFormatter={(value: number) => formatTestValue(kind, value)}
           tickLine={false}
+          ticks={ticks}
           width={44}
         />
         <ChartTooltip
