@@ -2,7 +2,6 @@ import { database } from "@repo/database";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
-import { Header } from "@/components/layouts/header";
 import { EditSessionForm } from "@/features/sessions";
 import type { EditableSession } from "@/features/sessions/components/edit-session-form";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -84,17 +83,7 @@ const EditSessionPage = async ({
     isRecurring: Boolean(session.seriesId),
   };
 
-  return (
-    <>
-      <Header
-        page="Editar sesión"
-        pages={["LoadZone", "Sesiones", session.title]}
-      />
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
-        <EditSessionForm locations={locations} session={editableSession} />
-      </div>
-    </>
-  );
+  return <EditSessionForm locations={locations} session={editableSession} />;
 };
 
 export default EditSessionPage;

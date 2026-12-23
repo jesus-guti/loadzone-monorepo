@@ -24,6 +24,12 @@ const createSessionSchema = z.object({
   type: z.enum(["TRAINING", "MATCH"]),
   startsAt: z.string().min(1),
   opponent: z.string().max(80).optional(),
+  plannedMinutes: z.coerce
+    .number()
+    .int()
+    .min(SESSION_MINUTES_MIN)
+    .max(SESSION_MINUTES_MAX)
+    .optional(),
 });
 
 const moveSessionSchema = z.object({
@@ -73,13 +79,18 @@ export async function createSession(
         typeof opponentInput === "string"
           ? opponentInput.trim() || undefined
           : undefined,
+      plannedMinutes: formData.get("plannedMinutes") ?? undefined,
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!(parsed.success && startsAt)) {
       return { success: false, error: "Elige el tipo y la hora." };
     }
 
-    const draft = buildQuickSessionDraft(parsed.data.type, startsAt);
+    const draft = buildQuickSessionDraft(
+      parsed.data.type,
+      startsAt,
+      parsed.data.type === "TRAINING" ? parsed.data.plannedMinutes : undefined
+    );
     const team = staffContext.activeTeam;
     const named =
       parsed.data.type === "TRAINING"
@@ -108,7 +119,7 @@ export async function createSession(
       select: { id: true },
     });
 
-    revalidatePath("/sessions");
+    revalidatePath("/sessions", "layout");
     return {
       success: true,
       sessionId: created.id,
@@ -156,8 +167,7 @@ export async function moveSession(input: {
       },
     });
 
-    revalidatePath("/sessions");
-    revalidatePath(`/sessions/${source.id}`);
+    revalidatePath("/sessions", "layout");
     return { success: true, sessionId: source.id };
   } catch {
     return { success: false, error: "Error al mover la sesión." };
@@ -296,8 +306,7 @@ export async function updateSession(
       });
     }
 
-    revalidatePath("/sessions");
-    revalidatePath(`/sessions/${session.id}`);
+    revalidatePath("/sessions", "layout");
     return {
       success: true,
       sessionId: session.id,
@@ -340,7 +349,7 @@ export async function deleteSession(
     await database.teamSession.delete({ where: { id: session.id } });
   }
 
-  revalidatePath("/sessions");
+  revalidatePath("/sessions", "layout");
 }
 
 export async function cancelSession(sessionId: string): Promise<void> {
@@ -366,7 +375,7 @@ export async function cancelSession(sessionId: string): Promise<void> {
     data: { status: "CANCELLED" },
   });
 
-  revalidatePath("/sessions");
+  revalidatePath("/sessions", "layout");
   revalidatePath(`/sessions/${session.id}`);
 }
 

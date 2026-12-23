@@ -1,13 +1,13 @@
+import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Badge } from "@repo/design-system/components/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@repo/design-system/components/card";
+import { buttonVariants } from "@repo/design-system/components/button";
+import { cn } from "@repo/design-system/lib/utils";
+import Link from "next/link";
 import type { ReactElement } from "react";
 import type { LineupEditorState } from "@/features/minutes/load-lineup-editor";
 import { MatchLineupEditor } from "@/features/minutes/match-lineup-editor";
+import { CancelSessionButton } from "@/features/sessions/components/cancel-session-button";
+import { PrintButton } from "@/features/sessions/components/print-button";
 import {
   type TrainingRecord,
   TrainingRecordForm,
@@ -65,103 +65,93 @@ type SessionDetailBodyProps = {
   readonly training: TrainingRecord | null;
 };
 
-function formatDateRange(startsAt: Date, endsAt: Date): string {
-  const dateFormatter = new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-  const timeFormatter = new Intl.DateTimeFormat("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${dateFormatter.format(startsAt)} · ${timeFormatter.format(
-    startsAt
-  )} - ${timeFormatter.format(endsAt)}`;
-}
+const TIME = new Intl.DateTimeFormat("es-ES", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export function SessionDetailBody({
   session,
   lineup,
   training,
 }: SessionDetailBodyProps): ReactElement {
+  const cancelled = session.status === "CANCELLED";
+
   return (
-    <div className="grid flex-1 gap-6 p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="space-y-6">
-        <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
-          <CardHeader className="px-0 pb-0">
-            <CardTitle className="font-semibold text-text-primary text-xl tracking-tight">
-              {session.title}
-            </CardTitle>
-            {session.description ? (
-              <p className="text-sm text-text-secondary">
-                {session.description}
-              </p>
-            ) : null}
-          </CardHeader>
-          <CardContent className="space-y-3 px-0 pb-0">
-            <p className="mt-2 text-sm text-text-secondary">
-              {formatDateRange(session.startsAt, session.endsAt)}
-              {session.location ? ` · ${session.location}` : null}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Badge className="text-text-secondary" variant="outline">
-                {TYPE_LABEL[session.type]}
-              </Badge>
-              <Badge
-                className={STATUS_CLASS[session.status]}
-                variant={STATUS_VARIANT[session.status]}
+    <div className="flex flex-1 flex-col gap-5 pt-4">
+      <header className="flex flex-col gap-2">
+        <h2 className="font-semibold text-text-primary text-xl tracking-tight">
+          {session.title}
+        </h2>
+        {session.description ? (
+          <p className="text-sm text-text-secondary">{session.description}</p>
+        ) : null}
+        <p className="text-sm text-text-secondary">
+          {TIME.format(session.startsAt)} - {TIME.format(session.endsAt)}
+          {session.location ? ` · ${session.location}` : null}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Badge className="text-text-secondary" variant="outline">
+            {TYPE_LABEL[session.type]}
+          </Badge>
+          <Badge
+            className={STATUS_CLASS[session.status]}
+            variant={STATUS_VARIANT[session.status]}
+          >
+            {STATUS_LABEL[session.status]}
+          </Badge>
+          {session.seriesId ? (
+            <Badge className="border-brand/30 text-brand" variant="outline">
+              Sesión recurrente
+            </Badge>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {cancelled ? null : (
+            <>
+              <Link
+                aria-label="Editar sesión"
+                className={cn(
+                  buttonVariants({ size: "icon", variant: "outline" }),
+                  "size-11"
+                )}
+                href={`/sessions/${session.id}/edit`}
               >
-                {STATUS_LABEL[session.status]}
-              </Badge>
-              {session.seriesId ? (
-                <Badge className="border-brand/30 text-brand" variant="outline">
-                  Sesión recurrente
-                </Badge>
-              ) : null}
-            </div>
-            {session.notes ? (
-              <blockquote className="mt-3 border-brand/40 border-l-2 pl-4 text-sm text-text-secondary">
-                {session.notes}
-              </blockquote>
-            ) : null}
-          </CardContent>
-        </Card>
+                <PencilSimpleIcon className="size-4" />
+              </Link>
+              <CancelSessionButton sessionId={session.id} />
+            </>
+          )}
+          <PrintButton />
+        </div>
+        {session.notes ? (
+          <blockquote className="border-brand/40 border-l-2 pl-4 text-sm text-text-secondary">
+            {session.notes}
+          </blockquote>
+        ) : null}
+        <p className="text-text-tertiary text-xs tabular-nums">
+          Recordatorios: pre {session.preReminderMinutes ?? 0} min · post{" "}
+          {session.postReminderMinutes ?? 0} min
+        </p>
+      </header>
 
-        {lineup === null ? null : <MatchLineupEditor {...lineup} />}
-        {training === null ? null : (
-          <TrainingRecordForm
-            key={session.id}
-            record={training}
-            sessionId={session.id}
-          />
-        )}
-      </div>
-
-      <aside className="space-y-4">
-        <Card className="bevel-card rounded-lg border-border-tertiary bg-bg-primary p-5">
-          <CardHeader className="px-0 pb-0">
-            <CardTitle className="font-semibold text-base text-text-primary">
-              Recordatorios
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 px-0 pb-0 text-sm">
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-text-secondary">Pre-sesión</span>
-              <span className="text-text-tertiary tabular-nums">
-                {session.preReminderMinutes ?? 0} min
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-text-secondary">Post-sesión</span>
-              <span className="text-text-tertiary tabular-nums">
-                {session.postReminderMinutes ?? 0} min
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </aside>
+      {cancelled ? (
+        <p className="pb-4 text-sm text-text-secondary">
+          Sesión cancelada: solo lectura.
+        </p>
+      ) : null}
+      {lineup === null ? null : (
+        <div className="pb-4">
+          <MatchLineupEditor {...lineup} />
+        </div>
+      )}
+      {training === null ? null : (
+        <TrainingRecordForm
+          key={session.id}
+          record={training}
+          sessionId={session.id}
+        />
+      )}
     </div>
   );
 }

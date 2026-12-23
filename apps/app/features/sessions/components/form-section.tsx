@@ -22,9 +22,7 @@ export function FormSection({
           <p className="text-text-secondary text-xs">{description}</p>
         ) : null}
       </header>
-      <div className="border border-border-secondary bg-bg-primary p-4 md:p-5">
-        <div className="space-y-5">{children}</div>
-      </div>
+      <div className="space-y-5">{children}</div>
     </section>
   );
 }

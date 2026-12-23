@@ -12,8 +12,14 @@ import {
 import { toast } from "@repo/design-system/components/sonner";
 import { type ReactElement, useState } from "react";
 import { saveTrainingRecord } from "../actions/session-actions";
-import { SESSION_MINUTES_MAX, SESSION_MINUTES_MIN } from "../session-duration";
+import {
+  isSessionMinutes,
+  SESSION_MINUTES_ERROR,
+  SESSION_MINUTES_MAX,
+  SESSION_MINUTES_MIN,
+} from "../session-duration";
 import { MinutesStepper } from "./minutes-stepper";
+import { SheetActionBar } from "./sheet-action-bar";
 
 type PlayerRecord = {
   readonly playerId: string;
@@ -62,8 +68,7 @@ export function TrainingRecordForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const teamInvalid =
-    team === null || team < SESSION_MINUTES_MIN || team > SESSION_MINUTES_MAX;
+  const teamInvalid = !isSessionMinutes(team);
   const playerInvalid = rows.some(
     (row) =>
       !didNotTrain(row.status) && (row.minutesPlayed ?? 0) > SESSION_MINUTES_MAX
@@ -117,7 +122,7 @@ export function TrainingRecordForm({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <section className="flex flex-col items-center gap-2">
         <h2 className="font-semibold text-base text-text-primary">
           Minutos del equipo
@@ -140,7 +145,7 @@ export function TrainingRecordForm({
           <p className="text-sm text-text-secondary">Sin registrar</p>
         ) : null}
         {teamInvalid ? (
-          <p className="text-danger text-sm">Escribe entre 1 y 300 minutos.</p>
+          <p className="text-danger text-sm">{SESSION_MINUTES_ERROR}</p>
         ) : null}
       </section>
 
@@ -236,21 +241,21 @@ export function TrainingRecordForm({
         )}
       </section>
 
-      <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-border-secondary border-t bg-bg-primary py-3">
+      <SheetActionBar>
         {error ? (
           <p className="text-danger text-sm" role="alert">
             {error}
           </p>
         ) : null}
         <Button
-          className="h-11 w-full md:ml-auto md:w-auto md:min-w-48"
+          className="h-11 w-full md:w-auto md:min-w-48"
           disabled={pending || teamInvalid || playerInvalid}
           onClick={save}
           type="button"
         >
           {pending ? "Guardando…" : "Guardar"}
         </Button>
-      </div>
+      </SheetActionBar>
     </div>
   );
 }

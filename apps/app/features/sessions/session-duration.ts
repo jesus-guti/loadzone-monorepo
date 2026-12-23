@@ -5,6 +5,7 @@ import {
 
 export const SESSION_MINUTES_MIN = 1;
 export const SESSION_MINUTES_MAX = 300;
+export const SESSION_MINUTES_ERROR = "Escribe entre 1 y 300 minutos.";
 
 const MINUTES_STEP = 5;
 const MINUTE_MS = 60_000;
@@ -19,6 +20,14 @@ export function defaultDurationMinutes(type: SessionDurationType): number {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+export function isSessionMinutes(value: number | null): value is number {
+  return (
+    value !== null &&
+    value >= SESSION_MINUTES_MIN &&
+    value <= SESSION_MINUTES_MAX
+  );
 }
 
 export function stepMinutes(

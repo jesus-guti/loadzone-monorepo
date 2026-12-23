@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { moveSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
+import { formatYmd } from "../selected-day";
 
 export type CalendarSession = {
   id: string;
@@ -42,7 +43,10 @@ type ViewMode = "month" | "week";
 
 type SessionCalendarProps = {
   readonly sessions: readonly CalendarSession[];
-  readonly initialDate?: string;
+  /** Shows only the week of the cursor, to leave room for the session sheet. */
+  readonly collapsed: boolean;
+  readonly selectedDay: Date | null;
+  readonly selectedSessionId: string | null;
 };
 
 const WEEKDAY_LABELS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -132,13 +136,6 @@ function buildWeekGrid(reference: Date): Date[] {
     value.setDate(start.getDate() + index);
     return value;
   });
-}
-
-function formatYmd(date: Date): string {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function buildHrefForNew(date: Date): string {
@@ -307,14 +304,108 @@ function SessionPreview({ event }: { readonly event: CalendarSession }) {
   );
 }
 
+function WeekdayLabels() {
+  return (
+    <div className="grid grid-cols-7 text-center font-medium text-text-tertiary text-xs">
+      {WEEKDAY_LABELS.map((label) => (
+        <div className="py-2" key={label}>
+          {label}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WeekStrip({
+  days,
+  sessionsByDay,
+  selectedYmd,
+  selectedSessionId,
+}: {
+  readonly days: readonly Date[];
+  readonly sessionsByDay: ReadonlyMap<string, readonly CalendarSession[]>;
+  readonly selectedYmd: string | null;
+  readonly selectedSessionId: string | null;
+}) {
+  const todayYmd = formatYmd(new Date());
+  return (
+    <div>
+      <WeekdayLabels />
+      <ol aria-label="Semana" className="grid grid-cols-7 gap-0.5">
+        {days.map((day) => {
+          const key = formatYmd(day);
+          const selected = key === selectedYmd;
+          const events = sessionsByDay.get(key) ?? [];
+          return (
+            <li
+              aria-current={selected ? "date" : "false"}
+              className={cn(
+                "flex min-w-0 flex-col gap-0.5 rounded-md p-0.5",
+                selected ? "bg-brand/10 ring-1 ring-brand ring-inset" : null
+              )}
+              key={key}
+            >
+              <Link
+                aria-label={`Crear sesión el ${key}`}
+                className="flex min-h-9 items-center justify-center gap-0.5 font-medium text-text-secondary text-xs hover:text-brand"
+                href={buildHrefForNew(day)}
+              >
+                <span
+                  className={cn(
+                    key === todayYmd ? "font-semibold text-brand" : null
+                  )}
+                >
+                  {day.getDate()}
+                </span>
+                <PlusIcon className="size-3 text-text-tertiary" />
+              </Link>
+              {events.map((event) => {
+                const open = event.id === selectedSessionId;
+                return (
+                  <Link
+                    aria-current={open ? "page" : "false"}
+                    className={cn(
+                      TYPE_EVENT_SURFACE[event.type],
+                      "flex min-h-9 min-w-0 flex-col items-center justify-center rounded-sm px-0.5 md:flex-row md:gap-1 md:px-1",
+                      event.status === "CANCELLED"
+                        ? "line-through opacity-60"
+                        : null,
+                      open ? "ring-2 ring-brand ring-inset" : null
+                    )}
+                    href={event.href}
+                    key={event.id}
+                  >
+                    <SessionChipLabel event={event} />
+                  </Link>
+                );
+              })}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export function SessionCalendar({
   sessions,
-  initialDate,
+  collapsed,
+  selectedDay,
+  selectedSessionId,
 }: SessionCalendarProps) {
   const [view, setView] = useState<ViewMode>("month");
-  const [cursor, setCursor] = useState<Date>(() =>
-    initialDate ? new Date(initialDate) : startOfDay(new Date())
+  const [cursor, setCursor] = useState<Date>(
+    () => selectedDay ?? startOfDay(new Date())
   );
+  const selectedYmd = selectedDay ? formatYmd(selectedDay) : null;
+  const [followedYmd, setFollowedYmd] = useState(selectedYmd);
+  // Follow the URL only when it points at another day, so browsing stays put.
+  if (followedYmd !== selectedYmd) {
+    setFollowedYmd(selectedYmd);
+    if (selectedDay) {
+      setCursor(selectedDay);
+    }
+  }
 
   const sessionsByDay = useMemo(() => {
     const map = new Map<string, CalendarSession[]>();
@@ -429,6 +520,17 @@ export function SessionCalendar({
     setCursor(startOfDay(new Date()));
   }
 
+  if (collapsed) {
+    return (
+      <WeekStrip
+        days={buildWeekGrid(cursor)}
+        selectedSessionId={selectedSessionId}
+        selectedYmd={selectedYmd}
+        sessionsByDay={sessionsByDay}
+      />
+    );
+  }
+
   const headerLabel =
     view === "month"
       ? `${MONTH_LABELS[cursor.getMonth()]} ${cursor.getFullYear()}`
@@ -511,13 +613,7 @@ export function SessionCalendar({
           </div>
         </div>
 
-        <div className="grid grid-cols-7 text-center font-medium text-text-tertiary text-xs">
-          {WEEKDAY_LABELS.map((label) => (
-            <div className="py-2" key={label}>
-              {label}
-            </div>
-          ))}
-        </div>
+        <WeekdayLabels />
 
         <div
           className={cn(

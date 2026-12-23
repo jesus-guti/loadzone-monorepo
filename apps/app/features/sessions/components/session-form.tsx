@@ -7,7 +7,16 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { createSession } from "../actions/session-actions";
 import type { QuickSessionType } from "../quick-session";
+import {
+  defaultDurationMinutes,
+  isSessionMinutes,
+  SESSION_MINUTES_ERROR,
+  SESSION_MINUTES_MAX,
+  SESSION_MINUTES_MIN,
+} from "../session-duration";
 import { FieldLabel } from "./form-section";
+import { MinutesStepper } from "./minutes-stepper";
+import { SheetActionBar } from "./sheet-action-bar";
 
 type SessionFormProps = {
   /** Local date as YYYY-MM-DD. */
@@ -31,6 +40,10 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
   });
   const [type, setType] = useState<QuickSessionType>("TRAINING");
   const [time, setTime] = useState(defaultTime);
+  const [planned, setPlanned] = useState<number | null>(
+    defaultDurationMinutes("TRAINING")
+  );
+  const plannedInvalid = type === "TRAINING" && !isSessionMinutes(planned);
 
   useEffect(() => {
     if (state.error) {
@@ -42,15 +55,11 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
   }, [state, router]);
 
   return (
-    <form action={action} className="max-w-md space-y-6">
+    <form action={action} className="flex flex-1 flex-col gap-6 pt-4">
       <input name="type" type="hidden" value={type} />
       <input name="startsAt" type="hidden" value={`${date}T${time}`} />
 
-      <p className="text-sm text-text-secondary">
-        {new Intl.DateTimeFormat("es-ES", { dateStyle: "full" }).format(
-          new Date(`${date}T00:00:00`)
-        )}
-      </p>
+      <h2 className="font-semibold text-text-primary text-xl">Nueva sesión</h2>
 
       <div className="space-y-2">
         <FieldLabel htmlFor="session-type">Tipo</FieldLabel>
@@ -58,6 +67,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
           {SESSION_TYPES.map((option) => (
             <Button
               aria-pressed={type === option.value}
+              className="h-11"
               key={option.value}
               onClick={() => setType(option.value)}
               type="button"
@@ -74,6 +84,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
           <FieldLabel htmlFor="session-opponent">Rival</FieldLabel>
           <Input
             autoComplete="off"
+            className="h-11"
             id="session-opponent"
             maxLength={80}
             name="opponent"
@@ -85,6 +96,7 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
       <div className="space-y-2">
         <FieldLabel htmlFor="session-time">Hora</FieldLabel>
         <Input
+          className="h-11"
           id="session-time"
           onChange={(event) => setTime(event.target.value)}
           required
@@ -93,9 +105,37 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
         />
       </div>
 
-      <Button disabled={isPending || time === ""} type="submit">
-        {isPending ? "Creando..." : "Crear sesión"}
-      </Button>
+      {type === "TRAINING" ? (
+        <div className="space-y-2">
+          <input name="plannedMinutes" type="hidden" value={planned ?? ""} />
+          <p className="font-semibold text-[11px] text-text-tertiary uppercase tracking-[0.14em]">
+            Minutos previstos
+          </p>
+          <MinutesStepper
+            invalid={plannedInvalid}
+            label="Minutos previstos"
+            max={SESSION_MINUTES_MAX}
+            min={SESSION_MINUTES_MIN}
+            onChange={setPlanned}
+            placeholder={defaultDurationMinutes("TRAINING")}
+            size="large"
+            value={planned}
+          />
+          {plannedInvalid ? (
+            <p className="text-danger text-sm">{SESSION_MINUTES_ERROR}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <SheetActionBar>
+        <Button
+          className="h-11 w-full md:w-auto md:min-w-48"
+          disabled={isPending || time === "" || plannedInvalid}
+          type="submit"
+        >
+          {isPending ? "Creando..." : "Crear sesión"}
+        </Button>
+      </SheetActionBar>
     </form>
   );
 }

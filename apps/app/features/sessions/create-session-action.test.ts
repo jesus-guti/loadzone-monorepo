@@ -191,6 +191,38 @@ describe("createSession", () => {
     expect(savedSession().title).toBe("Entrenamiento");
   });
 
+  it("ends a training after the planned minutes and logs none", async () => {
+    const data = form("TRAINING", "2026-12-16T17:30:00.000Z");
+    data.set("plannedMinutes", "75");
+
+    await createSession({ success: false }, data);
+
+    const saved = stubs.create.mock.lastCall?.[0].data;
+    expect(saved.endsAt.toISOString()).toBe("2026-12-16T18:45:00.000Z");
+    expect(saved).not.toHaveProperty("sharedMinutes");
+    expect(stubs.revalidatePath).toHaveBeenCalledWith("/sessions", "layout");
+  });
+
+  it("keeps a match at its own length", async () => {
+    const data = form("MATCH", "2026-12-16T17:30:00.000Z");
+    data.set("plannedMinutes", "75");
+
+    await createSession({ success: false }, data);
+
+    const saved = stubs.create.mock.lastCall?.[0].data;
+    expect(saved.endsAt.toISOString()).toBe("2026-12-16T19:05:00.000Z");
+  });
+
+  it.each(["0", "301", ""])("rejects %j planned minutes", async (planned) => {
+    const data = form("TRAINING", "2026-12-16T17:30:00.000Z");
+    data.set("plannedMinutes", planned);
+
+    const result = await createSession({ success: false }, data);
+
+    expect(result.success).toBe(false);
+    expect(stubs.create).not.toHaveBeenCalled();
+  });
+
   it("does not create a recovery under a new title", async () => {
     const result = await createSession(
       { success: false },

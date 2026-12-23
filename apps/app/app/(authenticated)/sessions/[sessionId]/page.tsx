@@ -1,14 +1,9 @@
-import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
 import { database } from "@repo/database";
-import { Button } from "@repo/design-system/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
-import { Header } from "@/components/layouts/header";
 import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
-import { CancelSessionButton, PrintButton } from "@/features/sessions";
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
 import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -77,26 +72,29 @@ const SessionDetailPage = async ({
   }
 
   const isMatch = session.type === "MATCH";
-  const lineup = isMatch
-    ? await loadLineupEditorState(
-        session,
-        staffContext.activeTeam.defaultFormation,
-        staffContext.activeTeam.timezone
-      )
-    : null;
-  const players = isMatch
-    ? []
-    : await database.player.findMany({
-        where: { teamId: staffContext.activeTeam.id, isArchived: false },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      });
+  const cancelled = session.status === "CANCELLED";
+  const lineup =
+    isMatch && !cancelled
+      ? await loadLineupEditorState(
+          session,
+          staffContext.activeTeam.defaultFormation,
+          staffContext.activeTeam.timezone
+        )
+      : null;
+  const players =
+    isMatch || cancelled
+      ? []
+      : await database.player.findMany({
+          where: { teamId: staffContext.activeTeam.id, isArchived: false },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        });
 
   const attendanceMap = new Map(
     session.attendance.map((entry) => [entry.playerId, entry])
   );
   const training =
-    isMatch || session.status === "CANCELLED"
+    isMatch || cancelled
       ? null
       : {
           sharedMinutes: session.sharedMinutes,
@@ -117,34 +115,7 @@ const SessionDetailPage = async ({
         };
 
   return (
-    <>
-      <Header page={session.title} pages={["LoadZone", "Sesiones"]}>
-        <div className="flex items-center gap-2">
-          <PrintButton />
-          {session.status !== "CANCELLED" ? (
-            <>
-              <Button
-                render={
-                  <Link href={`/sessions/${session.id}/edit`}>
-                    <PencilSimpleIcon className="size-4" />
-                    <span className="sr-only">Editar sesión</span>
-                  </Link>
-                }
-                size="icon"
-                variant="outline"
-              />
-              <CancelSessionButton sessionId={session.id} />
-            </>
-          ) : null}
-        </div>
-      </Header>
-
-      <SessionDetailBody
-        lineup={lineup}
-        session={session}
-        training={training}
-      />
-    </>
+    <SessionDetailBody lineup={lineup} session={session} training={training} />
   );
 };
 

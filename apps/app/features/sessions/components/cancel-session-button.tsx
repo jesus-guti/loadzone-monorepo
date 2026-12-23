@@ -13,6 +13,7 @@ export function CancelSessionButton({ sessionId }: CancelSessionButtonProps) {
 
   return (
     <Button
+      className="h-11"
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {

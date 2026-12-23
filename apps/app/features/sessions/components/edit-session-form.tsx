@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useState } from "react";
 import { updateSession } from "../actions/session-actions";
 import { FieldLabel, FormSection } from "./form-section";
+import { SheetActionBar } from "./sheet-action-bar";
 
 export type EditableSession = {
   id: string;
@@ -79,8 +80,13 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-6" id={formId}>
+    <form
+      action={action}
+      className="flex flex-1 flex-col gap-6 pt-4"
+      id={formId}
+    >
       <input name="sessionId" type="hidden" value={session.id} />
+      <h2 className="font-semibold text-text-primary text-xl">Editar sesión</h2>
 
       <FormSection
         description="Información principal de la sesión."
@@ -330,15 +336,20 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
         </FormSection>
       ) : null}
 
-      <div className="flex justify-end gap-2 pt-4">
+      <SheetActionBar>
         <Button
+          className="h-11 w-full md:order-last md:w-auto md:min-w-48"
+          disabled={isPending}
+          type="submit"
+        >
+          {isPending ? "Guardando..." : "Guardar cambios"}
+        </Button>
+        <Button
+          className="h-11 w-full md:w-auto"
           render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
           variant="outline"
         />
-        <Button disabled={isPending} type="submit">
-          {isPending ? "Guardando..." : "Guardar cambios"}
-        </Button>
-      </div>
+      </SheetActionBar>
     </form>
   );
 }

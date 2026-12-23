@@ -12,6 +12,7 @@ vi.mock("@/features/minutes/actions", () => ({
 }));
 
 vi.mock("@/features/sessions/actions/session-actions", () => ({
+  cancelSession: vi.fn(),
   saveTrainingRecord: vi.fn(),
 }));
 
@@ -115,5 +116,42 @@ describe("session detail body", () => {
     );
 
     expect(screen.getByText("Activación y rondos.")).toBeTruthy();
+  });
+
+  it("links to the editor and keeps reminders on one line", () => {
+    render(
+      <SessionDetailBody
+        lineup={null}
+        session={session("TRAINING")}
+        training={training}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Entrenamiento MD-1" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Editar sesión" }).getAttribute("href")
+    ).toBe("/sessions/session-1/edit");
+    expect(
+      screen.getByText("Recordatorios: pre 60 min · post 30 min")
+    ).toBeTruthy();
+  });
+
+  it("is read only once cancelled", () => {
+    render(
+      <SessionDetailBody
+        lineup={null}
+        session={{ ...session("TRAINING"), status: "CANCELLED" }}
+        training={null}
+      />
+    );
+
+    expect(screen.getByText("Sesión cancelada: solo lectura.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Editar sesión" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Cancelar sesión" })
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
   });
 });
