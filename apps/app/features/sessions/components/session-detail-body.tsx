@@ -6,6 +6,10 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 import type { LineupEditorState } from "@/features/minutes/load-lineup-editor";
 import { MatchLineupEditor } from "@/features/minutes/match-lineup-editor";
+import {
+  type SessionTests,
+  SessionTestsSection,
+} from "@/features/physical-tests/session-tests-section";
 import { CancelSessionButton } from "@/features/sessions/components/cancel-session-button";
 import { PrintButton } from "@/features/sessions/components/print-button";
 import {
@@ -63,6 +67,7 @@ type SessionDetailBodyProps = {
   readonly session: SessionDetailModel;
   readonly lineup: LineupEditorState | null;
   readonly training: TrainingRecord | null;
+  readonly tests: SessionTests;
 };
 
 const TIME = new Intl.DateTimeFormat("es-ES", {
@@ -74,8 +79,11 @@ export function SessionDetailBody({
   session,
   lineup,
   training,
+  tests,
 }: SessionDetailBodyProps): ReactElement {
   const cancelled = session.status === "CANCELLED";
+  const offersTests =
+    !cancelled && (session.type !== "MATCH" || tests.kinds.length > 0);
   const secondary = (
     <footer className="flex flex-wrap items-center justify-between gap-2 pb-3">
       <p className="text-text-tertiary text-xs tabular-nums">
@@ -143,6 +151,9 @@ export function SessionDetailBody({
         <p className="text-sm text-text-secondary">
           Sesión cancelada: solo lectura.
         </p>
+      ) : null}
+      {offersTests ? (
+        <SessionTestsSection sessionId={session.id} tests={tests} />
       ) : null}
       {lineup === null ? null : <MatchLineupEditor {...lineup} />}
       {training === null ? (

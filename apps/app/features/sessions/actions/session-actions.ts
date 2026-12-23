@@ -1,6 +1,10 @@
 "use server";
 
 import { database } from "@repo/database";
+import {
+  isPhysicalTestKind,
+  type PhysicalTestKind,
+} from "@repo/database/physical-tests";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -30,6 +34,7 @@ const createSessionSchema = z.object({
     .min(SESSION_MINUTES_MIN)
     .max(SESSION_MINUTES_MAX)
     .optional(),
+  physicalTests: z.array(z.custom<PhysicalTestKind>(isPhysicalTestKind)),
 });
 
 const moveSessionSchema = z.object({
@@ -80,6 +85,7 @@ export async function createSession(
           ? opponentInput.trim() || undefined
           : undefined,
       plannedMinutes: formData.get("plannedMinutes") ?? undefined,
+      physicalTests: formData.getAll("physicalTests"),
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!(parsed.success && startsAt)) {
@@ -115,11 +121,17 @@ export async function createSession(
         preReminderMinutes: team.preSessionReminderMinutes,
         postReminderMinutes: team.postSessionReminderMinutes,
         createdByMembershipId: staffContext.membershipId,
+        physicalTests: {
+          create: [...new Set(parsed.data.physicalTests)].map((kind) => ({
+            kind,
+          })),
+        },
       },
       select: { id: true },
     });
 
     revalidatePath("/sessions", "layout");
+    revalidatePath("/tests");
     return {
       success: true,
       sessionId: created.id,

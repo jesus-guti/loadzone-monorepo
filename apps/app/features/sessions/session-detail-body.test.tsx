@@ -1,11 +1,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineupEditorState } from "@/features/minutes/load-lineup-editor";
+import type { SessionTests } from "@/features/physical-tests/session-tests-section";
 import {
   SessionDetailBody,
   type SessionDetailModel,
 } from "@/features/sessions/components/session-detail-body";
 import type { TrainingRecord } from "@/features/sessions/components/training-record-form";
+
+vi.mock("@/features/physical-tests/actions", () => ({
+  setSessionTest: vi.fn(),
+}));
 
 vi.mock("@/features/minutes/actions", () => ({
   saveMatchLineup: vi.fn(),
@@ -53,6 +58,12 @@ const lineup: LineupEditorState = {
   timeZone: "Europe/Madrid",
 };
 
+const noTests: SessionTests = {
+  kinds: [],
+  date: "2026-12-13",
+  today: "2026-12-23",
+};
+
 const training: TrainingRecord = {
   sharedMinutes: null,
   openingMinutes: 95,
@@ -74,6 +85,7 @@ describe("session detail body", () => {
       <SessionDetailBody
         lineup={lineup}
         session={session("MATCH")}
+        tests={noTests}
         training={null}
       />
     );
@@ -91,6 +103,7 @@ describe("session detail body", () => {
       <SessionDetailBody
         lineup={null}
         session={session("TRAINING")}
+        tests={noTests}
         training={training}
       />
     );
@@ -112,6 +125,7 @@ describe("session detail body", () => {
           ...session("TRAINING"),
           description: "Activación y rondos.",
         }}
+        tests={noTests}
         training={training}
       />
     );
@@ -124,6 +138,7 @@ describe("session detail body", () => {
       <SessionDetailBody
         lineup={null}
         session={session("TRAINING")}
+        tests={noTests}
         training={training}
       />
     );
@@ -144,6 +159,7 @@ describe("session detail body", () => {
       <SessionDetailBody
         lineup={null}
         session={{ ...session("TRAINING"), status: "CANCELLED" }}
+        tests={noTests}
         training={null}
       />
     );
@@ -154,5 +170,45 @@ describe("session detail body", () => {
       screen.queryByRole("button", { name: "Cancelar sesión" })
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "CMJ" })).toBeNull();
+  });
+
+  it("marks the planned tests and links to record them from that day on", () => {
+    const planned: SessionTests = { ...noTests, kinds: ["CMJ"] };
+    const view = (tests: SessionTests) => (
+      <SessionDetailBody
+        lineup={null}
+        session={session("TRAINING")}
+        tests={tests}
+        training={training}
+      />
+    );
+    const { rerender } = render(view(planned));
+
+    expect(
+      screen.getByRole("button", { name: "CMJ" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "Peso" }).getAttribute("aria-pressed")
+    ).toBe("false");
+    expect(
+      screen.getByRole("link", { name: "Anotar CMJ" }).getAttribute("href")
+    ).toBe("/tests?test=cmj&fecha=2026-12-13");
+
+    rerender(view({ ...planned, date: "2026-12-24" }));
+    expect(screen.queryByRole("link", { name: "Anotar CMJ" })).toBeNull();
+  });
+
+  it("does not offer tests on a match", () => {
+    render(
+      <SessionDetailBody
+        lineup={lineup}
+        session={session("MATCH")}
+        tests={noTests}
+        training={null}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "CMJ" })).toBeNull();
   });
 });

@@ -32,9 +32,9 @@ import {
   useState,
   useTransition,
 } from "react";
+import { formatYmd, toWallClock } from "@/lib/wall-clock";
 import { moveSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
-import { formatYmd, toWallClock } from "../selected-day";
 
 export type CalendarSession = {
   id: string;
@@ -45,6 +45,8 @@ export type CalendarSession = {
   startsAt: string;
   endsAt: string;
   href: string;
+  /** Names of the planned Physical Tests, or null when there are none. */
+  tests: string | null;
 };
 
 type ViewMode = "month" | "week";
@@ -253,6 +255,14 @@ function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
   );
 }
 
+function PlannedTests({ tests }: { readonly tests: string | null }) {
+  return tests ? (
+    <span className="break-words text-[10px] text-text-secondary leading-tight md:basis-full">
+      Tests<span className="hidden md:inline">: {tests}</span>
+    </span>
+  ) : null;
+}
+
 function EventChip({
   event,
   dimmed,
@@ -293,6 +303,7 @@ function EventChip({
         href={event.href}
       >
         <SessionChipLabel event={event} />
+        <PlannedTests tests={event.tests} />
       </Link>
     </div>
   );
@@ -314,6 +325,7 @@ function SessionPreview({ event }: { readonly event: CalendarSession }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 pb-1 text-left md:flex-row md:flex-wrap md:items-center md:gap-x-2 md:py-1 md:pr-2 md:pl-0">
         <SessionChipLabel event={event} />
+        <PlannedTests tests={event.tests} />
       </span>
     </div>
   );
@@ -563,6 +575,7 @@ export function SessionCalendar({
       ) : null}
       <DndContext
         collisionDetection={pointerWithin}
+        id="session-calendar"
         onDragCancel={handleDragCancel}
         onDragEnd={handleDragEnd}
         onDragOver={handleDragOver}

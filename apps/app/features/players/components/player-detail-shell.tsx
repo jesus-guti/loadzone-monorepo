@@ -35,7 +35,7 @@ type HistoryRow = React.ComponentProps<
   typeof PlayerHistoryTable
 >["rows"][number];
 
-const PLAYER_DETAIL_TABS = ["wellness", "lesiones"] as const;
+const PLAYER_DETAIL_TABS = ["wellness", "lesiones", "tests"] as const;
 type PlayerDetailTab = (typeof PLAYER_DETAIL_TABS)[number];
 
 function isPlayerDetailTab(value: string | null): value is PlayerDetailTab {
@@ -64,6 +64,7 @@ export type PlayerDetailShellProperties = {
   readonly postDoneToday: boolean;
   readonly physioAlertToday: boolean;
   readonly injuriesPanel: ReactNode;
+  readonly testsPanel: ReactNode;
   readonly excusedDates: readonly string[];
   readonly entryCount: number;
   readonly lastRpe: number | null;
@@ -135,6 +136,7 @@ export function PlayerDetailShell(
         <TabsList variant="line">
           <TabsTrigger value="wellness">Wellness</TabsTrigger>
           <TabsTrigger value="lesiones">Lesiones</TabsTrigger>
+          <TabsTrigger value="tests">Tests</TabsTrigger>
         </TabsList>
 
         <TabsContent className="space-y-10 pt-6" value="wellness">
@@ -188,6 +190,10 @@ export function PlayerDetailShell(
 
         <TabsContent className="space-y-6 pt-4" value="lesiones">
           {properties.injuriesPanel}
+        </TabsContent>
+
+        <TabsContent className="pt-6" value="tests">
+          {properties.testsPanel}
         </TabsContent>
       </Tabs>
     </div>
