@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
 import { createdSessionHref, sessionOpenHref } from "../session-open";
 import { type TrainingDayName, trainingDayName } from "../training-day-name";
@@ -217,7 +218,7 @@ export async function updateSession(
       endsAt: formData.get("endsAt"),
       preReminderMinutes: blankToNull(formData.get("preReminderMinutes")),
       postReminderMinutes: blankToNull(formData.get("postReminderMinutes")),
-      scope: formData.get("scope") || undefined,
+      scope: optionalFormEntry(formData.get("scope")),
     });
 
     if (!parsed.success) {

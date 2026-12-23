@@ -36,9 +36,9 @@ export async function savePainAlert(
     const parsed = painAlertSchema.safeParse({
       token: formData.get("token"),
       title: formData.get("title"),
-      bodyPart: formData.get("bodyPart") || undefined,
+      bodyPart: formData.get("bodyPart") ?? undefined,
       severity: formData.get("severity"),
-      description: formData.get("description") || undefined,
+      description: formData.get("description") ?? undefined,
     });
 
     if (!parsed.success) {

@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
-import { ratchet, sources } from "./ratchet.mjs";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { sources } from "./ratchet.mjs";
 
 const sourcePattern =
   /(?:^|\/)(?:__tests__|e2e|test|scripts|prototype)\/|\.(?:test|spec|config|d)\.[^.]+$/;
@@ -64,7 +65,7 @@ const config = ["TypeScript", "Tsx", "JavaScript"]
           language,
           rule,
           message: messages[id],
-          severity: "warning",
+          severity: "error",
         })
       )
   )
@@ -73,20 +74,30 @@ const paths = sources.filter((file) => !sourcePattern.test(file));
 if (!paths.length) {
   throw new Error("No product sources");
 }
-const matches = JSON.parse(
-  execFileSync(
-    "ast-grep",
-    ["scan", "--inline-rules", config, "--json=compact", ...paths],
-    { maxBuffer: 32 * 1024 * 1024 }
-  )
+const suppression = /(?:\/\/|\/\*|^\s*\*)\s*ast-grep-ignore\b/m;
+for (const file of paths) {
+  if (suppression.test(readFileSync(file, "utf8"))) {
+    console.error(
+      `${file}: Remove the ast-grep-ignore directive and fix the finding.`
+    );
+    process.exitCode = 1;
+  }
+}
+const scan = spawnSync(
+  "ast-grep",
+  ["scan", "--inline-rules", config, "--json=compact", ...paths],
+  { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }
 );
-ratchet(
-  "syntax",
-  matches.map(({ file, ruleId, range, text, message }) => ({
-    file,
-    rule: ruleId.split("-")[0],
-    line: range.start.line + 1,
-    text,
-    message,
-  }))
-);
+if (scan.error || ![0, 1].includes(scan.status)) {
+  throw scan.error ?? new Error(scan.stderr || "ast-grep scan failed");
+}
+const matches = JSON.parse(scan.stdout);
+if (!Array.isArray(matches) || (scan.status === 1 && matches.length === 0)) {
+  throw new Error("Incomplete ast-grep scan");
+}
+for (const { file, ruleId, range, message } of matches) {
+  console.error(
+    `${file}:${range.start.line + 1} ${ruleId.split("-")[0]} ${message}`
+  );
+  process.exitCode = 1;
+}

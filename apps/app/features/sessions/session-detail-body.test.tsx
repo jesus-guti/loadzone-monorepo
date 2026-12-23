@@ -19,6 +19,7 @@ afterEach(() => {
   cleanup();
 });
 
+const EXERCISES_RE = /ejercicios/i;
 const CAMPO_1_RE = /Campo 1/;
 const startsAt = new Date("2026-12-13T18:00:00");
 const endsAt = new Date("2026-12-13T19:35:00");
@@ -92,6 +93,7 @@ describe("session detail body", () => {
     );
 
     expect(screen.getByText("Asistencia")).toBeTruthy();
+    expect(screen.queryByText(EXERCISES_RE)).toBeNull();
     expect(screen.getAllByText("Ana García").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("link", { name: "Minutos de la sesión" })

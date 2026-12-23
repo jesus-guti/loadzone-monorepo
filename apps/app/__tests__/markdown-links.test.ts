@@ -26,8 +26,7 @@ test("relative documentation links point to tracked files", () => {
 
   for (const file of tracked) {
     const isDocumentation =
-      (file.startsWith("docs/") && !file.startsWith("docs/cleanup/")) ||
-      file.startsWith(".cursor/rules/");
+      file.startsWith("docs/") || file.startsWith(".cursor/rules/");
     if (!(isDocumentation && markdownExtension.test(file))) {
       continue;
     }

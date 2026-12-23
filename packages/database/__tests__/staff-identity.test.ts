@@ -67,6 +67,7 @@ function createMemoryDb(seed?: {
   passwordResetTokens?: PasswordResetTokenRow[];
   players?: PlayerMem[];
 }): StaffIdentityClient & {
+  $transaction<T>(work: (tx: StaffIdentityClient) => Promise<T>): Promise<T>;
   users: UserMem[];
   memberships: MemRow[];
   invitations: InviteRow[];
@@ -119,6 +120,7 @@ function createMemoryDb(seed?: {
   }
 
   const db: StaffIdentityClient & {
+    $transaction<T>(work: (tx: StaffIdentityClient) => Promise<T>): Promise<T>;
     users: UserMem[];
     memberships: MemRow[];
     invitations: InviteRow[];
@@ -126,6 +128,7 @@ function createMemoryDb(seed?: {
     passwordResetTokens: PasswordResetTokenRow[];
     players: PlayerMem[];
   } = {
+    $transaction: (work) => work(db),
     users,
     memberships,
     invitations,

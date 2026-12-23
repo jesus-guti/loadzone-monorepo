@@ -6,7 +6,9 @@ Use this workflow for a new local database.
 pnpm db:setup
 ```
 
-This command generates the Prisma client, applies the schema with `prisma db push`, and seeds the base wellness and RPE forms, a Super Admin, a club, a team, an active season, and an optional demo player. Rerunning the seed can update the matching administrator’s credentials and the matching team’s category.
+This command generates the Prisma client, applies the schema with `prisma db push`, and seeds the base wellness and RPE forms, a Super Admin, a club, a team, an active season, and an optional demo player.
+
+Rerunning `pnpm db:bootstrap` updates the existing User matched by administrator email. It writes the configured name, a fresh password hash, and the Super Admin role. If you leave `BOOTSTRAP_ADMIN_PASSWORD` unset, each run generates and prints a new password. The script also updates the category of the Team matched by Club and Team name.
 
 ## Optional environment variables
 

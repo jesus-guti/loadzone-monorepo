@@ -16,6 +16,7 @@ import {
   getCurrentStaffContext,
 } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
 import { teamTimezoneSchema } from "@/lib/team-timezone";
 import {
   DEFAULT_NEW_TEAM_WELLNESS_LIMITS,
@@ -63,13 +64,15 @@ function getTeamSettingsFormPayload(formData: FormData) {
     timezone: formData.get("timezone"),
     preSessionReminderMinutes: formData.get("preSessionReminderMinutes"),
     postSessionReminderMinutes: formData.get("postSessionReminderMinutes"),
-    preFormTemplateId: formData.get("preFormTemplateId") || undefined,
-    postFormTemplateId: formData.get("postFormTemplateId") || undefined,
-    wellness_recovery: formData.get("wellness_recovery") || undefined,
-    wellness_energy: formData.get("wellness_energy") || undefined,
-    wellness_soreness: formData.get("wellness_soreness") || undefined,
-    wellness_sleepHours: formData.get("wellness_sleepHours") || undefined,
-    wellness_sleepQuality: formData.get("wellness_sleepQuality") || undefined,
+    preFormTemplateId: formData.get("preFormTemplateId") ?? undefined,
+    postFormTemplateId: formData.get("postFormTemplateId") ?? undefined,
+    wellness_recovery: optionalFormEntry(formData.get("wellness_recovery")),
+    wellness_energy: optionalFormEntry(formData.get("wellness_energy")),
+    wellness_soreness: optionalFormEntry(formData.get("wellness_soreness")),
+    wellness_sleepHours: optionalFormEntry(formData.get("wellness_sleepHours")),
+    wellness_sleepQuality: optionalFormEntry(
+      formData.get("wellness_sleepQuality")
+    ),
   };
 }
 
@@ -183,7 +186,7 @@ export async function createTeamFromSettings(
 
   const parsed = createTeamSchema.safeParse({
     name: formData.get("name"),
-    category: formData.get("category") || undefined,
+    category: formData.get("category") ?? undefined,
     timezone: formData.get("timezone"),
   });
 

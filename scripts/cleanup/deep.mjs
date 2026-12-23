@@ -8,6 +8,7 @@ const sourcePattern = /\.tsx?$/;
 
 const eslint = new ESLint({
   overrideConfigFile: true,
+  allowInlineConfig: false,
   overrideConfig: [
     {
       files: ["**/*.{ts,tsx}"],

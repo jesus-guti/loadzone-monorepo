@@ -24,7 +24,7 @@
     "migrate": "cd packages/database && npx prisma format && npx prisma generate && npx prisma migrate dev",
     "migrate:deploy": "cd packages/database && npx prisma migrate deploy",
     "clean": "git clean -xdf node_modules",
-    "check:deep": "node scripts/cleanup/reports.mjs && node scripts/cleanup/deep.mjs",
+    "check:deep": "node scripts/cleanup/reports.mjs && node --max-old-space-size=8192 scripts/cleanup/deep.mjs",
     "test:db-atomic": "pnpm --filter @repo/database exec vitest run __tests__/atomic-writes.integration.test.ts"
   },
   "devDependencies": {

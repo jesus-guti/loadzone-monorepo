@@ -35,9 +35,6 @@ function fingerprint(item, source) {
     ) {
       owner = node.name.getText(source);
     }
-    if (ts.isCatchClause(node) && node.getStart(source) === start) {
-      return [owner, node.parent.getText(source)];
-    }
     node = ts.forEachChild(node, (child) =>
       child.pos <= start && child.end >= start + item.text.length
         ? child
@@ -51,33 +48,18 @@ function checkAllowances(path, baseline) {
   const base = process.env.CLEANUP_BASE ?? "HEAD";
   const git = (...args) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
-  const prior = git("ls-tree", base, "--", path)
-    ? JSON.parse(git("show", `${base}:${path}`))
-    : null;
+  const prior = JSON.parse(git("show", `${base}:${path}`));
   for (const [file, counts] of Object.entries(baseline)) {
     for (const [key, count] of Object.entries(counts)) {
       if (
         !Number.isSafeInteger(count) ||
         count < 1 ||
-        (prior && count > (prior[file]?.[key] ?? 0))
+        count > (prior[file]?.[key] ?? 0)
       ) {
         throw new Error(
           `Invalid or increased allowance in ${path}: ${file} ${key}`
         );
       }
-    }
-  }
-  if (!prior && process.env.CLEANUP_BASE) {
-    const files = Object.keys(baseline);
-    const changed = git("diff", "--name-only", base, "--", ...files);
-    if (
-      changed ||
-      git("ls-tree", "-r", "--name-only", base, "--", ...files).split("\n")
-        .length !== files.length
-    ) {
-      throw new Error(
-        `Seed ${path} only from unchanged files in the base revision`
-      );
     }
   }
 }

@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -94,9 +95,9 @@ export async function createPlayer(
   try {
     const parsed = createPlayerSchema.safeParse({
       name: formData.get("name"),
-      dateOfBirth: formData.get("dateOfBirth") || undefined,
-      playingPosition: formData.get("playingPosition") || undefined,
-      shirtNumber: formData.get("shirtNumber") || undefined,
+      dateOfBirth: formData.get("dateOfBirth") ?? undefined,
+      playingPosition: optionalFormEntry(formData.get("playingPosition")),
+      shirtNumber: optionalFormEntry(formData.get("shirtNumber")),
     });
 
     if (!parsed.success) {

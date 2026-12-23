@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
 
 export type InjuryActionResult = {
   success: boolean;
@@ -136,7 +137,7 @@ export async function createInjury(
       playerId: formData.get("playerId"),
       startDate: formData.get("startDate"),
       cause: formData.get("cause"),
-      regionDetail: formData.get("regionDetail") || undefined,
+      regionDetail: formData.get("regionDetail") ?? undefined,
       regionIds: parseRegionIds(formData.get("regionIds")),
       painAlertId:
         typeof painAlertRaw === "string" && painAlertRaw.length > 0
@@ -513,7 +514,7 @@ export async function promotePainAlert(
 
     const parsed = promotePainAlertSchema.safeParse({
       painAlertId: formData.get("painAlertId"),
-      startDate: formData.get("startDate") || undefined,
+      startDate: optionalFormEntry(formData.get("startDate")),
     });
 
     if (!parsed.success) {

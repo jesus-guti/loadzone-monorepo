@@ -344,7 +344,7 @@ async function main(): Promise<void> {
   console.log("3. Usa el token del jugador demo para probar el check-in.");
 }
 
-main()
+await main()
   .catch((error: unknown) => {
     console.error("Error during bootstrap:", error);
     process.exitCode = 1;

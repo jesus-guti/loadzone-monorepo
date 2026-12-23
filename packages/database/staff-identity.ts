@@ -474,7 +474,24 @@ function isStaffInvitation(
   return isClubStaffRole(invitation.role);
 }
 
-export async function issueStaffInvitation(
+type StaffIdentityTransactionClient = {
+  $transaction<T>(
+    work: (tx: StaffIdentityClient) => Promise<T>,
+    options: { isolationLevel: "Serializable" }
+  ): Promise<T>;
+};
+
+export function issueStaffInvitation(
+  db: StaffIdentityTransactionClient,
+  clock: StaffIdentityClock,
+  input: IssueStaffInvitationInput
+): Promise<IssueStaffInvitationResult> {
+  return db.$transaction((tx) => issueInvitation(tx, clock, input), {
+    isolationLevel: "Serializable",
+  });
+}
+
+async function issueInvitation(
   db: StaffIdentityClient,
   clock: StaffIdentityClock,
   input: IssueStaffInvitationInput
@@ -674,6 +691,34 @@ export async function peekStaffInvitation(
 }
 
 export async function acceptStaffInvitation(
+  db: StaffIdentityTransactionClient,
+  clock: StaffIdentityClock,
+  input: AcceptStaffInvitationInput
+): Promise<AcceptStaffInvitationResult> {
+  const result = await db.$transaction(
+    async (tx) => {
+      try {
+        return await acceptInvitation(tx, clock, input);
+      } catch (error) {
+        // Expiry is recorded before acceptance writes begin.
+        if (
+          error instanceof StaffIdentityError &&
+          error.code === "INVITE_EXPIRED"
+        ) {
+          return error;
+        }
+        throw error;
+      }
+    },
+    { isolationLevel: "Serializable" }
+  );
+  if (result instanceof StaffIdentityError) {
+    throw result;
+  }
+  return result;
+}
+
+async function acceptInvitation(
   db: StaffIdentityClient,
   clock: StaffIdentityClock,
   input: AcceptStaffInvitationInput
@@ -841,49 +886,54 @@ async function loadResetByToken(
 }
 
 export async function requestPasswordReset(
-  db: StaffIdentityClient,
+  client: StaffIdentityTransactionClient,
   clock: StaffIdentityClock,
   input: RequestPasswordResetInput
 ): Promise<RequestPasswordResetResult> {
-  const email = parseEmailOrNull(input.email);
-  if (!email) {
-    return { emailIntent: null };
-  }
-  const user = await db.user.findUnique({
-    where: { email },
-    select: userSelect,
-  });
-  if (!user) {
-    return { emailIntent: null };
-  }
+  return client.$transaction(
+    async (db) => {
+      const email = parseEmailOrNull(input.email);
+      if (!email) {
+        return { emailIntent: null };
+      }
+      const user = await db.user.findUnique({
+        where: { email },
+        select: userSelect,
+      });
+      if (!user) {
+        return { emailIntent: null };
+      }
 
-  const unused = await db.passwordResetToken.findMany({
-    where: { userId: user.id, usedAt: null },
-  });
-  const now = clock.now();
-  for (const token of unused) {
-    await db.passwordResetToken.update({
-      where: { id: token.id },
-      data: { usedAt: now },
-    });
-  }
+      const unused = await db.passwordResetToken.findMany({
+        where: { userId: user.id, usedAt: null },
+      });
+      const now = clock.now();
+      for (const token of unused) {
+        await db.passwordResetToken.update({
+          where: { id: token.id },
+          data: { usedAt: now },
+        });
+      }
 
-  const rawToken = (input.createToken ?? defaultCreateToken)();
-  await db.passwordResetToken.create({
-    data: {
-      userId: user.id,
-      tokenHash: hashPasswordResetToken(rawToken),
-      expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+      const rawToken = (input.createToken ?? defaultCreateToken)();
+      await db.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashPasswordResetToken(rawToken),
+          expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+        },
+      });
+
+      return {
+        emailIntent: {
+          kind: "password_reset",
+          to: email,
+          resetUrl: input.resetUrlForToken(rawToken),
+        },
+      };
     },
-  });
-
-  return {
-    emailIntent: {
-      kind: "password_reset",
-      to: email,
-      resetUrl: input.resetUrlForToken(rawToken),
-    },
-  };
+    { isolationLevel: "Serializable" }
+  );
 }
 
 export async function peekPasswordReset(
@@ -905,28 +955,50 @@ export async function peekPasswordReset(
 }
 
 export async function completePasswordReset(
-  db: StaffIdentityClient,
+  db: StaffIdentityTransactionClient,
   clock: StaffIdentityClock,
   input: CompletePasswordResetInput
 ): Promise<{ readonly userId: string }> {
-  const reset = await loadResetByToken(db, clock, input.rawToken);
-  const passwordParsed = passwordSchema.safeParse(input.password);
-  if (!passwordParsed.success) {
-    throw new StaffIdentityError(
-      "INVALID_PASSWORD",
-      "La contraseña debe tener entre 8 y 128 caracteres."
-    );
+  const result = await db.$transaction(
+    async (tx) => {
+      const reset = await loadResetByToken(tx, clock, input.rawToken).catch(
+        (error: unknown) => {
+          if (
+            error instanceof StaffIdentityError &&
+            error.code === "RESET_EXPIRED"
+          ) {
+            return error;
+          }
+          throw error;
+        }
+      );
+      if (reset instanceof StaffIdentityError) {
+        return reset;
+      }
+      const passwordParsed = passwordSchema.safeParse(input.password);
+      if (!passwordParsed.success) {
+        throw new StaffIdentityError(
+          "INVALID_PASSWORD",
+          "La contraseña debe tener entre 8 y 128 caracteres."
+        );
+      }
+      const passwordHash = await input.hashPassword(passwordParsed.data);
+      await tx.user.update({
+        where: { id: reset.userId },
+        data: { passwordHash },
+      });
+      await tx.passwordResetToken.update({
+        where: { id: reset.id },
+        data: { usedAt: clock.now() },
+      });
+      return { userId: reset.userId };
+    },
+    { isolationLevel: "Serializable" }
+  );
+  if (result instanceof StaffIdentityError) {
+    throw result;
   }
-  const passwordHash = await input.hashPassword(passwordParsed.data);
-  await db.user.update({
-    where: { id: reset.userId },
-    data: { passwordHash },
-  });
-  await db.passwordResetToken.update({
-    where: { id: reset.id },
-    data: { usedAt: clock.now() },
-  });
-  return { userId: reset.userId };
+  return result;
 }
 
 export async function changePassword(
@@ -1017,28 +1089,33 @@ export async function listClubAccess(
 }
 
 export async function revokeMembership(
-  db: StaffIdentityClient,
+  client: StaffIdentityTransactionClient,
   input: {
     readonly actor: StaffIdentityActor;
     readonly clubId: string;
     readonly membershipId: string;
   }
 ): Promise<{ readonly membershipId: string }> {
-  await requireActorOnClub(db, input.actor, input.clubId);
-  const membership = await loadClubStaffMembership(
-    db,
-    input.clubId,
-    input.membershipId
+  return client.$transaction(
+    async (db) => {
+      await requireActorOnClub(db, input.actor, input.clubId);
+      const membership = await loadClubStaffMembership(
+        db,
+        input.clubId,
+        input.membershipId
+      );
+      if (await coordinatorCountWouldDropToZero(db, input.clubId, membership)) {
+        lastCoordinatorError();
+      }
+      await db.membership.delete({ where: { id: membership.id } });
+      return { membershipId: membership.id };
+    },
+    { isolationLevel: "Serializable" }
   );
-  if (await coordinatorCountWouldDropToZero(db, input.clubId, membership)) {
-    lastCoordinatorError();
-  }
-  await db.membership.delete({ where: { id: membership.id } });
-  return { membershipId: membership.id };
 }
 
 export async function changeMembershipRole(
-  db: StaffIdentityClient,
+  client: StaffIdentityTransactionClient,
   input: {
     readonly actor: StaffIdentityActor;
     readonly clubId: string;
@@ -1046,30 +1123,35 @@ export async function changeMembershipRole(
     readonly role: StaffInviteRole;
   }
 ): Promise<{ readonly membershipId: string; readonly role: StaffInviteRole }> {
-  const roleParsed = inviteRoleSchema.safeParse(input.role);
-  if (!roleParsed.success) {
-    throw new StaffIdentityError(
-      "INVALID_ROLE",
-      "El rol debe ser Coordinador o Staff."
-    );
-  }
-  await requireActorOnClub(db, input.actor, input.clubId);
-  const membership = await loadClubStaffMembership(
-    db,
-    input.clubId,
-    input.membershipId
+  return client.$transaction(
+    async (db) => {
+      const roleParsed = inviteRoleSchema.safeParse(input.role);
+      if (!roleParsed.success) {
+        throw new StaffIdentityError(
+          "INVALID_ROLE",
+          "El rol debe ser Coordinador o Staff."
+        );
+      }
+      await requireActorOnClub(db, input.actor, input.clubId);
+      const membership = await loadClubStaffMembership(
+        db,
+        input.clubId,
+        input.membershipId
+      );
+      if (
+        roleParsed.data === "STAFF" &&
+        (await coordinatorCountWouldDropToZero(db, input.clubId, membership))
+      ) {
+        lastCoordinatorError();
+      }
+      const updated = await db.membership.update({
+        where: { id: membership.id },
+        data: { role: roleParsed.data },
+      });
+      return { membershipId: updated.id, role: roleParsed.data };
+    },
+    { isolationLevel: "Serializable" }
   );
-  if (
-    roleParsed.data === "STAFF" &&
-    (await coordinatorCountWouldDropToZero(db, input.clubId, membership))
-  ) {
-    lastCoordinatorError();
-  }
-  const updated = await db.membership.update({
-    where: { id: membership.id },
-    data: { role: roleParsed.data },
-  });
-  return { membershipId: updated.id, role: roleParsed.data };
 }
 
 export type OperableClub = Readonly<
@@ -1223,7 +1305,17 @@ export type CreateClubWithFirstCoordinatorResult = {
   readonly membershipId: string | null;
 };
 
-export async function createClubWithFirstCoordinator(
+export function createClubWithFirstCoordinator(
+  db: StaffIdentityTransactionClient,
+  clock: StaffIdentityClock,
+  input: Parameters<typeof createClubAndCoordinator>[2]
+): Promise<CreateClubWithFirstCoordinatorResult> {
+  return db.$transaction((tx) => createClubAndCoordinator(tx, clock, input), {
+    isolationLevel: "Serializable",
+  });
+}
+
+async function createClubAndCoordinator(
   db: StaffIdentityClient,
   clock: StaffIdentityClock,
   input: {
@@ -1248,7 +1340,7 @@ export async function createClubWithFirstCoordinator(
     select: userSelect,
   });
   if (!existingUser) {
-    const invitation = await issueStaffInvitation(db, clock, {
+    const invitation = await issueInvitation(db, clock, {
       actor: input.actor,
       actorUserId: input.actorUserId,
       clubId: club.id,
@@ -1259,7 +1351,7 @@ export async function createClubWithFirstCoordinator(
     });
     return { club, invitation, membershipId: null };
   }
-  const attached = await attachOperatorMembership(db, {
+  const attached = await attachMembership(db, {
     actor: input.actor,
     userId: existingUser.id,
     clubId: club.id,
@@ -1268,7 +1360,16 @@ export async function createClubWithFirstCoordinator(
   return { club, invitation: null, membershipId: attached.membershipId };
 }
 
-export async function attachOperatorMembership(
+export function attachOperatorMembership(
+  db: StaffIdentityTransactionClient,
+  input: Parameters<typeof attachMembership>[1]
+): Promise<{ readonly membershipId: string; readonly role: StaffInviteRole }> {
+  return db.$transaction((tx) => attachMembership(tx, input), {
+    isolationLevel: "Serializable",
+  });
+}
+
+async function attachMembership(
   db: StaffIdentityClient,
   input: {
     readonly actor: StaffIdentityActor;
@@ -1413,40 +1514,54 @@ export async function transferMembership(
 }
 
 export async function deleteStaffUser(
-  db: StaffIdentityClient,
+  client: StaffIdentityTransactionClient,
   input: {
     readonly actor: StaffIdentityActor;
     readonly userId: string;
   }
 ): Promise<{ readonly userId: string }> {
-  requirePlatformActor(input.actor);
-  const user = await db.user.findUnique({
-    where: { id: input.userId },
-    select: { ...userSelect, platformRole: true },
-  });
-  if (!user) {
-    throw new StaffIdentityError("USER_NOT_FOUND", "Usuario no encontrado.");
-  }
-  if (user.platformRole === "SUPER_ADMIN") {
-    throw new StaffIdentityError(
-      "CANNOT_DELETE_SUPER_ADMIN",
-      "No se puede borrar a un operador de plataforma."
-    );
-  }
-  const memberships = await db.membership.findMany({
-    where: { userId: user.id },
-  });
-  for (const membership of memberships) {
-    if (
-      await coordinatorCountWouldDropToZero(db, membership.clubId, membership)
-    ) {
-      lastCoordinatorError();
-    }
-  }
-  const clubIds = new Set(memberships.map((membership) => membership.clubId));
-  for (const clubId of clubIds) {
-    await cancelPendingInvitationForEmail(db, clubId, user.email);
-  }
-  await db.user.delete({ where: { id: user.id } });
-  return { userId: user.id };
+  return client.$transaction(
+    async (db) => {
+      requirePlatformActor(input.actor);
+      const user = await db.user.findUnique({
+        where: { id: input.userId },
+        select: { ...userSelect, platformRole: true },
+      });
+      if (!user) {
+        throw new StaffIdentityError(
+          "USER_NOT_FOUND",
+          "Usuario no encontrado."
+        );
+      }
+      if (user.platformRole === "SUPER_ADMIN") {
+        throw new StaffIdentityError(
+          "CANNOT_DELETE_SUPER_ADMIN",
+          "No se puede borrar a un operador de plataforma."
+        );
+      }
+      const memberships = await db.membership.findMany({
+        where: { userId: user.id },
+      });
+      for (const membership of memberships) {
+        if (
+          await coordinatorCountWouldDropToZero(
+            db,
+            membership.clubId,
+            membership
+          )
+        ) {
+          lastCoordinatorError();
+        }
+      }
+      const clubIds = new Set(
+        memberships.map((membership) => membership.clubId)
+      );
+      for (const clubId of clubIds) {
+        await cancelPendingInvitationForEmail(db, clubId, user.email);
+      }
+      await db.user.delete({ where: { id: user.id } });
+      return { userId: user.id };
+    },
+    { isolationLevel: "Serializable" }
+  );
 }
