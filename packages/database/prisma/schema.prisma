@@ -145,6 +145,12 @@ enum PhysicalTestKind {
   SPRINT_20M
   HORIZONTAL_JUMP
   BODY_WEIGHT
+  COURSE_NAVETTE
+  YO_YO
+  COOPER
+  IFT_30_15
+  BANGSBO
+  RSA
 }
 
 enum AiSuggestionStatus {

@@ -240,11 +240,11 @@ A player-submitted intake signal (aviso) that something hurts — not an officia
 _Avoid_: Calling a Pain Alert an injury period or “lesión oficial”.
 
 **Physical Test**:
-A fixed field measurement staff take on a **Player**: **CMJ**, 10 m sprint, 20 m sprint, horizontal jump, or body weight. Each has one unit, accepted range, and precision. Staff UI names the area **Tests**.
+A fixed field measurement staff take on a **Player**: **CMJ**, 10 m sprint, 20 m sprint, horizontal jump, Course Navette (last completed stage), Yo-Yo IR1 (metres), Cooper (metres in 12 minutes), 30-15 IFT (final speed), Bangsbo sprint test (mean time), RSA (mean time), or body weight. Each has one unit, accepted range, and precision. Staff UI names the area **Tests**.
 _Avoid_: **WellnessMetric** (a player-answered check-in item); team-defined custom tests as if they existed.
 
 **Physical Test result**:
-One to three attempts (body weight takes one) per **Player**, **Physical Test**, and civil day, recorded by staff. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
+One to three attempts (jumps and single sprints take up to three, every other test takes one) per **Player**, **Physical Test**, and civil day, recorded by staff. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
 _Avoid_: “Test session” as a stored entity; rankings or good/bad judgement of a value or its change; using the best attempt as the value.
 
 **Planned Physical Test**:

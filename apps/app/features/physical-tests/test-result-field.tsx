@@ -252,7 +252,7 @@ export function TestResultField({
         <div
           className={cn(
             "flex h-11 flex-col justify-center text-text-secondary",
-            maxAttempts > 1 ? "w-24" : "w-16"
+            maxAttempts > 1 ? "w-24" : "w-20"
           )}
         >
           <span className="flex items-center gap-1 whitespace-nowrap text-sm tabular-nums">
