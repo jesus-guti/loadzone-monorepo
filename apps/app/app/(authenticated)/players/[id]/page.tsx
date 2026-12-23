@@ -20,6 +20,8 @@ import {
   toIsoTimestamp,
 } from "@/features/injuries/lib/team-injuries-list";
 import type { InjuryListItem } from "@/features/injuries/types";
+import { PlayerTestsPanel } from "@/features/physical-tests/player-tests-panel";
+import { loadPlayerTestResults } from "@/features/physical-tests/queries";
 import { CopyTokenButton } from "@/features/players/components/copy-token-button";
 import { PlayerDetailShell } from "@/features/players/components/player-detail-shell";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -103,6 +105,8 @@ const PlayerDetailPage = async ({
 
   const teamTimezone = staffContext.activeTeam.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), teamTimezone);
+
+  const testResults = await loadPlayerTestResults(player.id);
 
   const injuryRows = await database.injury.findMany({
     where: {
@@ -285,6 +289,15 @@ const PlayerDetailPage = async ({
           postDoneToday={Boolean(todayEntry?.postFilledAt)}
           preDoneToday={Boolean(todayEntry?.preFilledAt)}
           statusLabel={STATUS_LABELS[player.status] ?? player.status}
+          testsPanel={
+            <PlayerTestsPanel
+              key={player.id}
+              playerId={player.id}
+              playerName={player.name}
+              results={testResults}
+              today={todayCivil}
+            />
+          }
         />
       </Suspense>
     </>
