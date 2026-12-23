@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionForm } from "@/features/sessions/components/session-form";
 
@@ -31,5 +31,21 @@ describe("SessionForm exercise removal (JES-144)", () => {
           (link.getAttribute("href") ?? "").includes("/exercises")
         )
     ).toBe(false);
+  });
+});
+
+describe("SessionForm planned minutes", () => {
+  it("offers them for a training only, starting at 80", () => {
+    render(<SessionForm date="2026-12-10" defaultTime="18:00" />);
+
+    expect(
+      screen.getByRole("textbox", { name: "Minutos previstos" })
+    ).toHaveProperty("value", "80");
+
+    fireEvent.click(screen.getByRole("button", { name: "Partido" }));
+
+    expect(
+      screen.queryByRole("textbox", { name: "Minutos previstos" })
+    ).toBeNull();
   });
 });

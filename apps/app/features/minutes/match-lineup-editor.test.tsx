@@ -12,6 +12,9 @@ afterEach(() => {
 });
 
 const TITULAR_0_RE = /Titular 0\./;
+const AVISAR_RE = /Avisar a partir de las/;
+const ANA_RE = /Ana G\./;
+const LUIS_RE = /Luis P\./;
 const kickoff = "2026-12-13T17:00:00.000Z";
 const players = [
   ...Array.from({ length: 11 }, (_, index) => ({
@@ -87,5 +90,49 @@ describe("MatchLineupEditor kickoff window", () => {
 
     expect(screen.getByRole("button", { name: "Anotar cambio" })).toBeTruthy();
     expect(screen.getByText("Sin cambios todavía.")).toBeTruthy();
+  });
+});
+
+describe("MatchLineupEditor", () => {
+  it("does not offer stoppage, extra time, or a prompt hour", () => {
+    renderLineup(new Date(kickoff), []);
+
+    expect(
+      screen.getByRole("button", { name: "Guardar alineación" })
+    ).toBeTruthy();
+    expect(screen.queryByText("Descuento")).toBeNull();
+    expect(screen.queryByText("Prórroga")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar hora" })).toBeNull();
+    expect(screen.queryByText(AVISAR_RE)).toBeNull();
+  });
+
+  it("shows the photo on a starter who has one and initials on one who does not", () => {
+    render(
+      <MatchLineupEditor
+        initialBench={[]}
+        initialFormation="F_4_3_3"
+        initialStarters={["p1", "p2"]}
+        initialSubs={[]}
+        players={[
+          {
+            id: "p1",
+            name: "Ana García",
+            imageUrl: "https://example.test/ana.jpg",
+          },
+          { id: "p2", name: "Luis Pérez", imageUrl: null },
+        ]}
+        sessionId="session-3"
+        startsAt="2020-01-01T12:00:00.000Z"
+        timeZone="Europe/Madrid"
+      />
+    );
+
+    const ana = screen.getByRole("button", { name: ANA_RE });
+    expect(ana.querySelector("img")?.getAttribute("src")).toBe(
+      "https://example.test/ana.jpg"
+    );
+    const luis = screen.getByRole("button", { name: LUIS_RE });
+    expect(luis.querySelector("img")).toBeNull();
+    expect(luis.textContent).toContain("LP");
   });
 });

@@ -5,14 +5,15 @@ import {
   SessionDetailBody,
   type SessionDetailModel,
 } from "@/features/sessions/components/session-detail-body";
+import type { TrainingRecord } from "@/features/sessions/components/training-record-form";
 
 vi.mock("@/features/minutes/actions", () => ({
   saveMatchLineup: vi.fn(),
-  saveSharedMinutes: vi.fn(),
 }));
 
 vi.mock("@/features/sessions/actions/session-actions", () => ({
-  setAttendance: vi.fn(),
+  cancelSession: vi.fn(),
+  saveTrainingRecord: vi.fn(),
 }));
 
 afterEach(() => {
@@ -43,8 +44,6 @@ function session(type: SessionDetailModel["type"]): SessionDetailModel {
 
 const lineup: LineupEditorState = {
   sessionId: "session-1",
-  isMatch: true,
-  sharedMinutes: null,
   players: [{ id: "p1", name: "Ana García", imageUrl: null }],
   initialFormation: "F_4_3_3",
   initialStarters: ["p1"],
@@ -54,51 +53,52 @@ const lineup: LineupEditorState = {
   timeZone: "Europe/Madrid",
 };
 
-const attendance = [
-  {
-    playerId: "p1",
-    playerName: "Ana García",
-    status: "PENDING" as const,
-    minutesPlayed: null,
-    startedMinute: null,
-  },
-];
+const training: TrainingRecord = {
+  sharedMinutes: null,
+  openingMinutes: 95,
+  startsAt: "2026-12-13T17:00:00.000Z",
+  players: [
+    {
+      playerId: "p1",
+      playerName: "Ana García",
+      imageUrl: null,
+      status: "PENDING",
+      minutesPlayed: null,
+    },
+  ],
+};
 
 describe("session detail body", () => {
-  it("opens a match on the lineup and hides the attendance card", () => {
+  it("opens a match on the lineup without a training record", () => {
     render(
       <SessionDetailBody
-        attendanceRows={attendance}
         lineup={lineup}
         session={session("MATCH")}
+        training={null}
       />
     );
 
-    expect(screen.queryByText("Alineación y minutos")).toBeNull();
-    expect(screen.queryByText("Asistencia")).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Jugador" })).toBeNull();
+    expect(screen.queryByText("Minutos del equipo")).toBeNull();
+    expect(screen.queryByText("Jugadores")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Guardar alineación" })
     ).toBeTruthy();
     expect(screen.getByText(CAMPO_1_RE)).toBeTruthy();
   });
 
-  it("keeps the attendance card on a training", () => {
+  it("shows one training record on a training", () => {
     render(
       <SessionDetailBody
-        attendanceRows={attendance}
         lineup={null}
         session={session("TRAINING")}
+        training={training}
       />
     );
 
-    expect(screen.getByText("Asistencia")).toBeTruthy();
+    expect(screen.getByText("Minutos del equipo")).toBeTruthy();
     expect(screen.queryByText(EXERCISES_RE)).toBeNull();
-    expect(screen.getAllByText("Ana García").length).toBeGreaterThan(0);
-    expect(
-      screen.getByRole("link", { name: "Minutos de la sesión" })
-    ).toBeTruthy();
-    expect(screen.queryByText("Alineación y minutos")).toBeNull();
+    expect(screen.getByText("Ana García")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Guardar" })).toHaveLength(1);
     expect(
       screen.queryByRole("button", { name: "Guardar alineación" })
     ).toBeNull();
@@ -107,15 +107,52 @@ describe("session detail body", () => {
   it("shows the short description under the title when it exists", () => {
     render(
       <SessionDetailBody
-        attendanceRows={attendance}
         lineup={null}
         session={{
           ...session("TRAINING"),
           description: "Activación y rondos.",
         }}
+        training={training}
       />
     );
 
     expect(screen.getByText("Activación y rondos.")).toBeTruthy();
+  });
+
+  it("links to the editor and keeps reminders on one line", () => {
+    render(
+      <SessionDetailBody
+        lineup={null}
+        session={session("TRAINING")}
+        training={training}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Entrenamiento MD-1" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Editar sesión" }).getAttribute("href")
+    ).toBe("/sessions/session-1/edit");
+    expect(
+      screen.getByText("Recordatorios: pre 60 min · post 30 min")
+    ).toBeTruthy();
+  });
+
+  it("is read only once cancelled", () => {
+    render(
+      <SessionDetailBody
+        lineup={null}
+        session={{ ...session("TRAINING"), status: "CANCELLED" }}
+        training={null}
+      />
+    );
+
+    expect(screen.getByText("Sesión cancelada: solo lectura.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Editar sesión" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Cancelar sesión" })
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
   });
 });

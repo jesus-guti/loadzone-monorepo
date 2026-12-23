@@ -12,6 +12,7 @@ const PERMISSIONS_ERROR = /permisos/;
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
+  pathname: vi.fn(() => "/"),
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),
@@ -33,6 +34,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({
   redirect: stubs.redirect,
+  usePathname: stubs.pathname,
 }));
 
 vi.mock("@/lib/auth-context", () => ({
@@ -383,8 +385,11 @@ describe("team timezone boundaries", () => {
       ]);
 
       const html = renderToStaticMarkup(await MinutesBanner());
-      expect(html).toContain('href="/sessions/session-1/minutos"');
+      expect(html).toContain('href="/sessions/session-1"');
       expect(html).toContain("Training");
+
+      stubs.pathname.mockReturnValueOnce("/sessions/session-1");
+      expect(renderToStaticMarkup(await MinutesBanner())).toBe("");
     } finally {
       vi.useRealTimers();
     }

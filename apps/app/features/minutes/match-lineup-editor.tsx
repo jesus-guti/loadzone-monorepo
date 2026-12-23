@@ -487,7 +487,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       <div className="flex items-center justify-between gap-3">
         <select
           aria-label="Sistema de juego"
-          className="h-11 rounded-sm border border-border-secondary bg-bg-primary px-3 font-semibold"
+          className="h-9 rounded-lg border border-border-secondary bg-bg-primary px-2.5 font-medium text-sm"
           onChange={(event) => {
             const next = FORMATIONS.find((item) => item === event.target.value);
             if (next) {
@@ -506,7 +506,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           {starterIds.length}/{STARTER_COUNT}
         </span>
         <Button
-          className="h-11"
+          className="h-9"
           onClick={() => {
             setEditing((current) => !current);
             setOutId(null);
@@ -633,7 +633,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
               Anotar cambio
             </Button>
             <Button
-              className="h-11"
+              className="h-9"
               disabled={!outReady}
               onClick={() => addChange(null)}
               type="button"
@@ -703,7 +703,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           <output className="block text-sm">{changeError ?? message}</output>
         ) : null}
         <Button
-          className="h-11"
+          className="h-9"
           disabled={
             pending ||
             starterIds.length !== STARTER_COUNT ||

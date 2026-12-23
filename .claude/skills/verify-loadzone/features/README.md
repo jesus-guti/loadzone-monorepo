@@ -3,5 +3,6 @@
 | Feature | Status |
 | --- | --- |
 | [Post-session RPE to Carga](post-session-rpe.md) | Scripted and run |
+| Exact training minutes in the session sheet (`scripts/drive-session-minutes.mts`) | Scripted and run |
 
-Not mapped yet: pre-session recovery and Wellness, pain alert and injuries, session creation.
+Not mapped yet: pre-session recovery and Wellness, pain alert and injuries.

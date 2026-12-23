@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useState } from "react";
 import { updateSession } from "../actions/session-actions";
 import { FieldLabel, FormSection } from "./form-section";
+import { SheetActionBar } from "./sheet-action-bar";
 
 export type EditableSession = {
   id: string;
@@ -79,8 +80,15 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-6" id={formId}>
+    <form
+      action={action}
+      className="flex flex-1 flex-col gap-5 pt-3"
+      id={formId}
+    >
       <input name="sessionId" type="hidden" value={session.id} />
+      <h2 className="font-semibold text-base text-text-primary">
+        Editar sesión
+      </h2>
 
       <FormSection
         description="Información principal de la sesión."
@@ -109,7 +117,7 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid @lg:grid-cols-2 gap-4">
           <div className="space-y-2">
             <FieldLabel htmlFor="type">Tipo</FieldLabel>
             <Select
@@ -193,7 +201,7 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
         description="Cuándo empieza y termina la sesión."
         title="Programación"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid @lg:grid-cols-2 gap-4">
           <div className="space-y-2">
             <FieldLabel htmlFor="startsAt">Empieza</FieldLabel>
             <Input
@@ -221,7 +229,7 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
         description="Avisos automáticos a los jugadores."
         title="Recordatorios"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid @lg:grid-cols-2 gap-4">
           <div className="space-y-2">
             <FieldLabel htmlFor="preReminderMinutes">Pre (min)</FieldLabel>
             <Input
@@ -261,7 +269,7 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
           title="Opciones de repetición"
         >
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid @lg:grid-cols-2 gap-3">
               <label
                 className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-4 transition-colors ${
                   scope === "instance"
@@ -330,15 +338,22 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
         </FormSection>
       ) : null}
 
-      <div className="flex justify-end gap-2 pt-4">
-        <Button
-          render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
-          variant="outline"
-        />
-        <Button disabled={isPending} type="submit">
-          {isPending ? "Guardando..." : "Guardar cambios"}
-        </Button>
-      </div>
+      <SheetActionBar>
+        <div className="flex gap-2">
+          <Button
+            className="h-9 @2xl:flex-none flex-1"
+            render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
+            variant="outline"
+          />
+          <Button
+            className="h-9 @2xl:min-w-48 @2xl:flex-none flex-1"
+            disabled={isPending}
+            type="submit"
+          >
+            {isPending ? "Guardando..." : "Guardar cambios"}
+          </Button>
+        </div>
+      </SheetActionBar>
     </form>
   );
 }

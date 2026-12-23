@@ -1,43 +1,59 @@
 import { describe, expect, it } from "vitest";
 import {
-  displayedDurationMinutes,
-  shouldShowDurationBanner,
-  stepDurationMinutes,
+  defaultDurationMinutes,
+  openingMinutes,
+  SESSION_MINUTES_MAX,
+  SESSION_MINUTES_MIN,
+  stepMinutes,
 } from "./session-duration";
 
-describe("session duration", () => {
-  it("starts a non-match session at 80 shared minutes when unset", () => {
-    expect(displayedDurationMinutes("TRAINING", null)).toBe(80);
-    expect(displayedDurationMinutes("RECOVERY", null)).toBe(80);
-    expect(displayedDurationMinutes("OTHER", null)).toBe(80);
+const range = { min: SESSION_MINUTES_MIN, max: SESSION_MINUTES_MAX };
+const startsAt = new Date("2026-12-23T17:00:00.000Z");
+const endsAt = new Date("2026-12-23T18:15:00.000Z");
+const unlogged = {
+  sharedMinutes: null,
+  durationMinutes: null,
+  startsAt,
+  endsAt,
+};
+
+describe("session minutes", () => {
+  it("plans 80 minutes for a non-match session and 95 for a match", () => {
+    expect(defaultDurationMinutes("TRAINING")).toBe(80);
+    expect(defaultDurationMinutes("MATCH")).toBe(95);
   });
 
-  it("starts a match at 95 minutes when unset", () => {
-    expect(displayedDurationMinutes("MATCH", null)).toBe(95);
+  it("steps from the current value without snapping", () => {
+    expect(stepMinutes(63, 5, range)).toBe(68);
+    expect(stepMinutes(63, -5, range)).toBe(58);
+    expect(stepMinutes(63, 1, range)).toBe(64);
+    expect(stepMinutes(63, -1, range)).toBe(62);
   });
 
-  it("shows the saved duration instead of the default", () => {
-    expect(displayedDurationMinutes("TRAINING", 70)).toBe(70);
-    expect(displayedDurationMinutes("MATCH", 98)).toBe(98);
+  it("stays inside the range", () => {
+    expect(stepMinutes(3, -5, range)).toBe(1);
+    expect(stepMinutes(298, 5, range)).toBe(300);
+    expect(stepMinutes(3, -5, { min: 0, max: 300 })).toBe(0);
   });
 
-  it("steps by one minute and stays inside 1–240", () => {
-    expect(stepDurationMinutes(80, 1)).toBe(81);
-    expect(stepDurationMinutes(80, -1)).toBe(79);
-    expect(stepDurationMinutes(1, -1)).toBe(1);
-    expect(stepDurationMinutes(240, 1)).toBe(240);
-  });
-
-  it("offers the banner only after the session end", () => {
-    const endsAt = new Date("2026-10-05T18:00:00.000Z");
+  it("opens on the logged team minutes", () => {
     expect(
-      shouldShowDurationBanner(endsAt, new Date("2026-10-05T17:59:00.000Z"))
-    ).toBe(false);
+      openingMinutes({ ...unlogged, sharedMinutes: 63, durationMinutes: 90 })
+    ).toBe(63);
+  });
+
+  it("opens on minutes typed in the retired banner when none are logged", () => {
+    expect(openingMinutes({ ...unlogged, durationMinutes: 90 })).toBe(90);
+  });
+
+  it("opens on the planned length when nothing was typed", () => {
+    expect(openingMinutes(unlogged)).toBe(75);
+    expect(openingMinutes({ ...unlogged, endsAt: startsAt })).toBe(1);
     expect(
-      shouldShowDurationBanner(endsAt, new Date("2026-10-05T18:00:00.000Z"))
-    ).toBe(false);
-    expect(
-      shouldShowDurationBanner(endsAt, new Date("2026-10-05T18:00:01.000Z"))
-    ).toBe(true);
+      openingMinutes({
+        ...unlogged,
+        endsAt: new Date("2026-12-24T17:00:00.000Z"),
+      })
+    ).toBe(300);
   });
 });

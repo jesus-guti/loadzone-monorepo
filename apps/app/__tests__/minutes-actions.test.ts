@@ -12,7 +12,6 @@ const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
   sessionFindFirst: vi.fn(),
-  update: vi.fn(),
   playerFindMany: vi.fn(),
   lineupUpsert: vi.fn(),
   playerDeleteMany: vi.fn(),
@@ -33,16 +32,15 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@repo/database", () => ({
   database: {
-    teamSession: { findFirst: stubs.sessionFindFirst, update: stubs.update },
+    teamSession: { findFirst: stubs.sessionFindFirst },
     player: { findMany: stubs.playerFindMany },
     $transaction: stubs.transaction,
   },
 }));
 
-import { saveMatchLineup, saveSharedMinutes } from "@/features/minutes/actions";
+import { saveMatchLineup } from "@/features/minutes/actions";
 import type { SubstitutionInput } from "@/features/minutes/derive";
 import { totalMatchMinutesByPlayer } from "@/features/players/total-match-minutes";
-import { setSessionDuration } from "@/features/sessions/actions/set-session-duration";
 
 const starters = Array.from({ length: 11 }, (_, index) => `p${index}`);
 
@@ -248,23 +246,6 @@ describe("saveMatchLineup", () => {
       vi.useRealTimers();
     }
   });
-});
-
-it("keeps duration and shared training minutes independent on readback", async () => {
-  const sessionId = "session-1";
-  const minutes = { durationMinutes: 45, sharedMinutes: 30 };
-  const session = { id: sessionId, type: "TRAINING", ...minutes };
-  stubs.sessionFindFirst.mockResolvedValue(session);
-  stubs.update.mockImplementation(({ where, data }) => {
-    expect(where.id).toBe(sessionId);
-    return Object.assign(session, data);
-  });
-  const duration = await setSessionDuration({ sessionId, durationMinutes: 80 });
-  expect(duration.success).toBe(true);
-  expect(session).toMatchObject({ durationMinutes: 80, sharedMinutes: 30 });
-  const shared = await saveSharedMinutes({ sessionId, sharedMinutes: 60 });
-  expect(shared.success).toBe(true);
-  expect(session).toMatchObject({ durationMinutes: 80, sharedMinutes: 60 });
 });
 
 it("reconciles derived minutes across lineup edits, rollback and retry", async () => {
