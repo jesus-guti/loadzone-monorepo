@@ -149,12 +149,19 @@ export type SelectOption = { value: string; label: string };
 
 export const scalePresentationSchema = z.object({
   kind: z.enum(["digits", "icons", "letters"]),
-  icon: z.enum(["star", "heart", "bolt", "smile"]).optional(),
+  icon: z.enum(["star", "heart", "bolt", "smile", "colorFaces"]).optional(),
   lowLabel: z.string().max(40).optional(),
   highLabel: z.string().max(40).optional(),
 });
 
 export type ScalePresentation = z.infer<typeof scalePresentationSchema>;
+
+/** The colour scale takes its texts from the item's options, not lowLabel and highLabel. */
+export function usesColorFaces(
+  presentation: ScalePresentation | null | undefined
+): boolean {
+  return presentation?.kind === "icons" && presentation.icon === "colorFaces";
+}
 
 /** One item of an unpublished edit (or of a published Version, read back). */
 export type QuestionnaireItemDraft = {
@@ -223,6 +230,26 @@ const SCALE_MAX_STEPS = 11;
 const LABEL_MAX = 140;
 const HELP_MAX = 280;
 const OPTION_MAX = 12;
+
+/** Every value of a Custom Question scale, or null while its range is not valid. */
+export function scaleValues(
+  min: number | null | undefined,
+  max: number | null | undefined
+): number[] | null {
+  if (
+    min == null ||
+    max == null ||
+    !Number.isInteger(min) ||
+    !Number.isInteger(max)
+  ) {
+    return null;
+  }
+  const steps = max - min + 1;
+  if (steps < SCALE_MIN_STEPS || steps > SCALE_MAX_STEPS) {
+    return null;
+  }
+  return Array.from({ length: steps }, (_, index) => min + index);
+}
 
 export function newCustomQuestionKey(
   random: () => number = Math.random
@@ -363,7 +390,20 @@ export function normalizeQuestionnaireDraft(
       };
     }
     if (item.type === "SCALE") {
-      return { ...base, step: 1, options: base.options ?? null };
+      const values = scaleValues(item.min, item.max) ?? [];
+      const options = (item.options ?? [])
+        .map((option) => ({
+          value: option.value,
+          label: option.label.trim(),
+        }))
+        .filter(
+          (option) => option.label && values.includes(Number(option.value))
+        );
+      return {
+        ...base,
+        step: 1,
+        options: options.length > 0 ? options : null,
+      };
     }
     if (item.type === "SINGLE_SELECT") {
       return {

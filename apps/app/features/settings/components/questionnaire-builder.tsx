@@ -20,8 +20,11 @@ import {
   type QuestionnaireDraft,
   type QuestionnaireItemDraft,
   type QuestionType,
+  type ScalePresentation,
   type SelectOption,
+  scaleValues,
   summarizeDraftChanges,
+  usesColorFaces,
   validateQuestionnaireDraft,
 } from "@repo/database/check-in-questionnaire";
 import {
@@ -114,7 +117,16 @@ const ICON_LABELS = {
   heart: "Corazones",
   bolt: "Rayos",
   smile: "Caras",
+  colorFaces: "Escala de color",
 } as const;
+
+const COLOR_FACE_LABELS = [
+  "Muy insatisfecho",
+  "Insatisfecho",
+  "Neutral",
+  "Satisfecho",
+  "Muy satisfecho",
+] as const;
 
 function describeItem(item: QuestionnaireItemDraft): string {
   switch (item.type) {
@@ -172,6 +184,78 @@ function withType(
     helpText: item.helpText,
     required: item.required,
   };
+}
+
+/**
+ * Entering the colour-face scale prefills its five labels; leaving it drops
+ * them, so no other presentation inherits captions the staff cannot edit.
+ */
+function withPresentation(
+  item: QuestionnaireItemDraft,
+  presentation: ScalePresentation
+): QuestionnaireItemDraft {
+  const wasColorFaces = usesColorFaces(item.presentation);
+  const isColorFaces = usesColorFaces(presentation);
+  if (wasColorFaces === isColorFaces) {
+    return { ...item, presentation };
+  }
+  if (!isColorFaces) {
+    return { ...item, presentation, options: null };
+  }
+  const values = scaleValues(item.min, item.max);
+  const prefill =
+    values?.length === COLOR_FACE_LABELS.length
+      ? values.map((value, index) => ({
+          value: String(value),
+          label: COLOR_FACE_LABELS[index],
+        }))
+      : null;
+  return { ...item, presentation, options: item.options ?? prefill };
+}
+
+function ValueLabelsEditor({
+  item,
+  onChange,
+}: {
+  readonly item: QuestionnaireItemDraft;
+  readonly onChange: (item: QuestionnaireItemDraft) => void;
+}) {
+  const values = scaleValues(item.min, item.max);
+  if (!values) {
+    return null;
+  }
+  const options = item.options ?? [];
+  return (
+    <div className="space-y-2">
+      <Label>Texto por valor</Label>
+      {values.map((value) => {
+        const key = String(value);
+        return (
+          <div className="flex items-center gap-2" key={key}>
+            <span className="w-6 shrink-0 text-right text-sm text-text-secondary tabular-nums">
+              {key}
+            </span>
+            <Input
+              aria-label={`Texto del valor ${key}`}
+              maxLength={30}
+              onChange={(event) =>
+                onChange({
+                  ...item,
+                  options: [
+                    ...options.filter((option) => option.value !== key),
+                    { value: key, label: event.target.value },
+                  ],
+                })
+              }
+              value={
+                options.find((option) => option.value === key)?.label ?? ""
+              }
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 type EditorState = {
@@ -436,14 +520,13 @@ function CustomEditor({
                   })
                 )}
                 onValueChange={(next) =>
-                  onChange({
-                    ...item,
-                    presentation: {
+                  onChange(
+                    withPresentation(item, {
                       ...(item.presentation ?? { kind: "digits" }),
                       kind: (next ??
                         "digits") as keyof typeof PRESENTATION_LABELS,
-                    },
-                  })
+                    })
+                  )
                 }
                 value={item.presentation?.kind ?? "digits"}
               >
@@ -468,14 +551,13 @@ function CustomEditor({
                     label,
                   }))}
                   onValueChange={(next) =>
-                    onChange({
-                      ...item,
-                      presentation: {
+                    onChange(
+                      withPresentation(item, {
                         kind: "icons",
                         ...item.presentation,
                         icon: (next ?? "star") as keyof typeof ICON_LABELS,
-                      },
-                    })
+                      })
+                    )
                   }
                   value={item.presentation.icon ?? "star"}
                 >
@@ -493,46 +575,50 @@ function CustomEditor({
               </div>
             ) : null}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="scale-low">Etiqueta inicio</Label>
-              <Input
-                id="scale-low"
-                maxLength={40}
-                onChange={(event) =>
-                  onChange({
-                    ...item,
-                    presentation: {
-                      kind: "digits",
-                      ...item.presentation,
-                      lowLabel: event.target.value,
-                    },
-                  })
-                }
-                placeholder="Nada"
-                value={item.presentation?.lowLabel ?? ""}
-              />
+          {usesColorFaces(item.presentation) ? (
+            <ValueLabelsEditor item={item} onChange={onChange} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="scale-low">Etiqueta inicio</Label>
+                <Input
+                  id="scale-low"
+                  maxLength={40}
+                  onChange={(event) =>
+                    onChange({
+                      ...item,
+                      presentation: {
+                        kind: "digits",
+                        ...item.presentation,
+                        lowLabel: event.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Nada"
+                  value={item.presentation?.lowLabel ?? ""}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="scale-high">Etiqueta final</Label>
+                <Input
+                  id="scale-high"
+                  maxLength={40}
+                  onChange={(event) =>
+                    onChange({
+                      ...item,
+                      presentation: {
+                        kind: "digits",
+                        ...item.presentation,
+                        highLabel: event.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Mucho"
+                  value={item.presentation?.highLabel ?? ""}
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="scale-high">Etiqueta final</Label>
-              <Input
-                id="scale-high"
-                maxLength={40}
-                onChange={(event) =>
-                  onChange({
-                    ...item,
-                    presentation: {
-                      kind: "digits",
-                      ...item.presentation,
-                      highLabel: event.target.value,
-                    },
-                  })
-                }
-                placeholder="Mucho"
-                value={item.presentation?.highLabel ?? ""}
-              />
-            </div>
-          </div>
+          )}
         </div>
       ) : null}
 

@@ -8,7 +8,12 @@ import { BatteryWarningIcon } from "@phosphor-icons/react/BatteryWarning";
 import { HeartIcon } from "@phosphor-icons/react/Heart";
 import { LightningIcon } from "@phosphor-icons/react/Lightning";
 import { SmileyIcon } from "@phosphor-icons/react/Smiley";
+import { SmileyAngryIcon } from "@phosphor-icons/react/SmileyAngry";
+import { SmileyMehIcon } from "@phosphor-icons/react/SmileyMeh";
+import { SmileySadIcon } from "@phosphor-icons/react/SmileySad";
+import { SmileyWinkIcon } from "@phosphor-icons/react/SmileyWink";
 import { StarIcon } from "@phosphor-icons/react/Star";
+import { usesColorFaces } from "@repo/database/check-in-questionnaire";
 import { Button } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
@@ -136,6 +141,28 @@ const SCALE_ICONS: Record<string, (filled: boolean) => ReactNode> = {
     <SmileyIcon className="h-5 w-5" weight={filled ? "fill" : "regular"} />
   ),
 };
+
+/** Low to high. Scales of another length take the nearest step. */
+const COLOR_STEPS = [
+  { Icon: SmileyAngryIcon, color: "bg-danger text-danger-foreground" },
+  {
+    Icon: SmileySadIcon,
+    color:
+      "bg-[color-mix(in_oklab,var(--danger),var(--premium))] text-premium-foreground",
+  },
+  { Icon: SmileyMehIcon, color: "bg-premium text-premium-foreground" },
+  {
+    Icon: SmileyIcon,
+    color:
+      "bg-[color-mix(in_oklab,var(--premium),var(--brand))] text-premium-foreground",
+  },
+  { Icon: SmileyWinkIcon, color: "bg-brand text-brand-foreground" },
+] as const;
+
+function colorStep(value: number, min: number, max: number) {
+  const ratio = (value - min) / Math.max(max - min, 1);
+  return COLOR_STEPS[Math.round(ratio * (COLOR_STEPS.length - 1))];
+}
 
 function scaleValueLabels(
   question: CheckInQuestion
@@ -400,6 +427,31 @@ function CustomScaleInput({
   const max = question.maxValue ?? 5;
   const presentation = question.presentation;
   const numeric = typeof value === "number" ? value : null;
+  const labels = scaleValueLabels(question);
+  if (usesColorFaces(presentation)) {
+    return (
+      <ScaleInput
+        anchorLabels={[labels?.[min] ?? "", labels?.[max] ?? ""]}
+        fadeUnanswered={false}
+        getColor={(n) => colorStep(n, min, max).color}
+        max={max}
+        min={min}
+        name={`widget:${question.key}`}
+        onChange={onAnswer}
+        renderLabel={(n) => {
+          const { Icon } = colorStep(n, min, max);
+          return (
+            <span className="flex flex-col items-center gap-1">
+              <Icon className="h-6 w-6" weight="fill" />
+              <span className="text-xs">{n}</span>
+            </span>
+          );
+        }}
+        value={numeric}
+        valueLabels={labels}
+      />
+    );
+  }
   let renderLabel: ((n: number) => ReactNode) | undefined;
   if (presentation?.kind === "letters") {
     renderLabel = (n) => letterFor(n, min);
@@ -426,7 +478,7 @@ function CustomScaleInput({
       onChange={onAnswer}
       renderLabel={renderLabel}
       value={numeric}
-      valueLabels={scaleValueLabels(question)}
+      valueLabels={labels}
     />
   );
 }
