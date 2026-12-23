@@ -5,6 +5,17 @@ export function formatYmd(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/**
+ * The clock time of an instant where this runs, as YYYY-MM-DDTHH:mm. Sessions
+ * are stored as the server's wall clock, so server and browser exchange this
+ * form: an ISO instant would shift the hour between their time zones.
+ */
+export function toWallClock(date: Date): string {
+  const hours = `${date.getHours()}`.padStart(2, "0");
+  const minutes = `${date.getMinutes()}`.padStart(2, "0");
+  return `${formatYmd(date)}T${hours}:${minutes}`;
+}
+
 /** Null unless the value is a real calendar day written as YYYY-MM-DD. */
 export function parseYmd(value: string | null | undefined): Date | null {
   const date = new Date(`${value}T00:00:00`);

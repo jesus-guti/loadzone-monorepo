@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { EditSessionForm } from "@/features/sessions";
 import type { EditableSession } from "@/features/sessions/components/edit-session-form";
+import { toWallClock } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -13,13 +14,6 @@ export const metadata: Metadata = {
 type PageProps = {
   params: Promise<{ sessionId: string }>;
 };
-
-function buildLocalDateTimeValue(date: Date): string {
-  const pad = (value: number): string => `${value}`.padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate()
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 const EditSessionPage = async ({
   params,
@@ -76,8 +70,8 @@ const EditSessionPage = async ({
     visibility: session.visibility,
     location: session.location ?? "",
     notes: session.notes ?? "",
-    startsAt: buildLocalDateTimeValue(session.startsAt),
-    endsAt: buildLocalDateTimeValue(session.endsAt),
+    startsAt: toWallClock(session.startsAt),
+    endsAt: toWallClock(session.endsAt),
     preReminderMinutes: session.preReminderMinutes,
     postReminderMinutes: session.postReminderMinutes,
     isRecurring: Boolean(session.seriesId),

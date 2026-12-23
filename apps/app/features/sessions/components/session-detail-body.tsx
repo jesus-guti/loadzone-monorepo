@@ -76,13 +76,39 @@ export function SessionDetailBody({
   training,
 }: SessionDetailBodyProps): ReactElement {
   const cancelled = session.status === "CANCELLED";
+  const secondary = (
+    <footer className="flex flex-col gap-3 pb-4">
+      <p className="text-text-tertiary text-xs tabular-nums">
+        Recordatorios: pre {session.preReminderMinutes ?? 0} min · post{" "}
+        {session.postReminderMinutes ?? 0} min
+      </p>
+      <div className="flex flex-wrap gap-2 print:hidden">
+        {cancelled ? null : <CancelSessionButton sessionId={session.id} />}
+        <PrintButton />
+      </div>
+    </footer>
+  );
 
   return (
     <div className="flex flex-1 flex-col gap-5 pt-4">
       <header className="flex flex-col gap-2">
-        <h2 className="font-semibold text-text-primary text-xl tracking-tight">
-          {session.title}
-        </h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="min-w-0 break-words pt-2 font-semibold text-text-primary text-xl tracking-tight">
+            {session.title}
+          </h2>
+          {cancelled ? null : (
+            <Link
+              aria-label="Editar sesión"
+              className={cn(
+                buttonVariants({ size: "icon", variant: "outline" }),
+                "size-11 print:hidden"
+              )}
+              href={`/sessions/${session.id}/edit`}
+            >
+              <PencilSimpleIcon className="size-4" />
+            </Link>
+          )}
+        </div>
         {session.description ? (
           <p className="text-sm text-text-secondary">{session.description}</p>
         ) : null}
@@ -106,51 +132,29 @@ export function SessionDetailBody({
             </Badge>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {cancelled ? null : (
-            <>
-              <Link
-                aria-label="Editar sesión"
-                className={cn(
-                  buttonVariants({ size: "icon", variant: "outline" }),
-                  "size-11"
-                )}
-                href={`/sessions/${session.id}/edit`}
-              >
-                <PencilSimpleIcon className="size-4" />
-              </Link>
-              <CancelSessionButton sessionId={session.id} />
-            </>
-          )}
-          <PrintButton />
-        </div>
         {session.notes ? (
           <blockquote className="border-brand/40 border-l-2 pl-4 text-sm text-text-secondary">
             {session.notes}
           </blockquote>
         ) : null}
-        <p className="text-text-tertiary text-xs tabular-nums">
-          Recordatorios: pre {session.preReminderMinutes ?? 0} min · post{" "}
-          {session.postReminderMinutes ?? 0} min
-        </p>
       </header>
 
       {cancelled ? (
-        <p className="pb-4 text-sm text-text-secondary">
+        <p className="text-sm text-text-secondary">
           Sesión cancelada: solo lectura.
         </p>
       ) : null}
-      {lineup === null ? null : (
-        <div className="pb-4">
-          <MatchLineupEditor {...lineup} />
-        </div>
-      )}
-      {training === null ? null : (
+      {lineup === null ? null : <MatchLineupEditor {...lineup} />}
+      {training === null ? (
+        secondary
+      ) : (
         <TrainingRecordForm
           key={session.id}
           record={training}
           sessionId={session.id}
-        />
+        >
+          {secondary}
+        </TrainingRecordForm>
       )}
     </div>
   );

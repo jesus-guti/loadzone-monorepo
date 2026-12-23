@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@repo/design-system/components/select";
 import { toast } from "@repo/design-system/components/sonner";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { saveTrainingRecord } from "../actions/session-actions";
 import {
   isSessionMinutes,
@@ -58,9 +58,12 @@ function didNotTrain(status: AttendanceStatus): boolean {
 export function TrainingRecordForm({
   sessionId,
   record,
+  children,
 }: {
   readonly sessionId: string;
   readonly record: TrainingRecord;
+  /** Shown after the players, above the save bar. */
+  readonly children?: ReactNode;
 }): ReactElement {
   const [team, setTeam] = useState<number | null>(record.openingMinutes);
   const [teamTouched, setTeamTouched] = useState(false);
@@ -240,6 +243,8 @@ export function TrainingRecordForm({
           </ul>
         )}
       </section>
+
+      {children}
 
       <SheetActionBar>
         {error ? (

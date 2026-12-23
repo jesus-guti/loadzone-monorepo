@@ -27,13 +27,14 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { moveSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
-import { formatYmd } from "../selected-day";
+import { formatYmd, toWallClock } from "../selected-day";
 
 export type CalendarSession = {
   id: string;
   title: string;
   type: "TRAINING" | "MATCH" | "RECOVERY" | "OTHER";
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED";
+  /** Wall clock, see toWallClock. */
   startsAt: string;
   endsAt: string;
   href: string;
@@ -481,7 +482,7 @@ export function SessionCalendar({
     startTransition(async () => {
       const result = await moveSession({
         sessionId: source.id,
-        startsAt: startsAt.toISOString(),
+        startsAt: toWallClock(startsAt),
       });
       if (result.success) {
         toast.success("Sesión movida");

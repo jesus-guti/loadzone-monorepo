@@ -337,18 +337,20 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
       ) : null}
 
       <SheetActionBar>
-        <Button
-          className="h-11 w-full md:order-last md:w-auto md:min-w-48"
-          disabled={isPending}
-          type="submit"
-        >
-          {isPending ? "Guardando..." : "Guardar cambios"}
-        </Button>
-        <Button
-          className="h-11 w-full md:w-auto"
-          render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
-          variant="outline"
-        />
+        <div className="flex gap-2">
+          <Button
+            className="h-11 flex-1 md:flex-none"
+            render={<Link href={`/sessions/${session.id}`}>Cancelar</Link>}
+            variant="outline"
+          />
+          <Button
+            className="h-11 flex-1 md:min-w-48 md:flex-none"
+            disabled={isPending}
+            type="submit"
+          >
+            {isPending ? "Guardando..." : "Guardar cambios"}
+          </Button>
+        </div>
       </SheetActionBar>
     </form>
   );
