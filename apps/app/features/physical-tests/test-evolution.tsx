@@ -104,14 +104,17 @@ function deltaFrom(
     : null;
 }
 
-/** `results` ascending by date and never empty. */
+/** `results` ascending by date. */
 function TestTrend({
   kind,
   results,
   today,
-}: TrendProperties): React.JSX.Element {
+}: TrendProperties): React.JSX.Element | null {
   const { label, unit } = PHYSICAL_TESTS[kind];
-  const latest = results[results.length - 1];
+  const latest = results.at(-1);
+  if (!latest) {
+    return null;
+  }
   const delta = deltaFrom(kind, results, results.length - 1);
 
   return (

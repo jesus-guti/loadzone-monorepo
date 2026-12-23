@@ -47,7 +47,10 @@ export function SquadTestSheet({
         >
           {PHYSICAL_TEST_KINDS.map((option) => (
             <Link
-              aria-current={option === kind ? "page" : undefined}
+              {...(option === kind && {
+                "aria-current": "page" as const,
+                ref: revealPill,
+              })}
               className={cn(
                 "flex h-11 shrink-0 items-center rounded-full border px-4 font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring",
                 option === kind
@@ -56,7 +59,6 @@ export function SquadTestSheet({
               )}
               href={testsHref(option, linkedDate)}
               key={option}
-              ref={option === kind ? revealPill : undefined}
             >
               {PHYSICAL_TESTS[option].label}
             </Link>
@@ -81,7 +83,7 @@ function SquadList({
   date,
   rows,
 }: Omit<SquadTestSheetProperties, "today">): React.JSX.Element {
-  const [valueOf, markSaved] = useSavedValues(
+  const [savedValueOf, markSaved] = useSavedValues(
     new Map(
       rows.flatMap((row) =>
         row.value === null ? [] : [[row.playerId, row.value] as const]
@@ -103,7 +105,9 @@ function SquadList({
     );
   }
 
-  const filled = rows.filter((row) => valueOf(row.playerId) !== null).length;
+  const filled = rows.filter(
+    (row) => savedValueOf(row.playerId) !== null
+  ).length;
 
   return (
     <div className="space-y-2">
@@ -149,7 +153,7 @@ function SquadList({
               playerId={row.playerId}
               playerName={row.name}
               previousValue={row.previous?.value ?? null}
-              savedValue={valueOf(row.playerId)}
+              savedValue={savedValueOf(row.playerId)}
             />
           </li>
         ))}

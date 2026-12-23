@@ -52,9 +52,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function expectNoWrite() {
-  expect(stubs.upsert).not.toHaveBeenCalled();
-  expect(stubs.deleteMany).not.toHaveBeenCalled();
+function writes() {
+  return [...stubs.upsert.mock.calls, ...stubs.deleteMany.mock.calls];
 }
 
 describe("savePhysicalTestResult", () => {
@@ -89,14 +88,14 @@ describe("savePhysicalTestResult", () => {
       success: false,
       error: "Jugador no encontrado.",
     });
-    expectNoWrite();
+    expect(writes()).toEqual([]);
   });
 
   it("refuses a day after today in the team timezone", async () => {
     expect(
       await savePhysicalTestResult({ ...input, date: "2026-12-24" })
     ).toEqual({ success: false, error: "La fecha no puede ser futura." });
-    expectNoWrite();
+    expect(writes()).toEqual([]);
   });
 
   it.each([
@@ -108,7 +107,7 @@ describe("savePhysicalTestResult", () => {
       success: false,
       error: "Resultado no válido.",
     });
-    expectNoWrite();
+    expect(writes()).toEqual([]);
   });
 
   it.each([
@@ -119,7 +118,7 @@ describe("savePhysicalTestResult", () => {
       success: false,
       error,
     });
-    expectNoWrite();
+    expect(writes()).toEqual([]);
   });
 
   it("refuses a caller without a staff team", async () => {
@@ -128,7 +127,7 @@ describe("savePhysicalTestResult", () => {
       success: false,
       error: "No hay un equipo activo.",
     });
-    expectNoWrite();
+    expect(writes()).toEqual([]);
   });
 
   it("reports a failed write", async () => {

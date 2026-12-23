@@ -14,7 +14,7 @@ type LocalSave = {
 export function useSavedValues(server: ReadonlyMap<string, number>) {
   const [saves, setSaves] = useState<ReadonlyMap<string, LocalSave>>(new Map());
 
-  const valueOf = (key: string): number | null => {
+  const savedValueOf = (key: string): number | null => {
     const fromServer = server.get(key) ?? null;
     const save = saves.get(key);
     return save && save.replaced === fromServer ? save.value : fromServer;
@@ -25,5 +25,5 @@ export function useSavedValues(server: ReadonlyMap<string, number>) {
     setSaves((current) => new Map(current).set(key, { replaced, value }));
   };
 
-  return [valueOf, markSaved] as const;
+  return [savedValueOf, markSaved] as const;
 }

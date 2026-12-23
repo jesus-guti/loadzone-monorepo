@@ -9,10 +9,7 @@ const today = "2026-12-23";
 describe("tests page URL", () => {
   it("reads the test and the day", () => {
     expect(
-      parseTestsSearchParams(
-        { test: "sprint_10m", fecha: "2026-12-16" },
-        today
-      )
+      parseTestsSearchParams({ test: "sprint_10m", fecha: "2026-12-16" }, today)
     ).toEqual({ kind: "SPRINT_10M", date: "2026-12-16" });
   });
 

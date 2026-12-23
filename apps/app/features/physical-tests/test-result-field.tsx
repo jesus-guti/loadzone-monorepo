@@ -144,17 +144,18 @@ export function TestResultField({
       ? null
       : formatTestDelta(kind, savedValue - previousValue);
   const saved = savedValue === null ? "" : formatTestValue(kind, savedValue);
+  const describedBy = save.status === "error" ? statusId : undefined;
 
   return (
     <>
       <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">
           <Input
-            aria-describedby={save.status === "error" ? statusId : undefined}
+            aria-describedby={describedBy}
             aria-invalid={save.status === "error" && !save.retryable}
             aria-label={`${label} de ${playerName}`}
             autoComplete="off"
-            className="h-11 w-24 text-right text-base tabular-nums md:text-base"
+            className="h-11 w-20 text-right text-base tabular-nums md:text-base"
             data-test-field
             enterKeyHint="next"
             inputMode="decimal"
@@ -183,22 +184,18 @@ export function TestResultField({
           </span>
         </div>
         {delta ? (
-          <span className="pr-12 text-text-secondary text-xs tabular-nums">
+          <span className="pr-14 text-text-secondary text-xs tabular-nums">
             {delta}
           </span>
         ) : null}
       </div>
       <div className="col-span-full flex items-center justify-end gap-2">
-        <p
-          className="text-danger text-sm"
-          id={statusId}
-          role="status"
-        >
+        <output className="text-danger text-sm" id={statusId}>
           {save.status === "error" ? save.message : null}
           {save.status === "saved" ? (
             <span className="sr-only">Guardado</span>
           ) : null}
-        </p>
+        </output>
         {save.status === "error" && save.retryable ? (
           <Button onClick={commit} size="sm" type="button" variant="outline">
             Reintentar

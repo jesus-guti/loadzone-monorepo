@@ -17,6 +17,8 @@ vi.mock("@/features/physical-tests/actions", () => ({
 
 afterEach(cleanup);
 
+const CORRECT_CMJ_LINK = /^Corregir CMJ/;
+
 const results: PlayerTestResult[] = [
   { kind: "CMJ", date: "2026-12-09", value: 33 },
   { kind: "CMJ", date: "2026-12-16", value: 34.2 },
@@ -72,7 +74,7 @@ describe("player tests panel", () => {
     fireEvent.click(cmj);
     expect(
       screen
-        .getAllByRole("link", { name: /^Corregir CMJ/ })
+        .getAllByRole("link", { name: CORRECT_CMJ_LINK })
         .map((link) => link.getAttribute("href"))
     ).toEqual([
       "/tests?test=cmj&fecha=2026-12-16",

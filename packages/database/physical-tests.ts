@@ -125,9 +125,7 @@ export function parseTestValue(
   }
   const value = Number(text.replace(",", "."));
   const message = testValueError(kind, value);
-  return message
-    ? { status: "invalid", message }
-    : { status: "valid", value };
+  return message ? { status: "invalid", message } : { status: "valid", value };
 }
 
 export function formatTestDelta(kind: PhysicalTestKind, delta: number): string {

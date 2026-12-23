@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 
+const ANA_LINK = /Ana/;
+
 const rows: SquadTestRow[] = [
   {
     playerId: "ana",
@@ -57,6 +59,17 @@ function type(input: HTMLInputElement, value: string) {
 
 async function leave(input: HTMLInputElement) {
   await act(async () => input.blur());
+}
+
+/** Holds the next save in flight until the test answers it. */
+function holdNextSave(): (result: { success: true }) => void {
+  let answer: (result: { success: true }) => void = vi.fn();
+  stubs.save.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    })
+  );
+  return (result) => answer(result);
 }
 
 beforeEach(() => {
@@ -165,14 +178,13 @@ describe("squad test sheet", () => {
   });
 
   it("does not let a slow earlier save mark a newer draft as saved", async () => {
-    const first = Promise.withResolvers<{ success: true }>();
-    stubs.save.mockReturnValueOnce(first.promise);
+    const answerFirst = holdNextSave();
     render(sheet());
 
     type(field("Ana"), "34");
     await leave(field("Ana"));
     type(field("Ana"), "35");
-    await act(async () => first.resolve({ success: true }));
+    await act(async () => answerFirst({ success: true }));
 
     expect(field("Ana").value).toBe("35");
     expect(screen.queryByText("Guardado")).toBeNull();
@@ -184,7 +196,7 @@ describe("squad test sheet", () => {
   });
 
   it("sends the saved value again when it replaces one still in flight", async () => {
-    stubs.save.mockReturnValueOnce(Promise.withResolvers().promise);
+    holdNextSave();
     render(sheet());
 
     type(field("Bea"), "31");
@@ -209,7 +221,7 @@ describe("squad test sheet", () => {
     render(sheet());
 
     expect(
-      screen.getByRole("link", { name: /Ana/ }).getAttribute("href")
+      screen.getByRole("link", { name: ANA_LINK }).getAttribute("href")
     ).toBe("/players/ana?tab=tests");
     expect(
       screen.getByRole("link", { name: "CMJ" }).getAttribute("aria-current")

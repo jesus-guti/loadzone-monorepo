@@ -25,7 +25,7 @@ export function PlayerTestsPanel({
   readonly today: string;
 }): React.JSX.Element {
   const [date, setDate] = useState(today);
-  const [valueOf, markSaved] = useSavedValues(
+  const [savedValueOf, markSaved] = useSavedValues(
     new Map(
       results.map((result) => [`${result.kind}:${result.date}`, result.value])
     )
@@ -59,11 +59,7 @@ export function PlayerTestsPanel({
                   <span className="block truncate font-medium text-sm text-text-primary">
                     {PHYSICAL_TESTS[kind].label}
                   </span>
-                  <PreviousResult
-                    date={date}
-                    kind={kind}
-                    previous={previous}
-                  />
+                  <PreviousResult date={date} kind={kind} previous={previous} />
                 </div>
                 <TestResultField
                   date={date}
@@ -72,7 +68,7 @@ export function PlayerTestsPanel({
                   playerId={playerId}
                   playerName={playerName}
                   previousValue={previous?.value ?? null}
-                  savedValue={valueOf(key)}
+                  savedValue={savedValueOf(key)}
                 />
               </li>
             );
