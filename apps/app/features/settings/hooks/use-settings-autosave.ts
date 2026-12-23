@@ -45,8 +45,9 @@ export function useSettingsAutosave({
     };
   }, [teamId, routeKey]);
 
-  const runSave = useCallback(
-    async (save: SaveSettingsField, generation: number): Promise<void> => {
+  const saveImmediate = useCallback(
+    async (save: SaveSettingsField): Promise<void> => {
+      const generation = generationRef.current;
       let result: SettingsFieldResult;
       try {
         result = await save();
@@ -63,23 +64,15 @@ export function useSettingsAutosave({
     []
   );
 
-  const saveImmediate = useCallback(
-    (save: SaveSettingsField): void => {
-      const generation = generationRef.current;
-      void runSave(save, generation);
-    },
-    [runSave]
-  );
-
   const flushDebounced = useCallback(
-    (fieldKey: string): void => {
+    (fieldKey: string): Promise<void> | undefined => {
       const pending = pendingSaves.current.get(fieldKey);
       if (!pending) {
         return;
       }
       clearTimeout(pending.timer);
       pendingSaves.current.delete(fieldKey);
-      saveImmediate(pending.save);
+      return saveImmediate(pending.save);
     },
     [saveImmediate]
   );
@@ -90,9 +83,10 @@ export function useSettingsAutosave({
       if (existing) {
         clearTimeout(existing.timer);
       }
-      const timer = setTimeout(() => {
-        flushDebounced(fieldKey);
-      }, TEXT_DEBOUNCE_MS);
+      const timer = setTimeout(
+        () => flushDebounced(fieldKey),
+        TEXT_DEBOUNCE_MS
+      );
       pendingSaves.current.set(fieldKey, { timer, save });
     },
     [flushDebounced]

@@ -43,7 +43,9 @@ function isStandalone(): boolean {
 
 export function InstallPrompt() {
   const [open, setOpen] = useState(false);
-  const [canInstall, setCanInstall] = useState(false);
+  const [canInstall, setCanInstall] = useState(
+    () => isIos() && !isStandalone()
+  );
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [iosInstructionsOpen, setIosInstructionsOpen] = useState(false);
@@ -61,10 +63,6 @@ export function InstallPrompt() {
 
     window.addEventListener("beforeinstallprompt", handler);
 
-    if (isIos()) {
-      setCanInstall(true);
-    }
-
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
     };
@@ -72,8 +70,14 @@ export function InstallPrompt() {
 
   const handleInstall = useCallback(async () => {
     if (installEvent) {
-      await installEvent.prompt();
-      await installEvent.userChoice;
+      try {
+        await installEvent.prompt();
+        await installEvent.userChoice;
+      } catch {
+        // A prompt can only be used once. Keep the manual steps available.
+        setInstallEvent(null);
+        return;
+      }
       setCanInstall(false);
       setOpen(false);
     } else if (isIos()) {

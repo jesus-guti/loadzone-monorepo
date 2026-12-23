@@ -23,14 +23,22 @@ export function MinutesEditor(props: EditorProps): ReactElement {
 
   async function saveTraining(): Promise<void> {
     setPending(true);
-    const result = await saveSharedMinutes({
-      sessionId: props.sessionId,
-      sharedMinutes: shared,
-    });
-    setPending(false);
-    setMessage(
-      result.success ? "Minutos guardados" : (result.error ?? "Error")
-    );
+    setMessage(null);
+    const failureMessage =
+      "No se pudieron guardar los minutos. Vuelve a intentarlo.";
+    try {
+      const result = await saveSharedMinutes({
+        sessionId: props.sessionId,
+        sharedMinutes: shared,
+      });
+      setMessage(
+        result.success ? "Minutos guardados" : (result.error ?? failureMessage)
+      );
+    } catch {
+      setMessage(failureMessage);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -61,13 +69,7 @@ export function MinutesEditor(props: EditorProps): ReactElement {
           >
             +5
           </Button>
-          <Button
-            disabled={pending}
-            onClick={() => {
-              saveTraining().catch(() => setMessage("Error"));
-            }}
-            type="button"
-          >
+          <Button disabled={pending} onClick={saveTraining} type="button">
             Guardar minutos
           </Button>
         </div>

@@ -1,7 +1,4 @@
 {
-  "apps/app/components/layouts/edit-profile-dialog.tsx": {
-    "F09 4d4939c47badd131": 1
-  },
   "apps/app/features/injuries/actions/injury-actions.ts": {
     "F04 585c4795846952e5": 1,
     "F04 c60d4eb3714b25bf": 1
@@ -10,9 +7,6 @@
     "F04 576d235b98bbc700": 1,
     "F04 5841990222f1aa4b": 1,
     "F04 7216381e83a6244b": 1
-  },
-  "apps/app/features/players/components/copy-token-button.tsx": {
-    "F12 9536d930fabdc8a9": 1
   },
   "apps/app/features/sessions/actions/session-actions.ts": {
     "F04 c2ec1a8cfc9594d9": 1
@@ -25,62 +19,13 @@
     "F04 697074578000dd89": 1,
     "F04 74be78776234b8c0": 1,
     "F04 77a16e6d5318465f": 1,
-    "F04 f5b3cf3b5db3bcbe": 1,
-    "F09 1392deeb752a1da3": 1
-  },
-  "apps/app/features/settings/components/club-settings-form.tsx": {
-    "F09 ca4f89dba17a637c": 1
-  },
-  "apps/app/features/settings/components/cuenta-settings-form.tsx": {
-    "F09 ff75c4df925bcb5f": 1
-  },
-  "apps/app/features/settings/components/staff-invites-section.tsx": {
-    "F12 bb4a9473d0423284": 1
+    "F04 f5b3cf3b5db3bcbe": 1
   },
   "apps/app/features/teams/actions/create-team.ts": {
     "F04 ed0f1e2cb8bf2e24": 1
   },
-  "apps/app/lib/pwa-icons.ts": {
-    "F09 e771087082e32236": 1
-  },
-  "apps/app/lib/settings-volver.ts": {
-    "F09 4964ac26457a511b": 1,
-    "F09 6a860e02c97ee29b": 1
-  },
   "apps/player/app/[token]/actions/save-pain-alert.ts": {
     "F04 bffdcf40dbdb0817": 1,
     "F04 f09868abfe28a145": 1
-  },
-  "apps/player/app/components/sw-register.tsx": {
-    "F09 3c0dd665743ffabe": 1,
-    "F09 8fb3f42e2865b943": 1,
-    "F09 a48405f4b0b93159": 1
-  },
-  "apps/player/app/lib/token-storage.ts": {
-    "F09 0cff006c47b4504a": 1,
-    "F09 92faca2940def00d": 1,
-    "F09 f67b5bd06b7f81a8": 1
-  },
-  "apps/player/public/sw.js": {
-    "F09 1b21456dcb57ce4c": 1
-  },
-  "apps/web/app/[locale]/(home)/components/cases.tsx": {
-    "F12 bd2408de8494f2ea": 1
-  },
-  "apps/web/app/[locale]/(home)/components/testimonials.tsx": {
-    "F12 137af68e3e855701": 1
-  },
-  "packages/auth/components/sign-in.tsx": {
-    "F09 551d7a66b734c964": 1,
-    "F09 656d81f70e86ebb9": 1,
-    "F09 e1263c0ea2fa42c3": 1
-  },
-  "packages/storage/index.ts": {
-    "F09 2a01138ee639da44": 1,
-    "F09 3034ac353663f700": 1,
-    "F09 31eb10ed1b34cb6e": 1
-  },
-  "packages/storage/pwa-icon-publish.ts": {
-    "F09 bf2f93bc5469cf5d": 1
   }
 }

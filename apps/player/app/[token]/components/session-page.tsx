@@ -23,13 +23,7 @@ import {
 import { cn } from "@repo/design-system/lib/utils";
 import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
 import { toFocusAgeBand } from "../lib/age-band";
@@ -112,12 +106,18 @@ function formatShortDate(value: Date): string {
   }).format(value);
 }
 
-function resolveInitialTab(
-  preCompleted: boolean,
-  postCompleted: boolean
-): string {
-  return preCompleted && !postCompleted ? "post" : "pre";
-}
+type SessionDayState = {
+  date: string;
+  activeTab?: string;
+  editing?: "pre" | "post";
+  preSaved?: boolean;
+  postSaved?: boolean;
+  serverStreak: number;
+  streakCount?: number;
+  streakRestarted?: boolean;
+  showDateEdit?: boolean;
+  careTriggered?: boolean;
+};
 
 export function SessionPage({
   token,
@@ -129,7 +129,7 @@ export function SessionPage({
   teammateStreaks,
   apiUrl,
   vapidPublicKey,
-  selectedDate,
+  selectedDate: date,
   selectedEntry,
   selectedSession,
   preTemplate,
@@ -146,49 +146,41 @@ export function SessionPage({
   showStreakApology,
 }: SessionPageProperties) {
   const focusAgeBand = toFocusAgeBand(ageBand);
-  const todayIso = todayCivil;
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
-  const [date, setDate] = useState<string>(selectedDate);
-  const [showDateEdit, setShowDateEdit] = useState(false);
-  const [preCompleted, setPreCompleted] = useState(
-    !!selectedEntry?.preFilledAt
-  );
-  const [postCompleted, setPostCompleted] = useState(
-    !!selectedEntry?.postFilledAt
-  );
-  const [activeTab, setActiveTab] = useState<string>(
-    resolveInitialTab(
-      !!selectedEntry?.preFilledAt,
-      !!selectedEntry?.postFilledAt
-    )
-  );
-  const [editingPre, setEditingPre] = useState(false);
-  const [editingPost, setEditingPost] = useState(false);
-  const [streakCount, setStreakCount] = useState(currentStreak);
-  const [streakRestarted, setStreakRestarted] = useState(false);
+  const [day, setDay] = useState<SessionDayState>({
+    date,
+    serverStreak: currentStreak,
+  });
   const [painAlertOpen, setPainAlertOpen] = useState(false);
-  const [apologyVisible, setApologyVisible] = useState(showStreakApology);
-  const [careTriggered, setCareTriggered] = useState(false);
+  const [apologyDismissed, setApologyDismissed] = useState(false);
 
-  useEffect(() => {
-    const nextPreCompleted = !!selectedEntry?.preFilledAt;
-    const nextPostCompleted = !!selectedEntry?.postFilledAt;
+  if (day.date !== date) {
+    setDay({ date, serverStreak: currentStreak });
+  } else if (day.serverStreak !== currentStreak) {
+    setDay({ ...day, serverStreak: currentStreak, streakCount: undefined });
+  }
 
-    setDate(selectedDate);
-    setPreCompleted(nextPreCompleted);
-    setPostCompleted(nextPostCompleted);
-    setActiveTab(resolveInitialTab(nextPreCompleted, nextPostCompleted));
-    setEditingPre(false);
-    setEditingPost(false);
-    setStreakCount(currentStreak);
-    setStreakRestarted(false);
-    setShowDateEdit(false);
-    setCareTriggered(false);
-  }, [selectedDate, selectedEntry, currentStreak]);
+  const updateDay = useCallback(
+    (changes: Partial<Omit<SessionDayState, "date" | "serverStreak">>) => {
+      setDay((previous) =>
+        previous.date === date ? { ...previous, ...changes } : previous
+      );
+    },
+    [date]
+  );
 
-  const isTodaySelected = date === todayIso;
+  const preCompleted = day.preSaved || Boolean(selectedEntry?.preFilledAt);
+  const postCompleted = day.postSaved || Boolean(selectedEntry?.postFilledAt);
+  const activeTab =
+    day.activeTab ?? (preCompleted && !postCompleted ? "post" : "pre");
+  const editingPre = day.editing === "pre";
+  const editingPost = day.editing === "post";
+  const streakCount = day.streakCount ?? currentStreak;
+  const streakRestarted = day.streakRestarted ?? false;
+  const apologyVisible = showStreakApology && !apologyDismissed;
+  const isTodaySelected = date === todayCivil;
 
   const handlePreComplete = useCallback(
     (result?: {
@@ -196,68 +188,66 @@ export function SessionPage({
       currentStreak?: number;
       restarted?: boolean;
     }) => {
-      setPreCompleted(true);
-      setEditingPre(false);
-      setActiveTab("post");
-      if (result?.careTriggered) {
-        setCareTriggered(true);
-      }
-      if (typeof result?.currentStreak === "number") {
-        setStreakCount(result.currentStreak);
-        setStreakRestarted(Boolean(result.restarted));
-      }
+      updateDay({
+        preSaved: true,
+        editing: undefined,
+        activeTab: "post",
+        ...(result?.careTriggered ? { careTriggered: true } : {}),
+        ...(typeof result?.currentStreak === "number"
+          ? {
+              streakCount: result.currentStreak,
+              streakRestarted: Boolean(result.restarted),
+            }
+          : {}),
+      });
       startTransition(() => {
         router.refresh();
       });
     },
-    [router]
+    [router, updateDay]
   );
 
   const handlePostComplete = useCallback(
     (result?: { currentStreak?: number; restarted?: boolean }) => {
-      setPostCompleted(true);
-      setEditingPost(false);
-      if (typeof result?.currentStreak === "number") {
-        setStreakCount(result.currentStreak);
-        setStreakRestarted(Boolean(result.restarted));
-      }
+      updateDay({
+        postSaved: true,
+        editing: undefined,
+        ...(typeof result?.currentStreak === "number"
+          ? {
+              streakCount: result.currentStreak,
+              streakRestarted: Boolean(result.restarted),
+            }
+          : {}),
+      });
       startTransition(() => {
         router.refresh();
       });
     },
-    [router]
+    [router, updateDay]
   );
 
-  const handleDateChange = useCallback(
-    (nextDate: string) => {
-      setDate(nextDate);
-      startTransition(() => {
-        router.replace(
-          nextDate === todayIso ? pathname : `${pathname}?date=${nextDate}`
-        );
-      });
-    },
-    [pathname, router, todayIso]
-  );
+  const handleDateChange = (nextDate: string) => {
+    updateDay({ showDateEdit: false });
+    startTransition(() => {
+      router.replace(
+        nextDate === todayCivil ? pathname : `${pathname}?date=${nextDate}`
+      );
+    });
+  };
 
-  const handleEditPre = useCallback(() => {
-    setEditingPre(true);
-    setEditingPost(false);
-    setActiveTab("pre");
-  }, []);
+  const handleEditPre = () => updateDay({ editing: "pre", activeTab: "pre" });
+  const handleEditPost = () =>
+    updateDay({ editing: "post", activeTab: "post" });
 
-  const handleEditPost = useCallback(() => {
-    setEditingPost(true);
-    setEditingPre(false);
-    setActiveTab("post");
-  }, []);
-
-  const firstName = useMemo(() => playerName.split(" ")[0], [playerName]);
+  const firstName = playerName.split(" ")[0];
   const allDone = preCompleted && postCompleted;
   const showCelebration = allDone && !editingPre && !editingPost;
   const showPreDone = preCompleted && !editingPre;
   const showPostDone = postCompleted && !editingPost;
-  const showCareNote = shouldShowCareSilentNote(focusAgeBand, careTriggered);
+  const showCareNote = shouldShowCareSilentNote(
+    focusAgeBand,
+    day.careTriggered ?? false
+  );
   const reserveFixedSaveClearance = shouldReserveFixedSaveClearance({
     showCelebration,
     activeTab,
@@ -289,25 +279,22 @@ export function SessionPage({
             <button
               aria-label="Cambiar fecha"
               className="flex min-h-12 items-center gap-1.5 font-medium text-text-secondary text-xs transition hover:text-text-primary"
-              onClick={() => setShowDateEdit((previous) => !previous)}
+              onClick={() => updateDay({ showDateEdit: !day.showDateEdit })}
               type="button"
             >
               <CalendarBlankIcon className="h-3.5 w-3.5" weight="fill" />
               <span className="capitalize">
-                {date === todayIso
+                {isTodaySelected
                   ? `Hoy · ${formatShortDate(new Date())}`
                   : formatShortDate(new Date(`${date}T00:00:00`))}
               </span>
             </button>
-            {showDateEdit ? (
+            {day.showDateEdit ? (
               <DatePicker
                 className="mt-1"
                 disabled={isPending}
-                max={todayIso}
-                onChange={(nextDate) => {
-                  setShowDateEdit(false);
-                  handleDateChange(nextDate);
-                }}
+                max={todayCivil}
+                onChange={handleDateChange}
                 triggerClassName="min-h-12 rounded-lg"
                 value={date}
               />
@@ -337,9 +324,14 @@ export function SessionPage({
             <Button
               className="min-h-12"
               onClick={() => {
-                setApologyVisible(false);
-                startTransition(() => {
-                  void acknowledgeStreakApology(token);
+                setApologyDismissed(true);
+                startTransition(async () => {
+                  try {
+                    const { ok } = await acknowledgeStreakApology(token);
+                    setApologyDismissed(ok);
+                  } catch {
+                    setApologyDismissed(false);
+                  }
                 });
               }}
               type="button"
@@ -451,7 +443,7 @@ export function SessionPage({
       ) : (
         <Tabs
           className="w-full min-w-0 flex-1 space-y-4"
-          onValueChange={setActiveTab}
+          onValueChange={(tab) => updateDay({ activeTab: tab })}
           value={activeTab}
         >
           <TabsList
@@ -503,7 +495,7 @@ export function SessionPage({
                   {postCompleted ? null : (
                     <Button
                       className="h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
-                      onClick={() => setActiveTab("post")}
+                      onClick={() => updateDay({ activeTab: "post" })}
                       type="button"
                     >
                       {FOCUS_COPY.goPost}

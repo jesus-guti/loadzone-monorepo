@@ -77,10 +77,11 @@ export function EquipoSettingsForm({
             }))}
             onValueChange={(next) => {
               const formation = FORMATIONS.find((item) => item === next);
-              if (formation) {
-                setDefaultFormation(formation);
-                saveImmediate(() => updateTeamDefaultFormation(formation));
+              if (!formation) {
+                return;
               }
+              setDefaultFormation(formation);
+              return saveImmediate(() => updateTeamDefaultFormation(formation));
             }}
             value={defaultFormation}
           >

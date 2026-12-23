@@ -52,20 +52,29 @@ export function readPrimerosPasosLastCompletedCount(
   if (typeof window === "undefined") {
     return null;
   }
-  return parsePrimerosPasosLastCompletedCount(
-    window.localStorage.getItem(
-      primerosPasosLastCompletedCountKey(userId, clubId)
-    )
-  );
+  try {
+    return parsePrimerosPasosLastCompletedCount(
+      window.localStorage.getItem(
+        primerosPasosLastCompletedCountKey(userId, clubId)
+      )
+    );
+  } catch {
+    return null;
+  }
 }
 
 export function writePrimerosPasosLastCompletedCount(
   userId: string,
   clubId: string,
   completedCount: number
-): void {
-  window.localStorage.setItem(
-    primerosPasosLastCompletedCountKey(userId, clubId),
-    String(completedCount)
-  );
+): boolean {
+  try {
+    window.localStorage.setItem(
+      primerosPasosLastCompletedCountKey(userId, clubId),
+      String(completedCount)
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }

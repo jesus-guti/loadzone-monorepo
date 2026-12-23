@@ -392,8 +392,11 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
     if (currentClub.logoUrl) {
       try {
         await deleteObject(currentClub.logoUrl);
-      } catch {
-        // Ignore blob cleanup errors so we can still clear the DB pointer.
+      } catch (error) {
+        console.error(
+          "Could not delete the previous club logo blob. Clearing the club reference.",
+          error
+        );
       }
     }
 

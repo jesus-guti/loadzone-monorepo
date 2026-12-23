@@ -19,8 +19,9 @@ import {
 } from "@repo/storage/image-prepare";
 import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
+import { useFieldDraft } from "@/components/use-field-draft";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
 import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
@@ -60,28 +61,9 @@ export function CuentaSettingsForm({
     teamId,
     routeKey: "cuenta",
   });
-  const [nameValue, setNameValue] = useState(name ?? "");
-  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
-    imageUrl
-  );
+  const [nameValue, setNameValue] = useFieldDraft(name ?? "");
+  const [currentImageUrl, setCurrentImageUrl] = useFieldDraft(imageUrl);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    setNameValue(name ?? "");
-  }, [name]);
-
-  useEffect(() => {
-    setCurrentImageUrl(imageUrl);
-  }, [imageUrl]);
-
-  useEffect(
-    () => () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    },
-    [previewUrl]
-  );
 
   const saveName = async (nextName: string) => {
     const formData = new FormData();
@@ -94,12 +76,13 @@ export function CuentaSettingsForm({
     return result;
   };
 
+  const [uploading, startUpload] = useTransition();
   const handleAvatarFile = (file: File | null): void => {
     if (!file) {
       return;
     }
 
-    void (async () => {
+    startUpload(async () => {
       let prepared: PreparedImage;
       try {
         prepared = await prepareImageForUpload(file);
@@ -117,37 +100,31 @@ export function CuentaSettingsForm({
       }
 
       const nextPreview = URL.createObjectURL(prepared.file);
-      setPreviewUrl((current) => {
-        if (current) {
-          URL.revokeObjectURL(current);
+      setPreviewUrl(nextPreview);
+      try {
+        const formData = new FormData();
+        formData.set("name", nameValue.trim().length >= 2 ? nameValue : email);
+        formData.set("file", prepared.file);
+        const result = await updateCurrentUserProfile(formData);
+        if (!result.success) {
+          toast.error(result.error ?? UPLOAD_FAILED_MESSAGE);
+          return;
         }
-        return nextPreview;
-      });
-
-      const formData = new FormData();
-      formData.set("name", nameValue.trim().length >= 2 ? nameValue : email);
-      formData.set("file", prepared.file);
-      const result = await updateCurrentUserProfile(formData).catch(() => null);
-      if (!result?.success) {
-        toast.error(result?.error ?? UPLOAD_FAILED_MESSAGE);
-        setPreviewUrl((current) => {
-          if (current) {
-            URL.revokeObjectURL(current);
-          }
-          return null;
-        });
+        setCurrentImageUrl(result.image ?? null);
+      } catch {
+        toast.error(UPLOAD_FAILED_MESSAGE);
         return;
+      } finally {
+        setPreviewUrl(null);
+        URL.revokeObjectURL(nextPreview);
       }
-      setCurrentImageUrl(result.image ?? null);
-      setPreviewUrl((current) => {
-        if (current) {
-          URL.revokeObjectURL(current);
-        }
-        return null;
-      });
-      await update();
+      await update().catch(() =>
+        toast.error(
+          "Foto guardada. Recarga la página para actualizar el perfil."
+        )
+      );
       router.refresh();
-    })();
+    });
   };
 
   const displayImage = previewUrl ?? currentImageUrl;
@@ -159,6 +136,7 @@ export function CuentaSettingsForm({
           <div className="flex items-center justify-end gap-3">
             <button
               className="group relative rounded-full"
+              disabled={uploading}
               onClick={() => inputReference.current?.click()}
               type="button"
             >
@@ -179,6 +157,7 @@ export function CuentaSettingsForm({
               </span>
             </button>
             <Button
+              disabled={uploading}
               onClick={() => inputReference.current?.click()}
               size="sm"
               type="button"
@@ -189,6 +168,7 @@ export function CuentaSettingsForm({
             <input
               accept={IMAGE_ACCEPT}
               className="hidden"
+              disabled={uploading}
               onChange={(event) => {
                 handleAvatarFile(event.target.files?.[0] ?? null);
                 event.currentTarget.value = "";
@@ -205,7 +185,7 @@ export function CuentaSettingsForm({
               if (nameValue.trim().length < 2) {
                 return;
               }
-              flushDebounced("profile-name");
+              return flushDebounced("profile-name");
             }}
             onChange={(event) => {
               const next = event.target.value;

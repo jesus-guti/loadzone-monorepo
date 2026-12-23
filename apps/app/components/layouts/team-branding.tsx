@@ -390,19 +390,16 @@ function useAmbientPalette(
   imageUrl: string | null,
   enabled: boolean
 ): AmbientPaletteState {
-  const [state, setState] = useState<AmbientPaletteState>({
-    palette: FALLBACK_AMBIENT_PALETTE,
-    isReady: false,
-  });
+  const [loaded, setLoaded] = useState<{
+    imageUrl: string;
+    palette: AmbientPalette;
+  }>();
 
   useEffect(() => {
     if (!enabled || imageUrl === null) {
-      setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: false });
       return;
     }
-
     let isCancelled = false;
-    setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: false });
     const image = new Image();
 
     if (shouldUseAnonymousCrossOrigin(imageUrl)) {
@@ -418,19 +415,19 @@ function useAmbientPalette(
       loadAmbientPaletteFromDecodedImage(image, () => isCancelled)
         .then((nextPalette) => {
           if (!isCancelled) {
-            setState({ palette: nextPalette, isReady: true });
+            setLoaded({ imageUrl, palette: nextPalette });
           }
         })
         .catch(() => {
           if (!isCancelled) {
-            setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: true });
+            setLoaded({ imageUrl, palette: FALLBACK_AMBIENT_PALETTE });
           }
         });
     };
 
     image.onerror = () => {
       if (!isCancelled) {
-        setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: true });
+        setLoaded({ imageUrl, palette: FALLBACK_AMBIENT_PALETTE });
       }
     };
 
@@ -441,7 +438,9 @@ function useAmbientPalette(
     };
   }, [enabled, imageUrl]);
 
-  return state;
+  return enabled && loaded?.imageUrl === imageUrl
+    ? { palette: loaded.palette, isReady: true }
+    : { palette: FALLBACK_AMBIENT_PALETTE, isReady: false };
 }
 
 function getSecondaryLabel(

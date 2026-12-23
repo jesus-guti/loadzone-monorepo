@@ -15,7 +15,8 @@ import {
   UPLOAD_FAILED_MESSAGE,
 } from "@repo/storage/image-prepare";
 import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useFieldDraft } from "@/components/use-field-draft";
 import {
   clearClubBrandingLogo,
   updateClubBranding,
@@ -52,23 +53,8 @@ export function ClubSettingsForm({
 }: ClubSettingsFormProps) {
   const inputReference = useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(
-    clubLogoUrl
-  );
+  const [currentLogoUrl, setCurrentLogoUrl] = useFieldDraft(clubLogoUrl);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCurrentLogoUrl(clubLogoUrl);
-  }, [clubLogoUrl]);
-
-  useEffect(() => {
-    const urlToRevoke = previewUrl;
-    return () => {
-      if (urlToRevoke) {
-        URL.revokeObjectURL(urlToRevoke);
-      }
-    };
-  }, [previewUrl]);
 
   const handleFileSelection = (file: File | null | undefined): void => {
     if (!(file && canEdit)) {
@@ -93,34 +79,22 @@ export function ClubSettingsForm({
       }
 
       const nextPreviewUrl = URL.createObjectURL(prepared.file);
-      setPreviewUrl((currentPreviewUrl) => {
-        if (currentPreviewUrl) {
-          URL.revokeObjectURL(currentPreviewUrl);
+      setPreviewUrl(nextPreviewUrl);
+      try {
+        const formData = new FormData();
+        formData.set("file", prepared.file);
+        const result = await updateClubBranding(formData);
+        if (!result.success) {
+          toast.error(result.error ?? UPLOAD_FAILED_MESSAGE);
+          return;
         }
-        return nextPreviewUrl;
-      });
-
-      const formData = new FormData();
-      formData.set("file", prepared.file);
-      const result = await updateClubBranding(formData).catch(() => null);
-      if (!result?.success) {
-        toast.error(result?.error ?? UPLOAD_FAILED_MESSAGE);
-        setPreviewUrl((currentPreviewUrl) => {
-          if (currentPreviewUrl) {
-            URL.revokeObjectURL(currentPreviewUrl);
-          }
-          return null;
-        });
-        return;
+        setCurrentLogoUrl(result.logoUrl ?? null);
+      } catch {
+        toast.error(UPLOAD_FAILED_MESSAGE);
+      } finally {
+        setPreviewUrl(null);
+        URL.revokeObjectURL(nextPreviewUrl);
       }
-
-      setCurrentLogoUrl(result.logoUrl ?? null);
-      setPreviewUrl((currentPreviewUrl) => {
-        if (currentPreviewUrl) {
-          URL.revokeObjectURL(currentPreviewUrl);
-        }
-        return null;
-      });
     });
   };
 
@@ -129,18 +103,16 @@ export function ClubSettingsForm({
       return;
     }
     startTransition(async () => {
-      const result = await clearClubBrandingLogo();
+      const result = await clearClubBrandingLogo().catch(
+        (): Awaited<ReturnType<typeof clearClubBrandingLogo>> => ({
+          success: false,
+        })
+      );
       if (!result.success) {
         toast.error(result.error ?? "No se pudo quitar el logo del club.");
         return;
       }
       setCurrentLogoUrl(null);
-      setPreviewUrl((currentPreviewUrl) => {
-        if (currentPreviewUrl) {
-          URL.revokeObjectURL(currentPreviewUrl);
-        }
-        return null;
-      });
     });
   };
 

@@ -40,19 +40,23 @@ export function SessionDurationBanner({
   async function save(): Promise<void> {
     setPending(true);
     setError(null);
-    const result = await setSessionDuration({
-      sessionId,
-      durationMinutes: minutes,
-    });
-    setPending(false);
-    if (!result.success) {
-      setError(
-        result.error ??
-          "No se pudieron guardar los minutos. Vuelve a intentarlo."
-      );
-      return;
+    const failureMessage =
+      "No se pudieron guardar los minutos. Vuelve a intentarlo.";
+    try {
+      const result = await setSessionDuration({
+        sessionId,
+        durationMinutes: minutes,
+      });
+      if (result.success) {
+        setOpen(false);
+      } else {
+        setError(result.error ?? failureMessage);
+      }
+    } catch {
+      setError(failureMessage);
+    } finally {
+      setPending(false);
     }
-    setOpen(false);
   }
 
   return (
@@ -137,9 +141,7 @@ export function SessionDurationBanner({
             <Button
               className="w-full"
               disabled={pending}
-              onClick={() => {
-                void save();
-              }}
+              onClick={save}
               type="button"
             >
               {pending ? "Guardando…" : "Guardar"}

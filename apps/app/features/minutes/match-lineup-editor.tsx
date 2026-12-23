@@ -105,10 +105,9 @@ export type MatchLineupEditorProps = {
 };
 
 function useChangeClock(startsAt: string, now: Date | undefined): Date {
-  const [clock, setClock] = useState<Date>(() => now ?? new Date());
+  const [clock, setClock] = useState<Date>(() => new Date());
   useEffect(() => {
     if (now) {
-      setClock(now);
       return;
     }
     const delay = new Date(startsAt).getTime() - Date.now();
@@ -122,7 +121,7 @@ function useChangeClock(startsAt: string, now: Date | undefined): Date {
       window.clearTimeout(id);
     };
   }, [now, startsAt]);
-  return clock;
+  return now ?? clock;
 }
 
 const DEFAULT_CHANGE_MINUTE = 60;
@@ -442,17 +441,22 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
 
   async function save(): Promise<void> {
     setPending(true);
-    const result = await saveMatchLineup({
-      sessionId: props.sessionId,
-      formation,
-      starterIds,
-      benchIds: [...bench],
-      substitutions: subs,
-    });
-    setPending(false);
-    setMessage(
-      result.success ? "Alineación guardada" : (result.error ?? "Error")
-    );
+    try {
+      const result = await saveMatchLineup({
+        sessionId: props.sessionId,
+        formation,
+        starterIds,
+        benchIds: [...bench],
+        substitutions: subs,
+      });
+      setMessage(
+        result.success ? "Alineación guardada" : (result.error ?? "Error")
+      );
+    } catch {
+      setMessage("Error");
+    } finally {
+      setPending(false);
+    }
   }
 
   const canAddChange = outReady && inReady;
@@ -705,12 +709,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             starterIds.length !== STARTER_COUNT ||
             changeError !== null
           }
-          onClick={() => {
-            save().catch(() => {
-              setPending(false);
-              setMessage("Error");
-            });
-          }}
+          onClick={save}
           type="button"
         >
           Guardar alineación

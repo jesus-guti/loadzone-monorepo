@@ -130,8 +130,8 @@ async function deleteImageBlobs(target: string): Promise<void> {
   if (isPrivateImagePathname(target) && !isThumbnailPathname(target)) {
     try {
       await del(thumbnailPathname(target));
-    } catch {
-      // The thumbnail may never have been generated.
+    } catch (error) {
+      console.warn("Original deleted, but thumbnail cleanup failed.", error);
     }
   }
 }
@@ -157,8 +157,8 @@ export async function uploadImage({
       result.pathname,
       new Uint8Array(await file.arrayBuffer())
     );
-  } catch {
-    // Not fatal: getPrivateImage generates the thumbnail on first request.
+  } catch (error) {
+    console.warn("Thumbnail generation deferred until the first read.", error);
   }
 
   const displayUrl = resolveStorageUrl(result.pathname) ?? result.pathname;
@@ -168,8 +168,11 @@ export async function uploadImage({
     if (previousTarget !== result.pathname && previousTarget !== result.url) {
       try {
         await deleteImageBlobs(previousTarget);
-      } catch {
-        // Ignore cleanup errors to avoid failing the primary upload flow.
+      } catch (error) {
+        console.error(
+          "New image stored, but previous image cleanup failed.",
+          error
+        );
       }
     }
   }

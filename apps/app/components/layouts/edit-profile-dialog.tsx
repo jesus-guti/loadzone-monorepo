@@ -28,6 +28,7 @@ import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
+import { useFieldDraft } from "@/components/use-field-draft";
 
 const WHITESPACE_PATTERN = /\s+/;
 
@@ -63,20 +64,10 @@ export function EditProfileDialog({
   const router = useRouter();
   const { update } = useSession();
   const [isPending, startTransition] = useTransition();
-  const [nameValue, setNameValue] = useState<string>(name ?? "");
-  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
-    imageUrl
-  );
+  const [nameValue, setNameValue] = useFieldDraft(name ?? "");
+  const [currentImageUrl, setCurrentImageUrl] = useFieldDraft(imageUrl);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    setNameValue(name ?? "");
-  }, [name]);
-
-  useEffect(() => {
-    setCurrentImageUrl(imageUrl);
-  }, [imageUrl]);
 
   useEffect(
     () => () => {
@@ -92,12 +83,7 @@ export function EditProfileDialog({
   const selectAvatarFile = async (file: File | null): Promise<void> => {
     if (!file) {
       setSelectedFile(null);
-      setPreviewUrl((currentPreviewUrl) => {
-        if (currentPreviewUrl) {
-          URL.revokeObjectURL(currentPreviewUrl);
-        }
-        return null;
-      });
+      setPreviewUrl(null);
       return;
     }
 
@@ -117,12 +103,7 @@ export function EditProfileDialog({
 
     const nextPreview = URL.createObjectURL(prepared.file);
     setSelectedFile(prepared.file);
-    setPreviewUrl((currentPreviewUrl) => {
-      if (currentPreviewUrl) {
-        URL.revokeObjectURL(currentPreviewUrl);
-      }
-      return nextPreview;
-    });
+    setPreviewUrl(nextPreview);
   };
 
   return (
@@ -173,7 +154,9 @@ export function EditProfileDialog({
               onChange={(event) => {
                 const file = event.target.files?.[0] ?? null;
                 event.currentTarget.value = "";
-                void selectAvatarFile(file);
+                return selectAvatarFile(file).catch(() =>
+                  toast.error("No se pudo preparar la foto.")
+                );
               }}
               ref={inputReference}
               type="file"
@@ -193,27 +176,29 @@ export function EditProfileDialog({
                 }
 
                 const result = await updateCurrentUserProfile(formData).catch(
-                  () => null
+                  (): Awaited<ReturnType<typeof updateCurrentUserProfile>> => ({
+                    success: false,
+                  })
                 );
-                if (!result?.success) {
+                if (!result.success) {
                   toast.error(
-                    result?.error ?? "No se pudo actualizar el perfil."
+                    result.error ?? "No se pudo actualizar el perfil."
                   );
                   return;
                 }
 
                 setCurrentImageUrl(result.image ?? null);
                 setSelectedFile(null);
-                setPreviewUrl((currentPreviewUrl) => {
-                  if (currentPreviewUrl) {
-                    URL.revokeObjectURL(currentPreviewUrl);
-                  }
-
-                  return null;
-                });
-                await update();
+                setPreviewUrl(null);
+                try {
+                  await update();
+                  toast.success("Perfil actualizado.");
+                } catch {
+                  toast.error(
+                    "Perfil guardado. Recarga la página para ver los cambios."
+                  );
+                }
                 router.refresh();
-                toast.success("Perfil actualizado.");
                 onOpenChange(false);
               });
             }}

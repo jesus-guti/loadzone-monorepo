@@ -54,11 +54,16 @@ function getMobileSnapshot(): boolean {
  * Base UI `useId` hosts should stay out of the hydrated tree.
  */
 export function useIsHydrated(): boolean {
-  const [hydrated, setHydrated] = React.useState(false)
-  React.useEffect(() => {
-    setHydrated(true)
-  }, [])
-  return hydrated
+  return React.useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false
+  )
+}
+
+// React switches from the server snapshot at hydration without an event.
+function subscribeHydration() {
+  return () => {}
 }
 
 export function useIsMobile(): boolean {

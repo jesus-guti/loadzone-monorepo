@@ -75,39 +75,41 @@ export function PushPrompt({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const checkSupport = async () => {
+    let cancelled = false;
+    async function checkSupport(): Promise<ClientSurface> {
       if (!("serviceWorker" in navigator && "PushManager" in window)) {
-        setSurface("unsupported");
-        return;
+        return "unsupported";
       }
-
       if (!vapidPublicKey) {
-        setSurface("missing_vapid");
-        return;
+        return "missing_vapid";
       }
-
       if (
         typeof Notification !== "undefined" &&
         Notification.permission === "denied"
       ) {
-        setSurface("denied");
-        return;
+        return "denied";
       }
-
-      try {
-        const registration = await navigator.serviceWorker.ready;
-        const existing = await registration.pushManager.getSubscription();
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      if (!cancelled) {
         setSubscriptionEndpoint(existing?.endpoint ?? null);
-      } catch {
-        // Keep calm; treat as unsupported browser surface.
-        setSurface("unsupported");
-        return;
       }
-
-      setSurface("ready");
+      return "ready";
+    }
+    checkSupport()
+      .then((next) => {
+        if (!cancelled) {
+          setSurface(next);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSurface("unsupported");
+        }
+      });
+    return () => {
+      cancelled = true;
     };
-
-    void checkSupport();
   }, [vapidPublicKey]);
 
   if (surface === "loading") {

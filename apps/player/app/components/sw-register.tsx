@@ -18,20 +18,29 @@ export function ServiceWorkerRegister() {
             registrations.map((registration) => registration.unregister())
           )
         )
-        .catch(() => {
-          // Unregister is best-effort during local dev.
+        .catch((error) => {
+          console.warn(
+            "Could not unregister development service workers. Old assets may still be served.",
+            error
+          );
         });
+      if (!("caches" in window)) {
+        return;
+      }
       caches
         .keys()
         .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
-        .catch(() => {
-          // Cache clear is best-effort during local dev.
+        .catch((error) => {
+          console.warn("Could not clear the development asset cache.", error);
         });
       return;
     }
 
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // SW registration failed silently
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn(
+        "Service worker registration failed. Offline access and push are unavailable.",
+        error
+      );
     });
   }, []);
 

@@ -13,7 +13,8 @@ import {
   CarouselItem,
 } from "@repo/design-system/components/carousel";
 import type { Dictionary } from "@repo/internationalization";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCarouselAutoplay } from "./use-carousel-autoplay";
 
 type TestimonialsProps = {
   dictionary: Dictionary;
@@ -21,23 +22,7 @@ type TestimonialsProps = {
 
 export const Testimonials = ({ dictionary }: TestimonialsProps) => {
   const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    setTimeout(() => {
-      if (api.selectedScrollSnap() + 1 === api.scrollSnapList().length) {
-        setCurrent(0);
-        api.scrollTo(0);
-      } else {
-        api.scrollNext();
-        setCurrent(current + 1);
-      }
-    }, 4000);
-  }, [api, current]);
+  useCarouselAutoplay(api, 4000);
 
   return (
     <div className="w-full py-20 lg:py-40">

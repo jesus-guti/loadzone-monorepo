@@ -1,25 +1,23 @@
 "use client";
 
 import { Spinner } from "@repo/design-system/components/spinner";
+import { useIsHydrated } from "@repo/design-system/hooks/use-mobile";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { getPlayerToken } from "./lib/token-storage";
 
 export default function RootPage() {
   const router = useRouter();
-  const [checking, setChecking] = useState(true);
+  const hydrated = useIsHydrated();
+  const token = hydrated ? getPlayerToken() : null;
 
   useEffect(() => {
-    const token = getPlayerToken();
-
     if (token) {
       router.replace(`/${token}`);
-    } else {
-      setChecking(false);
     }
-  }, [router]);
+  }, [router, token]);
 
-  if (checking) {
+  if (!hydrated || token) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <Spinner />

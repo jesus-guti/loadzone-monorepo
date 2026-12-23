@@ -1,4 +1,5 @@
 import {
+  LOADZONE_PWA_ICON_URLS,
   type PwaIconUrls,
   resolvePwaIconUrls,
 } from "@repo/storage/pwa-icon-paths";
@@ -10,7 +11,12 @@ import { getCurrentStaffContext } from "@/lib/auth-context";
  * then the LoadZone «LZ» icons. Unauthenticated visitors get LoadZone.
  */
 export async function resolveCurrentStaffPwaIcons(): Promise<PwaIconUrls> {
-  const staffContext = await getCurrentStaffContext().catch(() => null);
+  let staffContext: Awaited<ReturnType<typeof getCurrentStaffContext>>;
+  try {
+    staffContext = await getCurrentStaffContext();
+  } catch {
+    return LOADZONE_PWA_ICON_URLS;
+  }
 
   return resolvePwaIconUrls({
     team: staffContext?.activeTeam ?? null,
