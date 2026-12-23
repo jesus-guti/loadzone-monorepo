@@ -68,3 +68,81 @@ export function RpeNumber({ value, labelled }: MetricNumberProperties) {
     />
   );
 }
+
+import type { WellnessColumn, WellnessValue } from "@/lib/wellness-columns";
+import type { WellnessLimits } from "@/lib/wellness-limits";
+import {
+  EnergyScale,
+  RecoveryScale,
+  RpeScale,
+  SleepQualityScale,
+  SorenessScale,
+} from "../metric-scales";
+
+export function WellnessResult({
+  column,
+  value,
+  limits,
+  view,
+}: {
+  readonly column: WellnessColumn;
+  readonly value: WellnessValue;
+  readonly limits?: WellnessLimits | null;
+  readonly view: "card" | "list" | "table";
+}) {
+  const size = view === "card" ? "md" : "sm";
+  const number = typeof value === "number" ? value : null;
+  switch (column.metric) {
+    case "recovery":
+      return (
+        <RecoveryScale
+          alertAtOrBelow={limits?.recovery ?? null}
+          size={size}
+          value={number}
+        />
+      );
+    case "energy":
+      return (
+        <EnergyScale
+          alertAtOrBelow={limits?.energy ?? null}
+          size={size}
+          value={number}
+        />
+      );
+    case "soreness":
+      return (
+        <SorenessScale
+          alertAtOrAbove={limits?.soreness ?? null}
+          size={size}
+          value={number}
+        />
+      );
+    case "sleepHours":
+      return (
+        <SleepHoursNumber
+          alertAtOrBelow={limits?.sleepHours ?? null}
+          labelled={view === "table"}
+          value={number}
+        />
+      );
+    case "sleepQuality":
+      return <SleepQualityScale size={size} value={number} />;
+    case "rpe":
+      return view === "card" ? (
+        <RpeScale size={size} value={number} />
+      ) : (
+        <RpeNumber labelled={view === "table"} value={number} />
+      );
+    case "duration":
+      return <span>{number === null ? "—" : `${number} min`}</span>;
+    default:
+      if (typeof value === "boolean") {
+        return <span>{value ? "Sí" : "No"}</span>;
+      }
+      return (
+        <span className="block max-w-xs whitespace-pre-wrap break-words text-sm">
+          {value ?? "—"}
+        </span>
+      );
+  }
+}

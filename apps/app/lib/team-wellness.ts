@@ -1,4 +1,8 @@
 import { database, type PlayerStatus, type RiskLevel } from "@repo/database";
+import {
+  type LoadedVersion,
+  loadQuestionnaireVersion,
+} from "@repo/database/check-in-questionnaire-store";
 import { mapInjuryRowsToIntervals } from "@repo/database/injury-status";
 import {
   civilDateToUtcMidnight,
@@ -7,6 +11,12 @@ import {
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
 import { resolveStorageUrl } from "@repo/storage/shared";
+import {
+  defaultColumns,
+  type WellnessColumn,
+  type WellnessValue,
+  wellnessColumns,
+} from "./wellness-columns";
 
 export type TeamWellnessPlayer = {
   id: string;
@@ -18,6 +28,7 @@ export type TeamWellnessPlayer = {
   injuryExemptOnEvaluatedDay: boolean;
   entries: Array<{
     /** Civil UTC ISO date (`YYYY-MM-DDTHH:mm:ss.sssZ`). Plain string for RSC client props. */
+    answers?: Record<string, WellnessValue>;
     date: string;
     recovery: number | null;
     energy: number | null;
@@ -56,6 +67,7 @@ export type TeamWellnessWorkspaceData = {
     id: string;
     name: string;
   } | null;
+  columns: WellnessColumn[];
   players: TeamWellnessPlayer[];
   summary: TeamWellnessSummary;
   todayLabel: string;
@@ -134,6 +146,7 @@ export async function getTeamWellnessWorkspaceData(
       id: true,
       name: true,
       logoUrl: true,
+      checkInQuestionnaire: { select: { liveVersionId: true } },
       seasons: {
         where: seasonId
           ? { id: seasonId }
@@ -188,6 +201,8 @@ export async function getTeamWellnessWorkspaceData(
           orderBy: { date: "desc" },
           take: 1,
           select: {
+            questionnaireVersionId: true,
+            answers: { select: { itemId: true, value: true } },
             date: true,
             recovery: true,
             energy: true,
@@ -238,6 +253,62 @@ export async function getTeamWellnessWorkspaceData(
     intervalsByPlayerId.set(injury.playerId, [...existing, ...mapped]);
   }
 
+  const versionIds = new Set(
+    rawPlayers.flatMap((player) =>
+      player.entries.map((entry) => entry.questionnaireVersionId)
+    )
+  );
+  if (!versionIds.size) {
+    versionIds.add(team.checkInQuestionnaire?.liveVersionId ?? null);
+  }
+  const versions = await Promise.all(
+    [...versionIds].map((id) =>
+      id ? loadQuestionnaireVersion(database, id) : null
+    )
+  );
+  const layouts = new Map(
+    versions.map(
+      (version) =>
+        [
+          version?.id,
+          version ? wellnessColumns(version.forms) : defaultColumns,
+        ] as const
+    )
+  );
+  const columns = [
+    ...new Map(
+      [...layouts.values()].flat().map((column) => [column.key, column])
+    ).values(),
+  ].sort((a, b) => Number(a.form === "POST") - Number(b.form === "POST"));
+
+  function readAnswers(
+    entry: (typeof rawPlayers)[number]["entries"][number],
+    version: LoadedVersion
+  ) {
+    const values = new Map(
+      entry.answers.map((answer) => [answer.itemId, answer.value])
+    );
+    const answers: Record<string, WellnessValue> = {};
+    for (const item of [...version.forms.PRE, ...version.forms.POST]) {
+      const key = `${item.form}:${item.questionKey}`;
+      const value = values.get(item.id);
+      if (typeof value === "string") {
+        answers[key] =
+          item.options?.find((option) => option.value === value)?.label ??
+          value;
+      } else if (typeof value === "boolean" || typeof value === "number") {
+        answers[key] = value;
+      }
+    }
+    for (const column of layouts.get(version.id) ?? []) {
+      if (column.metric && column.source && answers[column.key] == null) {
+        const value = entry[column.metric];
+        answers[column.key] = value == null ? null : Number(value);
+      }
+    }
+    return answers;
+  }
+
   const players: TeamWellnessPlayer[] = rawPlayers.map((player) => {
     const intervals = intervalsByPlayerId.get(player.id) ?? [];
     return {
@@ -254,22 +325,28 @@ export async function getTeamWellnessWorkspaceData(
         intervals,
         evaluatedCivil
       ),
-      entries: player.entries.map((entry) => ({
-        date: toIsoRequired(entry.date),
-        recovery: entry.recovery,
-        energy: entry.energy,
-        soreness: entry.soreness,
-        sleepHours:
-          entry.sleepHours === null || entry.sleepHours === undefined
-            ? null
-            : Number(entry.sleepHours),
-        sleepQuality: entry.sleepQuality,
-        rpe: entry.rpe,
-        duration: entry.duration,
-        preFilledAt: toIsoOrNull(entry.preFilledAt),
-        postFilledAt: toIsoOrNull(entry.postFilledAt),
-        physioAlert: entry.physioAlert,
-      })),
+      entries: player.entries.map((entry) => {
+        const version = versions.find(
+          (v) => v?.id === entry.questionnaireVersionId
+        );
+        return {
+          answers: version ? readAnswers(entry, version) : undefined,
+          date: toIsoRequired(entry.date),
+          recovery: entry.recovery,
+          energy: entry.energy,
+          soreness: entry.soreness,
+          sleepHours:
+            entry.sleepHours === null || entry.sleepHours === undefined
+              ? null
+              : Number(entry.sleepHours),
+          sleepQuality: entry.sleepQuality,
+          rpe: entry.rpe,
+          duration: entry.duration,
+          preFilledAt: toIsoOrNull(entry.preFilledAt),
+          postFilledAt: toIsoOrNull(entry.postFilledAt),
+          physioAlert: entry.physioAlert,
+        };
+      }),
       stats: player.stats.map((stat) => ({
         riskLevel: stat.riskLevel,
         acwr:
@@ -298,6 +375,7 @@ export async function getTeamWellnessWorkspaceData(
       logoUrl: resolveStorageUrl(team.logoUrl, "thumb"),
     },
     activeSeason,
+    columns,
     players,
     summary: {
       recoveryAverage: average(recoveryValues),

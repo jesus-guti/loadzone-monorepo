@@ -16,6 +16,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const ANA_PATTERN = /Ana/;
 const PLAYER_NAME_PATTERN = /Jugador Uno/;
 const LISTA_TAB_PATTERN = /Lista/;
 
@@ -318,4 +319,81 @@ describe("TeamWellnessWorkspace exclusive roster views", () => {
       listText.indexOf("Zeta Sana")
     );
   });
+});
+
+it("shows custom answers across views and sorts numbers with blanks last", () => {
+  const columns = [
+    { key: "PRE:q_mood", label: "Ánimo", form: "PRE", metric: null },
+  ] as const;
+  const players = [10, 2, null].map((value, index) =>
+    createPlayer({
+      name: ["Ana", "Bea", "Cris"][index] ?? "",
+      id: String(index),
+      entries: [
+        {
+          ...completedEntry,
+          recovery: null,
+          energy: null,
+          soreness: null,
+          sleepHours: null,
+          sleepQuality: null,
+          answers: { "PRE:q_mood": value },
+        },
+      ],
+    })
+  );
+  render(<TeamWellnessWorkspace columns={columns} players={players} />);
+  expect(screen.getByRole("link", { name: ANA_PATTERN }).textContent).toContain(
+    "Ánimo10"
+  );
+  fireEvent.click(screen.getByRole("tab", { name: LISTA_TAB_PATTERN }));
+  expect(
+    within(
+      screen.getByRole("list", { name: "Comparativa de bienestar" })
+    ).getAllByText("Ánimo")
+  ).toHaveLength(3);
+  const table = within(screen.getByRole("table"));
+  expect(table.queryByText("Recuperación")).toBeNull();
+  const button = table.getByRole("button", { name: "Ánimo" });
+  const names = () =>
+    table.getAllByRole("link").map((link) => link.textContent);
+  fireEvent.click(button);
+  expect(names()).toEqual(["Bea", "Ana", "Cris"]);
+  fireEvent.click(button);
+  expect(names()).toEqual(["Ana", "Bea", "Cris"]);
+});
+
+it("sorts by player, Spanish text and boolean answers", () => {
+  const columns = [
+    { key: "PRE:q_mood", label: "Estado", form: "PRE", metric: null },
+    { key: "PRE:q_rest", label: "Descanso", form: "PRE", metric: null },
+  ] as const;
+  const players = ["Zoe", "Ana"].map((name, index) =>
+    createPlayer({
+      name,
+      id: name,
+      entries: [
+        {
+          ...completedEntry,
+          answers: {
+            "PRE:q_mood": index ? "Bien" : "Ágil",
+            "PRE:q_rest": Boolean(index),
+          },
+        },
+      ],
+    })
+  );
+  render(<TeamWellnessWorkspace columns={columns} players={players} />);
+  fireEvent.click(screen.getByRole("tab", { name: LISTA_TAB_PATTERN }));
+  const table = within(screen.getByRole("table"));
+  function sortBy(name: string) {
+    fireEvent.click(table.getByRole("button", { name }));
+    return table.getAllByRole("link").map((link) => link.textContent);
+  }
+  expect(sortBy("Estado")).toEqual(["Zoe", "Ana"]);
+  expect(sortBy("Estado")).toEqual(["Ana", "Zoe"]);
+  expect(sortBy("Descanso")).toEqual(["Zoe", "Ana"]);
+  expect(sortBy("Descanso")).toEqual(["Ana", "Zoe"]);
+  expect(sortBy("Jugador")).toEqual(["Ana", "Zoe"]);
+  expect(sortBy("Jugador")).toEqual(["Zoe", "Ana"]);
 });

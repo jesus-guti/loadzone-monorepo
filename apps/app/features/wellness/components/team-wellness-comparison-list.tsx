@@ -1,18 +1,14 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessColumn } from "@/lib/wellness-columns";
 import type { WellnessLimits } from "@/lib/wellness-limits";
+import { WellnessResult } from "./team-wellness-comparison-metrics";
 import {
-  EnergyScale,
-  RecoveryScale,
-  SleepQualityScale,
-  SorenessScale,
-} from "../metric-scales";
-import {
-  RpeNumber,
-  SleepHoursNumber,
-} from "./team-wellness-comparison-metrics";
-import { getLatestEntry } from "./team-wellness-workspace.utils";
+  columnValue,
+  getLatestEntry,
+  resultLabel,
+} from "./team-wellness-workspace.utils";
 
 type MetricCellProperties = {
   readonly label: string;
@@ -29,12 +25,14 @@ function MetricCell({ label, children }: MetricCellProperties): ReactElement {
 }
 
 type TeamWellnessComparisonListProperties = {
+  readonly columns: readonly WellnessColumn[];
   readonly players: TeamWellnessPlayer[];
   readonly wellnessLimits?: WellnessLimits | null;
 };
 
 export function TeamWellnessComparisonList({
   players,
+  columns,
   wellnessLimits,
 }: TeamWellnessComparisonListProperties) {
   return (
@@ -54,42 +52,19 @@ export function TeamWellnessComparisonList({
               {player.name}
             </Link>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <MetricCell label="Recuperación">
-                <RecoveryScale
-                  alertAtOrBelow={wellnessLimits?.recovery ?? null}
-                  size="sm"
-                  value={entry?.recovery ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Energía">
-                <EnergyScale
-                  alertAtOrBelow={wellnessLimits?.energy ?? null}
-                  size="sm"
-                  value={entry?.energy ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Agujetas">
-                <SorenessScale
-                  alertAtOrAbove={wellnessLimits?.soreness ?? null}
-                  size="sm"
-                  value={entry?.soreness ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Sueño">
-                <SleepHoursNumber
-                  alertAtOrBelow={wellnessLimits?.sleepHours ?? null}
-                  value={entry?.sleepHours ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Calidad">
-                <SleepQualityScale
-                  size="sm"
-                  value={entry?.sleepQuality ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="RPE">
-                <RpeNumber value={entry?.rpe ?? null} />
-              </MetricCell>
+              {columns.map((column) => (
+                <MetricCell
+                  key={column.key}
+                  label={resultLabel(column, columns)}
+                >
+                  <WellnessResult
+                    column={column}
+                    limits={wellnessLimits}
+                    value={columnValue(entry, column)}
+                    view="list"
+                  />
+                </MetricCell>
+              ))}
             </div>
           </li>
         );

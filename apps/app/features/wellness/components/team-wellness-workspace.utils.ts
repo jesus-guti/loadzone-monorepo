@@ -1,5 +1,6 @@
 import type { PlayerStatus } from "@repo/database";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessColumn, WellnessValue } from "@/lib/wellness-columns";
 import {
   evaluateImmediateWellnessFlags,
   type ImmediateWellnessFlag,
@@ -433,4 +434,31 @@ export function buildWellnessSummary(
     recoveryAverage: average(recoveryValues),
     sorenessAverage: average(sorenessValues),
   };
+}
+
+export function columnValue(
+  entry: TeamWellnessPlayer["entries"][number] | undefined,
+  column: WellnessColumn
+): WellnessValue {
+  if (!entry) {
+    return null;
+  }
+  if (entry.answers) {
+    return entry.answers[column.key] ?? null;
+  }
+  return column.metric ? entry[column.metric] : null;
+}
+
+export function resultLabel(
+  column: WellnessColumn,
+  columns: readonly WellnessColumn[]
+) {
+  if (
+    columns.some(
+      (other) => other.form !== column.form && other.label === column.label
+    )
+  ) {
+    return column.label + (column.form === "PRE" ? " (antes)" : " (después)");
+  }
+  return column.label;
 }
