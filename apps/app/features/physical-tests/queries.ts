@@ -7,7 +7,7 @@ import {
 } from "@repo/database/physical-tests";
 import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
 import { resolveStorageUrl } from "@repo/storage/shared";
-import { toWallClock } from "@/features/sessions/selected-day";
+import { toWallClock } from "@/lib/wall-clock";
 
 export type DatedTestValue = {
   readonly date: string;

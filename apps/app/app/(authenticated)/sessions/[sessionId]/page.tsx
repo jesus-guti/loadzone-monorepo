@@ -7,9 +7,9 @@ import type { ReactElement } from "react";
 import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
-import { formatYmd } from "@/features/sessions/selected-day";
 import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { formatYmd } from "@/lib/wall-clock";
 
 export const metadata: Metadata = {
   title: "Sesión | LoadZone",

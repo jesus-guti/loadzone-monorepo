@@ -7,9 +7,9 @@ import { notFound } from "next/navigation";
 import type { ReactElement, ReactNode } from "react";
 import { Header } from "@/components/layouts/header";
 import { SessionsWorkspace } from "@/features/sessions/components/sessions-workspace";
-import { toWallClock } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { sessionOpenHref } from "@/lib/session-href";
+import { toWallClock } from "@/lib/wall-clock";
 
 const CALENDAR_RANGE_DAYS = 90;
 

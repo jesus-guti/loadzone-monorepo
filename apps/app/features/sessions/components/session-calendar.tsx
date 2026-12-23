@@ -32,9 +32,9 @@ import {
   useState,
   useTransition,
 } from "react";
+import { formatYmd, toWallClock } from "@/lib/wall-clock";
 import { moveSession } from "../actions/session-actions";
 import { sameTimeOnDay } from "../quick-session";
-import { formatYmd, toWallClock } from "../selected-day";
 
 export type CalendarSession = {
   id: string;
@@ -257,7 +257,7 @@ function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
 
 function PlannedTests({ tests }: { readonly tests: string | null }) {
   return tests ? (
-    <span className="break-words text-[10px] text-text-secondary leading-tight md:basis-full md:text-[11px]">
+    <span className="break-words text-[10px] text-text-secondary leading-tight md:basis-full">
       Tests<span className="hidden md:inline">: {tests}</span>
     </span>
   ) : null;
@@ -575,6 +575,7 @@ export function SessionCalendar({
       ) : null}
       <DndContext
         collisionDetection={pointerWithin}
+        id="session-calendar"
         onDragCancel={handleDragCancel}
         onDragEnd={handleDragEnd}
         onDragOver={handleDragOver}

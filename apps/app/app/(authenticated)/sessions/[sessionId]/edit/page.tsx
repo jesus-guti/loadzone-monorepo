@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { EditSessionForm } from "@/features/sessions";
 import type { EditableSession } from "@/features/sessions/components/edit-session-form";
-import { toWallClock } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { toWallClock } from "@/lib/wall-clock";
 
 export const metadata: Metadata = {
   title: "Editar sesión | LoadZone",

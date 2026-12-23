@@ -3,8 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { newSessionHref, parseTestKind } from "@/features/physical-tests/url";
 import { SessionForm } from "@/features/sessions";
-import { formatYmd, parseYmd } from "@/features/sessions/selected-day";
+import { parseYmd } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { formatYmd } from "@/lib/wall-clock";
 
 export const metadata: Metadata = {
   title: "Nueva sesión | LoadZone",
