@@ -18,36 +18,48 @@ describe("DEFAULT_AGE_BAND", () => {
 
 describe("resolveQuestionLabel", () => {
   it("maps known mappingKeys to the Guided register", () => {
-    expect(resolveQuestionLabel("energy", "guided", "Energía")).toBe(
+    expect(resolveQuestionLabel("energy", "guided", "Nivel de energía")).toBe(
       "¿Cómo está tu energía?"
     );
-    expect(resolveQuestionLabel("soreness", "guided", "Agujetas")).toBe(
-      "¿Agujetas?"
-    );
+    expect(
+      resolveQuestionLabel("soreness", "guided", "Agujetas / Dolor muscular")
+    ).toBe("¿Agujetas?");
   });
 
   it("uses Assisted wording for care-relevant muscle pain", () => {
-    expect(resolveQuestionLabel("soreness", "assisted", "Agujetas")).toBe(
-      "¿Te duelen los músculos?"
-    );
+    expect(
+      resolveQuestionLabel("soreness", "assisted", "Agujetas / Dolor muscular")
+    ).toBe("¿Te duelen los músculos?");
   });
 
   it("uses denser Independent wording when a mapped string exists", () => {
-    expect(resolveQuestionLabel("energy", "independent", "Energía")).toBe(
-      "¿Tu energía?"
-    );
+    expect(
+      resolveQuestionLabel("energy", "independent", "Nivel de energía")
+    ).toBe("¿Tu energía?");
   });
 
   it("asks how demanding the session felt on Assisted and Guided RPE", () => {
-    expect(resolveQuestionLabel("rpe", "assisted", "RPE")).toBe(
-      "¿Qué tan exigente fue?"
-    );
-    expect(resolveQuestionLabel("rpe", "guided", "RPE")).toBe(
-      "¿Qué tan exigente fue?"
-    );
-    expect(resolveQuestionLabel("rpe", "independent", "RPE")).toBe(
-      "¿Esfuerzo (RPE)?"
-    );
+    expect(
+      resolveQuestionLabel("rpe", "assisted", "Esfuerzo percibido (RPE - Borg)")
+    ).toBe("¿Qué tan exigente fue?");
+    expect(
+      resolveQuestionLabel("rpe", "guided", "Esfuerzo percibido (RPE - Borg)")
+    ).toBe("¿Qué tan exigente fue?");
+    expect(
+      resolveQuestionLabel(
+        "rpe",
+        "independent",
+        "Esfuerzo percibido (RPE - Borg)"
+      )
+    ).toBe("¿Esfuerzo (RPE)?");
+  });
+
+  it("shows the staff label for a renamed metric in every band", () => {
+    for (const band of ["assisted", "guided", "independent"] as const) {
+      expect(resolveQuestionLabel("energy", band, "¿Con ganas hoy?")).toBe(
+        "¿Con ganas hoy?"
+      );
+    }
   });
 
   it("falls back to the template label for unknown keys", () => {
