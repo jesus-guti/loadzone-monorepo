@@ -16,6 +16,7 @@ vi.mock("@repo/ai/components/message", () => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const prompt = "¿Cómo está el equipo hoy?";
@@ -70,4 +71,19 @@ it.each([
   expect(
     JSON.parse(String(fetchChat.mock.calls[1]?.[1]?.body)).messages
   ).toHaveLength(1);
+});
+
+it("scrolls to the end of the conversation when streamed text arrives", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(chatResponse)));
+  const { container } = render(<AnalysisChat />);
+  const conversation = container.querySelector(".overflow-y-auto");
+  if (!(conversation instanceof HTMLElement)) {
+    throw new Error("Missing conversation scroller");
+  }
+  vi.spyOn(conversation, "scrollHeight", "get").mockImplementation(() =>
+    conversation.textContent?.includes("El equipo está bien.") ? 320 : 100
+  );
+  fireEvent.click(screen.getByRole("button", { name: prompt }));
+  await screen.findByText("El equipo está bien.");
+  expect(conversation.scrollTop).toBe(320);
 });

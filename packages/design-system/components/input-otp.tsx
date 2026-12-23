@@ -71,13 +71,10 @@ function InputOTPSlot({
 
 function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: purely visual divider between OTP groups; an hr would change the flex layout
-    // biome-ignore lint/a11y/useFocusableInteractive: non-focusable static separator, not a splitter widget
     <div
+      aria-hidden="true"
       className="flex items-center [&_svg:not([class*='size-'])]:size-4"
       data-slot="input-otp-separator"
-      // biome-ignore lint/a11y/useAriaPropsForRole: aria-valuenow only applies to focusable (splitter) separators
-      role="separator"
       {...props}
     >
       <MinusIcon />

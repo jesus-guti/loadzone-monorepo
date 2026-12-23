@@ -269,8 +269,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
 function PasswordVisibilityIcon({ hidden }: { readonly hidden: boolean }) {
   return (
-    // biome-ignore lint/a11y/noSvgWithoutTitle: decorative icon hidden from assistive tech; the parent button carries the label
-    <svg aria-hidden className="size-5" fill="none" viewBox="0 0 24 24">
+    <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24">
       <path
         d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
         stroke="currentColor"

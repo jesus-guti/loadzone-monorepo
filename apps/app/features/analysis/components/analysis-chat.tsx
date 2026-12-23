@@ -35,9 +35,8 @@ export function AnalysisChat() {
 
   const isLoading = status === "streaming" || status === "submitted";
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll to the bottom whenever a message is added or streamed
   useEffect(() => {
-    if (scrollRef.current) {
+    if (messages.length > 0 && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);

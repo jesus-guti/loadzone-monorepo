@@ -8,10 +8,9 @@ vi.mock("@repo/design-system/components/sonner", () => ({
 }));
 
 function mount() {
-  return renderHook(
-    (teamId: string) => useSettingsAutosave({ teamId, routeKey: "wellness" }),
-    { initialProps: "a" }
-  );
+  return renderHook(useSettingsAutosave, {
+    initialProps: { teamId: "a", routeKey: "wellness" },
+  });
 }
 
 beforeEach(() => {
@@ -55,7 +54,8 @@ it("restarts the timer with the replacement edit", async () => {
 });
 
 it.each([
-  "switch",
+  "team switch",
+  "route switch",
   "unmount",
 ])("drops pending writes and stale errors on %s", async (action) => {
   const { result, rerender, unmount } = mount();
@@ -63,8 +63,10 @@ it.each([
     success: false,
   }));
   result.current.saveDebounced("energy", write);
-  if (action === "switch") {
-    rerender("b");
+  if (action === "team switch") {
+    rerender({ teamId: "b", routeKey: "wellness" });
+  } else if (action === "route switch") {
+    rerender({ teamId: "a", routeKey: "questionnaires" });
   } else {
     unmount();
   }

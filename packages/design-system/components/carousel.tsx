@@ -43,6 +43,8 @@ function useCarousel() {
 }
 
 function Carousel({
+  "aria-label": label,
+  "aria-labelledby": labelledBy,
   orientation = "horizontal",
   opts,
   setApi,
@@ -124,17 +126,17 @@ function Carousel({
         canScrollNext,
       }}
     >
-      {/* biome-ignore lint/a11y/useSemanticElements: ARIA carousel pattern is a labelled region on a div; props are typed as div props */}
-      <div
+      <section
+        aria-label={label}
+        aria-labelledby={labelledBy}
         aria-roledescription="carousel"
         className={cn("relative", className)}
         data-slot="carousel"
         onKeyDownCapture={handleKeyDown}
-        role="region"
         {...props}
       >
         {children}
-      </div>
+      </section>
     </CarouselContext.Provider>
   );
 }

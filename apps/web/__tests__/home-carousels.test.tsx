@@ -1,5 +1,5 @@
 import dictionary from "@repo/internationalization/dictionaries/en.json";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Cases } from "../app/[locale]/(home)/components/cases";
@@ -49,6 +49,15 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+const logoLabel = /^Logo /;
+
+it("keeps all 15 case placeholders in their displayed order", () => {
+  render(<Cases dictionary={dictionary} />);
+  expect(
+    screen.getAllByText(logoLabel).map((logo) => logo.textContent)
+  ).toEqual(Array.from({ length: 15 }, (_, index) => `Logo ${index + 1}`));
 });
 
 describe.each([

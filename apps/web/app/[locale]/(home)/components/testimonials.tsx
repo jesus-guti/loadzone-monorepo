@@ -31,10 +31,18 @@ export const Testimonials = ({ dictionary }: TestimonialsProps) => {
           <h2 className="text-left font-regular text-3xl tracking-tighter md:text-5xl lg:max-w-xl">
             {dictionary.web.home.testimonials.title}
           </h2>
-          <Carousel className="w-full" setApi={setApi}>
+          <Carousel
+            aria-label={dictionary.web.home.testimonials.title}
+            className="w-full"
+            setApi={setApi}
+          >
             <CarouselContent>
               {dictionary.web.home.testimonials.items.map((item) => (
-                <CarouselItem className="lg:basis-1/2" key={item.title}>
+                <CarouselItem
+                  aria-label={item.title}
+                  className="lg:basis-1/2"
+                  key={item.title}
+                >
                   <div className="flex aspect-video h-full flex-col justify-between rounded-md bg-muted p-6 lg:col-span-2">
                     <UserIcon className="h-8 w-8 stroke-1" />
                     <div className="flex flex-col gap-4">

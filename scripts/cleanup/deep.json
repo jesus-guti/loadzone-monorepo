@@ -109,7 +109,6 @@
     "@typescript-eslint/no-unsafe-type-assertion fddfbc140add7678": 1
   },
   "packages/design-system/components/chart.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 41eb1d24eb76def8": 1,
     "@typescript-eslint/no-unsafe-type-assertion 725606e810b12e80": 1,
     "@typescript-eslint/no-unsafe-type-assertion e0de397b57b85c47": 2,
     "@typescript-eslint/no-unsafe-type-assertion ecfebc90496fccd9": 2

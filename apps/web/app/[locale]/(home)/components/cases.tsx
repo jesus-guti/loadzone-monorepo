@@ -10,6 +10,11 @@ import type { Dictionary } from "@repo/internationalization";
 import { useState } from "react";
 import { useCarouselAutoplay } from "./use-carousel-autoplay";
 
+const casePlaceholders = Array.from(
+  { length: 15 },
+  (_, index) => `Logo ${index + 1}`
+);
+
 type CasesProps = {
   dictionary: Dictionary;
 };
@@ -25,13 +30,20 @@ export const Cases = ({ dictionary }: CasesProps) => {
           <h2 className="text-left font-regular text-xl tracking-tighter md:text-5xl lg:max-w-xl">
             {dictionary.web.home.cases.title}
           </h2>
-          <Carousel className="w-full" setApi={setApi}>
+          <Carousel
+            aria-label={dictionary.web.home.cases.title}
+            className="w-full"
+            setApi={setApi}
+          >
             <CarouselContent>
-              {Array.from({ length: 15 }).map((_, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder slides with no identity, never reordered
-                <CarouselItem className="basis-1/4 lg:basis-1/6" key={index}>
+              {casePlaceholders.map((label) => (
+                <CarouselItem
+                  aria-label={label}
+                  className="basis-1/4 lg:basis-1/6"
+                  key={label}
+                >
                   <div className="flex aspect-square items-center justify-center rounded-md bg-muted p-6">
-                    <span className="text-sm">Logo {index + 1}</span>
+                    <span className="text-sm">{label}</span>
                   </div>
                 </CarouselItem>
               ))}

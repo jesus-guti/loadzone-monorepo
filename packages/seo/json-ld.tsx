@@ -13,13 +13,9 @@ const escapeJsonForHtml = (json: string): string =>
     .replace(/\u2029/g, "\\u2029");
 
 export const JsonLd = ({ code }: JsonLdProps) => (
-  <script
-    // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD must be inline script content; payload is JSON.stringify output with <, >, &, U+2028 and U+2029 escaped
-    dangerouslySetInnerHTML={{
-      __html: escapeJsonForHtml(JSON.stringify(code)),
-    }}
-    type="application/ld+json"
-  />
+  <script type="application/ld+json">
+    {escapeJsonForHtml(JSON.stringify(code))}
+  </script>
 );
 
 export * from "schema-dts";
