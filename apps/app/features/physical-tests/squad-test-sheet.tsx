@@ -1,0 +1,159 @@
+"use client";
+
+import {
+  PHYSICAL_TEST_KINDS,
+  PHYSICAL_TESTS,
+  type PhysicalTestKind,
+} from "@repo/database/physical-tests";
+import { cn } from "@repo/design-system/lib/utils";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { PlayerFace } from "@/features/dashboard/player-switcher";
+import { PreviousResult } from "./previous-result";
+import type { SquadTestRow } from "./queries";
+import { TestDatePicker } from "./test-date-picker";
+import { TEST_FIELD_LIST, TestResultField } from "./test-result-field";
+import { testsHref } from "./url";
+import { useSavedValues } from "./use-saved-values";
+
+type SquadTestSheetProperties = {
+  readonly kind: PhysicalTestKind;
+  readonly date: string;
+  readonly today: string;
+  readonly rows: readonly SquadTestRow[];
+};
+
+/** Deep links can land on a pill that is scrolled out of a phone's width. */
+function revealPill(pill: HTMLAnchorElement | null): void {
+  pill?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
+
+export function SquadTestSheet({
+  kind,
+  date,
+  today,
+  rows,
+}: SquadTestSheetProperties): React.JSX.Element {
+  const router = useRouter();
+  // Today stays implicit so a bookmarked test keeps opening on the current day.
+  const linkedDate = date === today ? undefined : date;
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 pt-0 pb-24 md:pb-4">
+      <div className="flex flex-col items-start gap-3 md:flex-row md:items-center">
+        <nav
+          aria-label="Tests"
+          className="flex w-full min-w-0 gap-2 overflow-x-auto p-1 md:flex-1"
+        >
+          {PHYSICAL_TEST_KINDS.map((option) => (
+            <Link
+              aria-current={option === kind ? "page" : undefined}
+              className={cn(
+                "flex h-11 shrink-0 items-center rounded-full border px-4 font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring",
+                option === kind
+                  ? "border-transparent bg-text-primary text-bg-primary"
+                  : "border-border-secondary text-text-secondary hover:text-text-primary"
+              )}
+              href={testsHref(option, linkedDate)}
+              key={option}
+              ref={option === kind ? revealPill : undefined}
+            >
+              {PHYSICAL_TESTS[option].label}
+            </Link>
+          ))}
+        </nav>
+        <TestDatePicker
+          date={date}
+          onChange={(next) => router.replace(testsHref(kind, next))}
+          today={today}
+        />
+      </div>
+
+      <p className="text-sm text-text-secondary">{PHYSICAL_TESTS[kind].hint}</p>
+
+      <SquadList date={date} key={`${kind}:${date}`} kind={kind} rows={rows} />
+    </div>
+  );
+}
+
+function SquadList({
+  kind,
+  date,
+  rows,
+}: Omit<SquadTestSheetProperties, "today">): React.JSX.Element {
+  const [valueOf, markSaved] = useSavedValues(
+    new Map(
+      rows.flatMap((row) =>
+        row.value === null ? [] : [[row.playerId, row.value] as const]
+      )
+    )
+  );
+
+  if (rows.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-text-secondary">
+        Todavía no hay jugadores en este equipo.{" "}
+        <Link
+          className="font-medium text-text-primary underline underline-offset-4"
+          href="/players/new"
+        >
+          Añadir jugador
+        </Link>
+      </p>
+    );
+  }
+
+  const filled = rows.filter((row) => valueOf(row.playerId) !== null).length;
+
+  return (
+    <div className="space-y-2">
+      <p className="text-right text-text-secondary text-xs tabular-nums">
+        {filled} de {rows.length} anotados
+      </p>
+      <ul
+        className="divide-y divide-border-secondary border-border-secondary border-y"
+        {...TEST_FIELD_LIST}
+      >
+        {rows.map((row) => (
+          <li
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3"
+            key={row.playerId}
+          >
+            <Link
+              className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+              href={`/players/${row.playerId}?tab=tests`}
+            >
+              <PlayerFace
+                player={{
+                  id: row.playerId,
+                  name: row.name,
+                  imageUrl: row.imageUrl,
+                }}
+                size="md"
+              />
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-sm text-text-primary">
+                  {row.name}
+                </span>
+                <PreviousResult
+                  date={date}
+                  kind={kind}
+                  previous={row.previous}
+                />
+              </span>
+            </Link>
+            <TestResultField
+              date={date}
+              kind={kind}
+              onSaved={(value) => markSaved(row.playerId, value)}
+              playerId={row.playerId}
+              playerName={row.name}
+              previousValue={row.previous?.value ?? null}
+              savedValue={valueOf(row.playerId)}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
