@@ -138,6 +138,16 @@ enum BodyRegionId {
   FOOT_L
 }
 
+/// Units and limits per kind live in `@repo/database/physical-tests`.
+enum PhysicalTestKind {
+  CMJ
+  SPRINT_10M
+  SPRINT_20M
+  VERTICAL_JUMP
+  HORIZONTAL_JUMP
+  BODY_WEIGHT
+}
+
 enum AiSuggestionStatus {
   PENDING
   ACCEPTED
@@ -549,6 +559,7 @@ model Player {
   subsOut                     MatchSubstitution[]        @relation("SubOut")
   subsIn                      MatchSubstitution[]        @relation("SubIn")
   excusedAbsences             ExcusedAbsence[]
+  physicalTestResults         PhysicalTestResult[]
   status                      PlayerStatus               @default(AVAILABLE)
   isArchived                  Boolean                    @default(false)
   currentStreak               Int                        @default(0)
@@ -566,6 +577,20 @@ model Player {
   @@index([teamId])
   @@index([token])
   @@index([streakSeasonId])
+}
+
+/// One value per Player, test and civil day. Not Season scoped.
+model PhysicalTestResult {
+  id        String           @id @default(cuid())
+  playerId  String
+  player    Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  kind      PhysicalTestKind
+  date      DateTime         @db.Date
+  value     Decimal          @db.Decimal(6, 2)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([playerId, kind, date])
 }
 
 /// Staff-marked day-level Excused Absence (streak freeze). Injury auto-excuse does not require a row.
