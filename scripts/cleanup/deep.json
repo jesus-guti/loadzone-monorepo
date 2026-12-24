@@ -58,11 +58,6 @@
   "apps/app/lib/settings-volver.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 051a268867d43a92": 4
   },
-  "apps/player/app/[token]/components/question-input.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 0aa6421e8714768f": 4,
-    "@typescript-eslint/no-unsafe-type-assertion 40aa076ac203dd80": 1,
-    "@typescript-eslint/no-unsafe-type-assertion cca20a6cdc7f68c6": 1
-  },
   "apps/player/app/[token]/prototype-dd-05/switcher.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 360493981d01f7ad": 1
   },
@@ -86,6 +81,11 @@
   "packages/auth/server.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 1c8de0c982c7080f": 1,
     "@typescript-eslint/no-unsafe-type-assertion 97a2bab700bd3d8f": 1
+  },
+  "packages/check-in-form/question-input.tsx": {
+    "@typescript-eslint/no-unsafe-type-assertion 0aa6421e8714768f": 4,
+    "@typescript-eslint/no-unsafe-type-assertion 40aa076ac203dd80": 1,
+    "@typescript-eslint/no-unsafe-type-assertion cca20a6cdc7f68c6": 1
   },
   "packages/database/__tests__/care-alerts.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 9d95fd0f3243ad36": 1

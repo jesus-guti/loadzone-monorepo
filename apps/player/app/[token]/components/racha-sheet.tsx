@@ -1,6 +1,7 @@
 "use client";
 
 import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { FOCUS_COPY } from "@repo/check-in-form/focus-copy";
 import type { PlayingPosition } from "@repo/database/playing-position";
 import {
   Sheet,
@@ -15,7 +16,6 @@ import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import { cn } from "@repo/design-system/lib/utils";
 import { StreakCromo } from "@repo/streak-cromo";
 import { type JSX, type PointerEvent, useRef, useState } from "react";
-import { FOCUS_COPY } from "../lib/focus-copy";
 import type { RachaWeekDay } from "../lib/racha-week";
 
 type RachaSheetProperties = {

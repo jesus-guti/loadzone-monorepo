@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "@repo/design-system/styles/globals.css";
-@import "./globals.css";
+@import "@repo/check-in-form/player-theme.css";
 
 /* Auto content detection resolves against the design-system entry, so app-only
    utilities (e.g. Streak Cromo arch) are never emitted without this. */
 @source "../**/*.{ts,tsx}";
+
+@source "../../../packages/check-in-form/**/*.{ts,tsx}";
 
 @source "../../../packages/streak-cromo/**/*.{ts,tsx}";

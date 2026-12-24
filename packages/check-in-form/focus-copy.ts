@@ -1,10 +1,14 @@
+import {
+  isMetricKey,
+  METRIC_CATALOG,
+} from "@repo/database/check-in-questionnaire";
 import type { AgeBand } from "./age-band";
 
 export { type AgeBand, DEFAULT_AGE_BAND } from "./age-band";
 
 /**
- * Thin adaptive overlay for known mappingKeys.
- * Unknown questions keep the staff-authored template label.
+ * Thin adaptive overlay for metrics that keep their catalog label.
+ * Renamed metrics and unknown questions keep the staff-authored label.
  */
 const QUESTION_PROMPTS: Record<string, Record<AgeBand, string>> = {
   recovery: {
@@ -42,12 +46,12 @@ const QUESTION_PROMPTS: Record<string, Record<AgeBand, string>> = {
 export function resolveQuestionLabel(
   mappingKey: string | null,
   band: AgeBand,
-  fallbackLabel: string
+  label: string
 ): string {
-  if (!mappingKey) {
-    return fallbackLabel;
+  if (!isMetricKey(mappingKey) || label !== METRIC_CATALOG[mappingKey].label) {
+    return label;
   }
-  return QUESTION_PROMPTS[mappingKey]?.[band] ?? fallbackLabel;
+  return QUESTION_PROMPTS[mappingKey]?.[band] ?? label;
 }
 
 export function shouldShowAssistedPresence(band: AgeBand): boolean {

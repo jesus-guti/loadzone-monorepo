@@ -3,10 +3,7 @@
 import { cn } from "@repo/design-system/lib/utils";
 import { type ChangeEvent, type CSSProperties, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import {
-  sliderReadoutDigit,
-  sliderThumbOffsetPercent,
-} from "../lib/slider-readout";
+import { sliderReadoutDigit, sliderThumbOffsetPercent } from "./slider-readout";
 import "./slider-input.css";
 
 type SliderInputProperties = {

@@ -1,11 +1,11 @@
 "use client";
 
+import { CheckInForm } from "@repo/check-in-form/check-in-form";
+import type { PlayerFormTemplate } from "@repo/check-in-form/check-in-types";
+import { type AgeBand, DEFAULT_AGE_BAND } from "@repo/check-in-form/focus-copy";
 import { toast } from "@repo/design-system/components/sonner";
 import { useActionState, useEffect, useRef } from "react";
 import { savePostSession } from "../actions/save-entry";
-import type { PlayerFormTemplate } from "../lib/check-in-types";
-import { type AgeBand, DEFAULT_AGE_BAND } from "../lib/focus-copy";
-import { CheckInForm } from "./check-in-form";
 
 type PostSessionFormProperties = {
   readonly token: string;

@@ -1,6 +1,7 @@
-/* Player PWA theme: Airbnb inspired */
+/* Player PWA theme: Airbnb inspired. Scoped to `.player-theme` so the staff
+   questionnaire preview can render the player palette inside its own page. */
 
-:root {
+.player-theme {
   --bg-primary: oklch(0.992 0.003 160);
   --bg-secondary: oklch(0.986 0.004 160);
   --bg-tertiary: oklch(0.973 0.006 160);
@@ -49,7 +50,8 @@
   --chart-5: oklch(0.65 0.12 32);
 }
 
-.dark {
+.player-theme.dark,
+.dark .player-theme {
   --bg-primary: oklch(0.16 0.008 160);
   --bg-secondary: oklch(0.196 0.01 160);
   --bg-tertiary: oklch(0.232 0.012 160);
