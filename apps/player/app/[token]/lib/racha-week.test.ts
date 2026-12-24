@@ -1,7 +1,7 @@
+import { addCivilDays } from "@repo/database/recoverable-streak";
 import { describe, expect, it } from "vitest";
 
 import {
-  addCivilDays,
   mondayBasedIndexFromCivilIso,
   mondayOfCivilWeek,
   projectRachaWeek,
