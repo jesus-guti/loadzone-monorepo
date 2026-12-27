@@ -1,16 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StaffContext } from "@/lib/auth-context";
 
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
-  promotePainAlertToInjury: vi.fn(),
   findActiveSeasonIdForTeam: vi.fn(),
   recomputeAndPersistPlayerStreak: vi.fn(),
   syncPlayerStatusFromInjuries: vi.fn(),
   evaluateAndEmitCareAlert: vi.fn(),
   playerFindFirst: vi.fn(),
-  painAlertFindUnique: vi.fn(),
   injuryCreate: vi.fn(),
 }));
 
@@ -21,15 +18,6 @@ vi.mock("next/cache", () => ({
 vi.mock("@/lib/auth-context", () => ({
   getCurrentStaffContext: stubs.getCurrentStaffContext,
 }));
-
-vi.mock("@repo/database/promote-pain-alert", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@repo/database/promote-pain-alert")>();
-  return {
-    ...actual,
-    promotePainAlertToInjury: stubs.promotePainAlertToInjury,
-  };
-});
 
 vi.mock("@repo/database/recompute-player-streak", () => ({
   findActiveSeasonIdForTeam: stubs.findActiveSeasonIdForTeam,
@@ -48,7 +36,6 @@ vi.mock("@repo/database/care-alerts", () => ({
 vi.mock("@repo/database", () => ({
   database: {
     player: { findFirst: stubs.playerFindFirst },
-    painAlert: { findUnique: stubs.painAlertFindUnique },
     injury: {
       findFirst: vi.fn(),
       create: stubs.injuryCreate,
@@ -57,14 +44,11 @@ vi.mock("@repo/database", () => ({
   },
 }));
 
-import {
-  createInjury,
-  promotePainAlert,
-} from "@/features/injuries/actions/injury-actions";
+import { createInjury } from "@/features/injuries/actions/injury-actions";
 
 const noopPrev = { success: false } as const;
 
-function staffFixture(): StaffContext {
+function staffFixture() {
   return {
     user: { id: "user_staff" },
     membershipId: "mem_1",
@@ -75,10 +59,10 @@ function staffFixture(): StaffContext {
       timezone: "Europe/Madrid",
     },
     activeSeason: { id: "season_1" },
-  } as StaffContext;
+  };
 }
 
-describe("createInjury / promotePainAlert Care Alert contract (JES-54)", () => {
+describe("createInjury Care Alert contract", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubs.getCurrentStaffContext.mockResolvedValue(staffFixture());
@@ -101,44 +85,6 @@ describe("createInjury / promotePainAlert Care Alert contract (JES-54)", () => {
 
     expect(result).toEqual({ success: true, injuryId: "inj_1" });
     expect(stubs.injuryCreate).toHaveBeenCalledTimes(1);
-    expect(stubs.evaluateAndEmitCareAlert).not.toHaveBeenCalled();
-  });
-
-  it("promotePainAlert creates Injury via promote helper and never emits Care Alert", async () => {
-    stubs.promotePainAlertToInjury.mockResolvedValue({
-      injuryId: "inj_2",
-      painAlertId: "pa_1",
-    });
-    stubs.painAlertFindUnique.mockResolvedValue({ playerId: "player_1" });
-
-    const fd = new FormData();
-    fd.set("painAlertId", "pa_1");
-    fd.append("regionIds", "KNEE_R");
-
-    const result = await promotePainAlert(noopPrev, fd);
-
-    expect(result).toEqual({ success: true, injuryId: "inj_2" });
-    expect(stubs.promotePainAlertToInjury).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        painAlertId: "pa_1",
-        teamId: "team_1",
-        regionIds: ["KNEE_R"],
-        createdByUserId: "user_staff",
-      })
-    );
-    expect(stubs.evaluateAndEmitCareAlert).not.toHaveBeenCalled();
-    expect(stubs.revalidatePath).toHaveBeenCalledWith("/injuries");
-  });
-
-  it("promotePainAlert rejects empty region selection", async () => {
-    const fd = new FormData();
-    fd.set("painAlertId", "pa_1");
-
-    const result = await promotePainAlert(noopPrev, fd);
-
-    expect(result.success).toBe(false);
-    expect(stubs.promotePainAlertToInjury).not.toHaveBeenCalled();
     expect(stubs.evaluateAndEmitCareAlert).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,11 @@
 "use server";
 
 import { database } from "@repo/database";
+import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { actionFailure } from "@/lib/action-failure";
 import {
   ACTIVE_SEASON_COOKIE_NAME,
   getCurrentStaffContext,
@@ -14,12 +16,12 @@ import { parseCivilDate } from "../lib/season-cycle";
 async function getTeamId(): Promise<string> {
   const staffContext = await getCurrentStaffContext();
   if (!staffContext?.activeTeam) {
-    throw new Error("Equipo no encontrado");
+    throw new UserFacingError("Equipo no encontrado");
   }
   return staffContext.activeTeam.id;
 }
 
-async function persistSeason(formData: FormData): Promise<string> {
+async function persistSeason(formData: FormData): Promise<void> {
   const parsed = createSeasonSchema.safeParse({
     name: formData.get("name"),
     startDate: formData.get("startDate"),
@@ -28,21 +30,17 @@ async function persistSeason(formData: FormData): Promise<string> {
   });
 
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Datos no válidos.");
+    throw new UserFacingError(
+      parsed.error.issues[0]?.message ?? "Datos no válidos."
+    );
   }
 
   const teamId = await getTeamId();
   const startDate = parseCivilDate(parsed.data.startDate);
   const endDate = parseCivilDate(parsed.data.endDate);
   const preSeasonEnd = parseCivilDate(parsed.data.preSeasonEnd);
-  if (!startDate) {
-    throw new Error("Fechas no válidas.");
-  }
-  if (!endDate) {
-    throw new Error("Fechas no válidas.");
-  }
-  if (!preSeasonEnd) {
-    throw new Error("Fechas no válidas.");
+  if (!(startDate && endDate && preSeasonEnd)) {
+    throw new UserFacingError("Fechas no válidas.");
   }
 
   const season = await database.season.create({
@@ -67,8 +65,6 @@ async function persistSeason(formData: FormData): Promise<string> {
 
   revalidatePath("/wellness");
   revalidatePath("/");
-
-  return season.id;
 }
 
 export async function createSeason(
@@ -78,16 +74,9 @@ export async function createSeason(
   try {
     await persistSeason(formData);
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Error al crear temporada.";
-    return { success: false, error: message };
+    return actionFailure(error, "createSeason", "Error al crear temporada.");
   }
 
-  redirect("/wellness");
-}
-
-export async function createSeasonFromShell(formData: FormData): Promise<void> {
-  await persistSeason(formData);
   redirect("/wellness");
 }
 

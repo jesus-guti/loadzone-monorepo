@@ -12,9 +12,11 @@ import { toCivilDateString } from "@repo/database/recoverable-streak";
 import type { PlayerReminderConsentState } from "@repo/database/reminder-consent";
 import { optionalShirtNumberSchema } from "@repo/database/shirt-number";
 import { buildObjectKey, uploadImage } from "@repo/storage";
+import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { actionFailure } from "@/lib/action-failure";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
 import { optionalFormEntry } from "@/lib/optional-form-entry";
@@ -36,7 +38,7 @@ async function getStaffTeamContext(): Promise<{
 }> {
   const staffContext = await getCurrentStaffContext();
   if (!staffContext?.activeTeam) {
-    throw new Error("Equipo no encontrado");
+    throw new UserFacingError("Equipo no encontrado");
   }
   return {
     teamId: staffContext.activeTeam.id,
@@ -254,11 +256,11 @@ export async function updatePlayerPhoto(
     const file = formData.get("file");
 
     if (typeof playerId !== "string" || playerId.length === 0) {
-      return { success: false, error: "Jugador no válido." };
+      throw new UserFacingError("Jugador no válido.");
     }
 
     if (!(file instanceof File)) {
-      return { success: false, error: "Selecciona una imagen válida." };
+      throw new UserFacingError("Selecciona una imagen válida.");
     }
 
     const teamId = await getTeamId();
@@ -272,7 +274,7 @@ export async function updatePlayerPhoto(
     });
 
     if (!player) {
-      return { success: false, error: "Jugador no encontrado." };
+      throw new UserFacingError("Jugador no encontrado.");
     }
 
     const imageUpload = await uploadImage({
@@ -302,12 +304,10 @@ export async function updatePlayerPhoto(
       imageUrl: imageUpload.url,
     };
   } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo subir la foto del jugador.",
-    };
+    return actionFailure(
+      error,
+      "updatePlayerPhoto",
+      "No se pudo subir la foto del jugador."
+    );
   }
 }

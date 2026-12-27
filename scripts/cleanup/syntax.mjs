@@ -1,9 +1,38 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { sources } from "./ratchet.mjs";
 
 const sourcePattern =
   /(?:^|\/)(?:__tests__|e2e|test|scripts|prototype)\/|\.(?:test|spec|config|d)\.[^.]+$/;
+const routePattern =
+  /^apps\/[^/]+\/(?:src\/)?app\/(?:.*\/)?route\.[cm]?[jt]sx?$/;
+const serverDirective = /^(?:"use server"|'use server')$/;
+
+function isServerBoundary(file) {
+  if (routePattern.test(file)) {
+    return true;
+  }
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest
+  );
+  for (const statement of source.statements) {
+    if (
+      !(
+        ts.isExpressionStatement(statement) &&
+        ts.isStringLiteral(statement.expression)
+      )
+    ) {
+      return false;
+    }
+    if (serverDirective.test(statement.expression.getText(source))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const emptyBlock = {
   kind: "statement_block",
@@ -48,12 +77,14 @@ const rules = {
       ],
     },
   },
+  G03: { pattern: "$E instanceof Error ? $E.message : $F" },
 };
 const messages = {
   F04: "Distinguish missing, cleared and supplied fields. For nullable updates write null on clear, omit only a missing key and preserve numeric zero.",
   F09: "Await or return this promise, or handle rejection explicitly. Restore pending state in finally and retain the user's input for retry.",
   F11: "Use an inferred Prisma selection or a validated value. Narrow unknown at the boundary and remove the assertion, including any intermediate cast.",
   F12: "Derive render state or reset it on the owning key. Synchronize external work in an effect with complete dependencies and cancel pending timers.",
+  G03: 'Never return a caught error\'s message. Throw UserFacingError("texto en español") for expected failures, return its message only after instanceof UserFacingError, report everything else and return a fixed Spanish sentence.',
 };
 const config = ["TypeScript", "Tsx", "JavaScript"]
   .flatMap((language) =>
@@ -96,8 +127,10 @@ if (!Array.isArray(matches) || (scan.status === 1 && matches.length === 0)) {
   throw new Error("Incomplete ast-grep scan");
 }
 for (const { file, ruleId, range, message } of matches) {
-  console.error(
-    `${file}:${range.start.line + 1} ${ruleId.split("-")[0]} ${message}`
-  );
+  const [id] = ruleId.split("-");
+  if (id === "G03" && !isServerBoundary(file)) {
+    continue;
+  }
+  console.error(`${file}:${range.start.line + 1} ${id} ${message}`);
   process.exitCode = 1;
 }

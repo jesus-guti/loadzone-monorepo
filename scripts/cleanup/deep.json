@@ -11,9 +11,6 @@
   "apps/app/__tests__/markdown-links.test.ts": {
     "@typescript-eslint/no-floating-promises 940037cdf40a4e49": 1
   },
-  "apps/app/__tests__/promote-pain-alert-contract.test.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion 163b149eec0bfa50": 1
-  },
   "apps/app/__tests__/wellness-csv-answer-text.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 406843f09246f685": 1
   },
