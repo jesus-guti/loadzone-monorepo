@@ -331,6 +331,7 @@ async function saveCheckIn(
 
   await persistSubmission(parsed, { physioAlert });
   const streak = await recomputeAndPersistPlayerStreak(
+    database,
     parsed.ctx.playerId
   ).catch(() => {
     console.error("Check-in saved but streak calculation failed");

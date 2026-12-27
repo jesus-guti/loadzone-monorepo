@@ -122,7 +122,7 @@ export type SyncPlayerStatusOptions = {
 };
 
 export async function syncPlayerStatusFromInjuries(
-  db: InjuryStatusDbClient,
+  db: InjuryStatusDbClient & { readonly $transaction?: never },
   playerId: string,
   options: SyncPlayerStatusOptions
 ): Promise<PlayerStatus | null> {

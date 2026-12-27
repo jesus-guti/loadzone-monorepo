@@ -179,26 +179,6 @@ export async function updatePlayer(
       nextConsentState = "ELIGIBLE";
     }
 
-    const todayCivil = toCivilDateString(new Date(), timeZone);
-    const hasActiveInjury = await playerHasActiveInjury(
-      database,
-      parsed.data.id,
-      todayCivil,
-      timeZone
-    );
-    if (
-      isPlayerStatusOverrideBlocked({
-        hasActiveInjury,
-        requestedStatus: parsed.data.status as PlayerStatus,
-      })
-    ) {
-      return {
-        success: false,
-        error:
-          "No se puede cambiar el estado mientras haya una lesión abierta. Cierra la lesión primero.",
-      };
-    }
-
     await database.$transaction(async (tx) => {
       await tx.player.update({
         where: { id: parsed.data.id, teamId },
@@ -217,6 +197,23 @@ export async function updatePlayer(
         },
       });
 
+      const hasActiveInjury = await playerHasActiveInjury(
+        tx,
+        parsed.data.id,
+        toCivilDateString(new Date(), timeZone),
+        timeZone
+      );
+      if (
+        isPlayerStatusOverrideBlocked({
+          hasActiveInjury,
+          requestedStatus: parsed.data.status,
+        })
+      ) {
+        throw new UserFacingError(
+          "No se puede cambiar el estado mientras haya una lesión abierta. Cierra la lesión primero."
+        );
+      }
+
       if (action === "REVOKE_SUPERVISION") {
         await tx.pushSubscription.deleteMany({
           where: { playerId: parsed.data.id },
@@ -226,11 +223,12 @@ export async function updatePlayer(
 
     revalidatePath("/players");
     revalidatePath(`/players/${parsed.data.id}`);
-  } catch {
-    return {
-      success: false,
-      error: "No se pudo guardar el jugador. Inténtalo de nuevo.",
-    };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "updatePlayer",
+      "No se pudo guardar el jugador. Inténtalo de nuevo."
+    );
   }
 
   redirect("/players");

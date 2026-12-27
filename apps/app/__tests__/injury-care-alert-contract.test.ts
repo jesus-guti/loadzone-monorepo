@@ -34,11 +34,11 @@ vi.mock("@repo/database/care-alerts", () => ({
 vi.mock("@repo/database", () => ({
   database: {
     player: { findFirst: stubs.playerFindFirst },
-    injury: {
-      findFirst: vi.fn(),
-      create: stubs.injuryCreate,
-      update: vi.fn(),
-    },
+    $transaction: (operation: (tx: object) => Promise<unknown>) =>
+      operation({
+        $queryRaw: vi.fn(),
+        injury: { create: stubs.injuryCreate },
+      }),
   },
 }));
 

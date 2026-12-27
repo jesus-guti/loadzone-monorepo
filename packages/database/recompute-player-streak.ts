@@ -1,4 +1,4 @@
-import { database } from "./client";
+import type { Prisma } from "./generated/client";
 import { mapInjuryRowsToIntervals } from "./injury-status";
 import {
   civilDateToUtcMidnight,
@@ -38,9 +38,10 @@ function playerOnSession(args: {
  * Lazy miss: incomplete "today" is omitted until completed, excused, or a later day closes it.
  */
 export async function recomputeAndPersistPlayerStreak(
+  db: Prisma.TransactionClient,
   playerId: string
 ): Promise<PersistStreakResult | null> {
-  const player = await database.player.findUnique({
+  const player = await db.player.findUnique({
     where: { id: playerId },
     select: {
       id: true,
@@ -69,7 +70,7 @@ export async function recomputeAndPersistPlayerStreak(
   const timeZone = player.team.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), timeZone);
   const todayDate = civilDateToUtcMidnight(todayCivil);
-  const season = await findSeasonForTeamOnDate(player.teamId, todayDate);
+  const season = await findSeasonForTeamOnDate(db, player.teamId, todayDate);
 
   if (!season) {
     return null;
@@ -92,7 +93,7 @@ export async function recomputeAndPersistPlayerStreak(
       longestStreak: player.longestStreak,
       baseline,
     });
-    await database.player.update({
+    await db.player.update({
       where: { id: player.id },
       data: {
         currentStreak: empty.currentStreak,
@@ -108,7 +109,7 @@ export async function recomputeAndPersistPlayerStreak(
   const rangeEndExclusive = new Date(todayDate.getTime() + 24 * 60 * 60 * 1000);
 
   // Session startsAt is absolute; widen fetch slightly then filter by team civil day.
-  const sessions = await database.teamSession.findMany({
+  const sessions = await db.teamSession.findMany({
     where: {
       teamId: player.teamId,
       status: { not: "CANCELLED" },
@@ -193,7 +194,7 @@ export async function recomputeAndPersistPlayerStreak(
 
   const expectedDates = [...dayBuckets.keys()].sort(compareCivilDates);
 
-  const entries = await database.dailyEntry.findMany({
+  const entries = await db.dailyEntry.findMany({
     where: {
       playerId: player.id,
       date: {
@@ -212,7 +213,7 @@ export async function recomputeAndPersistPlayerStreak(
     entries.map((entry) => [toCivilDateString(entry.date, "UTC"), entry])
   );
 
-  const excuses = await database.excusedAbsence.findMany({
+  const excuses = await db.excusedAbsence.findMany({
     where: {
       playerId: player.id,
       date: {
@@ -228,7 +229,7 @@ export async function recomputeAndPersistPlayerStreak(
   );
 
   // Official Injury intervals only — never PainAlert (JES-32 / JES-53).
-  const injuries = await database.injury.findMany({
+  const injuries = await db.injury.findMany({
     where: { playerId: player.id, deletedAt: null },
     select: {
       startDate: true,
@@ -283,7 +284,7 @@ export async function recomputeAndPersistPlayerStreak(
     baseline,
   });
 
-  await database.player.update({
+  await db.player.update({
     where: { id: player.id },
     data: {
       currentStreak: result.currentStreak,
@@ -296,8 +297,12 @@ export async function recomputeAndPersistPlayerStreak(
   return { ...result, seasonId: season.id, openGraceDate };
 }
 
-export function findSeasonForTeamOnDate(teamId: string, date: Date) {
-  return database.season.findFirst({
+export function findSeasonForTeamOnDate(
+  db: Prisma.TransactionClient,
+  teamId: string,
+  date: Date
+) {
+  return db.season.findFirst({
     where: {
       teamId,
       startDate: { lte: date },

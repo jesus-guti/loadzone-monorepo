@@ -7,6 +7,10 @@ import {
 
 const db = vi.hoisted(() => ({
   selectedSeason: "current",
+  $queryRaw: vi.fn(),
+  $transaction: (
+    operation: (tx: object) => Promise<unknown>
+  ): Promise<unknown> => operation(db),
   player: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   season: { findFirst: vi.fn() },
   injury: {

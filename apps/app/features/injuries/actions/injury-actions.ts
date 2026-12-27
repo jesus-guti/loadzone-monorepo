@@ -2,18 +2,18 @@
 
 import { database } from "@repo/database";
 import { BODY_REGION_IDS } from "@repo/database/body-region-catalog";
-import { syncPlayerStatusFromInjuries } from "@repo/database/injury-status";
+import { changePlayerInjuries } from "@repo/database/change-player-injuries";
 import {
   injuryNotDeletedWhere,
   softDeleteInjuryRecord,
 } from "@repo/database/injury-visibility";
-import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   civilDateToUtcMidnight,
   compareCivilDates,
 } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { actionFailure } from "@/lib/action-failure";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
 
@@ -95,9 +95,6 @@ function revalidateInjuryPaths(playerId: string): void {
   revalidatePath("/players");
 }
 
-/**
- * Create a staff Injury with ≥1 BodyRegion. Derives Lesionado via JES-50 helpers.
- */
 export async function createInjury(
   _prev: InjuryActionResult,
   formData: FormData
@@ -144,24 +141,26 @@ export async function createInjury(
       return { success: false, error: "Jugador no encontrado." };
     }
 
-    const injuryArgs = {
-      data: {
-        playerId: player.id,
-        teamId,
-        startDate: civilDateToUtcMidnight(parsed.data.startDate),
-        cause: parsed.data.cause,
-        regionDetail: optionalDetail(parsed.data.regionDetail) ?? null,
-        createdByUserId: staffContext.user.id,
-        regions: {
-          create: parsed.data.regionIds.map((regionId) => ({ regionId })),
-        },
-      },
-      select: { id: true } as const,
-    };
     const { painAlertId } = parsed.data;
-    const injury = painAlertId
-      ? await database.$transaction(async (tx) => {
-          const createdInjury = await tx.injury.create(injuryArgs);
+    const injury = await changePlayerInjuries(
+      database,
+      { id: player.id, timeZone },
+      async (tx) => {
+        const createdInjury = await tx.injury.create({
+          data: {
+            playerId: player.id,
+            teamId,
+            startDate: civilDateToUtcMidnight(parsed.data.startDate),
+            cause: parsed.data.cause,
+            regionDetail: optionalDetail(parsed.data.regionDetail) ?? null,
+            createdByUserId: staffContext.user.id,
+            regions: {
+              create: parsed.data.regionIds.map((regionId) => ({ regionId })),
+            },
+          },
+          select: { id: true },
+        });
+        if (painAlertId) {
           const { count } = await tx.painAlert.updateMany({
             where: {
               id: painAlertId,
@@ -175,23 +174,22 @@ export async function createInjury(
           if (count !== 1) {
             throw new Error("Could not link the pain alert to the new injury.");
           }
-          return createdInjury;
-        })
-      : await database.injury.create(injuryArgs);
-
-    await syncPlayerStatusFromInjuries(database, player.id, { timeZone });
-    await recomputeAndPersistPlayerStreak(player.id);
+        }
+        return createdInjury;
+      }
+    );
     revalidateInjuryPaths(player.id);
 
     return { success: true, injuryId: injury.id };
-  } catch {
-    return { success: false, error: "No se pudo guardar la lesión." };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "createInjury",
+      "No se pudo guardar la lesión."
+    );
   }
 }
 
-/**
- * Update Injury fields/regions. Closed episodes keep endDate (use reopenInjury).
- */
 export async function updateInjury(
   _prev: InjuryActionResult,
   formData: FormData
@@ -239,42 +237,41 @@ export async function updateInjury(
       }
     }
 
-    await database.$transaction([
-      database.injuryBodyRegion.deleteMany({
-        where: { injuryId: existing.id },
-      }),
-      database.injuryBodyRegion.createMany({
-        data: parsed.data.regionIds.map((regionId) => ({
-          injuryId: existing.id,
-          regionId,
-        })),
-      }),
-      database.injury.update({
-        where: { id: existing.id },
-        data: {
-          startDate: civilDateToUtcMidnight(parsed.data.startDate),
-          cause: parsed.data.cause,
-          regionDetail: parsed.data.regionDetail,
-        },
-      }),
-    ]);
-
-    await syncPlayerStatusFromInjuries(database, existing.playerId, {
-      timeZone,
-    });
-    await recomputeAndPersistPlayerStreak(existing.playerId);
+    const startDate = civilDateToUtcMidnight(parsed.data.startDate);
+    await changePlayerInjuries(
+      database,
+      { id: existing.playerId, timeZone },
+      (tx) =>
+        tx.injury.update({
+          where: {
+            id: existing.id,
+            teamId,
+            ...injuryNotDeletedWhere,
+            OR: [{ endDate: null }, { endDate: { gte: startDate } }],
+          },
+          data: {
+            startDate,
+            cause: parsed.data.cause,
+            regionDetail: parsed.data.regionDetail,
+            regions: {
+              deleteMany: {},
+              create: parsed.data.regionIds.map((regionId) => ({ regionId })),
+            },
+          },
+        })
+    );
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
-  } catch {
-    return { success: false, error: "No se pudo actualizar la lesión." };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "updateInjury",
+      "No se pudo actualizar la lesión."
+    );
   }
 }
 
-/**
- * Dar de alta — sets inclusive endDate for calendar coverage; last open
- * episode close clears Lesionado (status uses open rows only).
- */
 export async function closeInjury(
   _prev: InjuryActionResult,
   formData: FormData
@@ -317,26 +314,33 @@ export async function closeInjury(
       };
     }
 
-    await database.injury.update({
-      where: { id: existing.id },
-      data: { endDate: civilDateToUtcMidnight(parsed.data.endDate) },
-    });
-
-    await syncPlayerStatusFromInjuries(database, existing.playerId, {
-      timeZone,
-    });
-    await recomputeAndPersistPlayerStreak(existing.playerId);
+    const endDate = civilDateToUtcMidnight(parsed.data.endDate);
+    await changePlayerInjuries(
+      database,
+      { id: existing.playerId, timeZone },
+      (tx) =>
+        tx.injury.update({
+          where: {
+            id: existing.id,
+            teamId,
+            ...injuryNotDeletedWhere,
+            startDate: { lte: endDate },
+          },
+          data: { endDate },
+        })
+    );
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
-  } catch {
-    return { success: false, error: "No se pudo dar de alta la lesión." };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "closeInjury",
+      "No se pudo dar de alta la lesión."
+    );
   }
 }
 
-/**
- * Reabrir — clears endDate; recalculates status.
- */
 export async function reopenInjury(
   _prev: InjuryActionResult,
   formData: FormData
@@ -370,27 +374,27 @@ export async function reopenInjury(
       return { success: false, error: "No tienes acceso a esta lesión." };
     }
 
-    await database.injury.update({
-      where: { id: existing.id },
-      data: { endDate: null },
-    });
-
-    await syncPlayerStatusFromInjuries(database, existing.playerId, {
-      timeZone,
-    });
-    await recomputeAndPersistPlayerStreak(existing.playerId);
+    await changePlayerInjuries(
+      database,
+      { id: existing.playerId, timeZone },
+      (tx) =>
+        tx.injury.update({
+          where: { id: existing.id, teamId, ...injuryNotDeletedWhere },
+          data: { endDate: null },
+        })
+    );
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
-  } catch {
-    return { success: false, error: "No se pudo reabrir la lesión." };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "reopenInjury",
+      "No se pudo reabrir la lesión."
+    );
   }
 }
 
-/**
- * Remove an open or closed Injury. Pain Alerts that pointed at it keep the
- * aviso (promotedInjuryId is cleared). Recalculates Lesionado / streak.
- */
 export async function deleteInjury(
   _prev: InjuryActionResult,
   formData: FormData
@@ -424,17 +428,20 @@ export async function deleteInjury(
       return { success: false, error: "No tienes acceso a esta lesión." };
     }
 
-    await softDeleteInjuryRecord(database, existing.id);
-
-    await syncPlayerStatusFromInjuries(database, existing.playerId, {
-      timeZone,
-    });
-    await recomputeAndPersistPlayerStreak(existing.playerId);
+    await changePlayerInjuries(
+      database,
+      { id: existing.playerId, timeZone },
+      (tx) => softDeleteInjuryRecord(tx, existing.id)
+    );
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
-  } catch {
-    return { success: false, error: "No se pudo eliminar la lesión." };
+  } catch (error) {
+    return actionFailure(
+      error,
+      "deleteInjury",
+      "No se pudo eliminar la lesión."
+    );
   }
 }
 

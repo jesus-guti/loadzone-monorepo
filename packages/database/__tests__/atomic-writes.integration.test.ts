@@ -12,8 +12,11 @@ import {
 import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
 import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
 import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
+import { changePlayerInjuries } from "../change-player-injuries";
 import { ensureLiveQuestionnaireVersion } from "../check-in-questionnaire-store";
-import { PrismaClient } from "../generated/client";
+import { type Prisma, PrismaClient } from "../generated/client";
+import { playerHasActiveInjury } from "../injury-status";
+import { recomputeAndPersistPlayerStreak } from "../recompute-player-streak";
 import {
   acceptStaffInvitation,
   changeMembershipRole,
@@ -282,6 +285,15 @@ vi.mock(import("../../push-notifications/send"), async (importOriginal) => ({
   sendPushToPlayer: hooks.send,
   sendPushToTeam: vi.fn(),
 }));
+vi.mock(import("../recompute-player-streak"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    recomputeAndPersistPlayerStreak: vi.fn(
+      actual.recomputeAndPersistPlayerStreak
+    ),
+  };
+});
 
 async function pushFixture() {
   const slug = randomUUID();
@@ -750,4 +762,118 @@ it("keeps a last coordinator when a transfer and a demotion overlap", async () =
       ? transferMembership(db, move)
       : changeMembershipRole(db, demotion);
   await expect(retry).rejects.toMatchObject({ code: "LAST_COORDINATOR" });
+});
+
+async function injuryFixture() {
+  const slug = randomUUID();
+  cleanup(async () => {
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const { id, teamId } = await db.player.create({
+    data: {
+      name: "Player",
+      team: {
+        create: {
+          name: "Team",
+          timezone: "UTC",
+          club: { create: { name: "Club", slug } },
+          seasons: {
+            create: {
+              name: "Season",
+              startDate: new Date("2020-01-01"),
+              endDate: new Date("2100-01-01"),
+            },
+          },
+        },
+      },
+    },
+  });
+  const register = (tx: Prisma.TransactionClient) =>
+    tx.injury.create({
+      data: {
+        playerId: id,
+        teamId,
+        startDate: new Date("2026-01-01"),
+        cause: "Fixture",
+        regions: { create: { regionId: "KNEE_R" } },
+      },
+    });
+  const state = async () => {
+    const player = await db.player.findUniqueOrThrow({
+      where: { id },
+      include: { injuries: true },
+    });
+    return { status: player.status, injuries: player.injuries.length };
+  };
+  return { player: { id, timeZone: "UTC" }, register, state };
+}
+
+async function waitForBlockedWriter() {
+  await vi.waitFor(async () => {
+    const [locks] = await db.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted
+    `;
+    if (locks?.waiting !== 1) {
+      throw new Error("Expected one writer waiting for the player row");
+    }
+  });
+}
+
+it("rolls back an injury when the last write fails and saves it once on retry", async () => {
+  const { player, register, state } = await injuryFixture();
+  vi.mocked(recomputeAndPersistPlayerStreak).mockImplementationOnce(
+    async (tx, playerId) => {
+      await tx.player.update({
+        where: { id: playerId },
+        data: { currentStreak: 0 },
+      });
+      throw new Error("injected streak failure");
+    }
+  );
+  await expect(changePlayerInjuries(db, player, register)).rejects.toThrow(
+    "injected streak failure"
+  );
+  expect(await state()).toEqual({ status: "AVAILABLE", injuries: 0 });
+  await changePlayerInjuries(db, player, register);
+  expect(await state()).toEqual({ status: "INJURED", injuries: 1 });
+});
+
+it("clears the injured status when the last two injuries close at the same time", async () => {
+  const { player, register, state } = await injuryFixture();
+  const first = await changePlayerInjuries(db, player, register);
+  const second = await changePlayerInjuries(db, player, register);
+  const close = (id: string) => (tx: Prisma.TransactionClient) =>
+    tx.injury.update({ where: { id }, data: { endDate: new Date() } });
+
+  const { overlapping } = await changePlayerInjuries(db, player, async (tx) => {
+    await close(first.id)(tx);
+    const pending = changePlayerInjuries(db, player, close(second.id));
+    await waitForBlockedWriter();
+    return { overlapping: pending };
+  });
+  await overlapping;
+  expect(await state()).toEqual({ status: "AVAILABLE", injuries: 2 });
+});
+
+it("marks the player injured when an injury overlaps a status edit", async () => {
+  const { player, register, state } = await injuryFixture();
+  await db.player.update({
+    where: { id: player.id },
+    data: { status: "INJURED" },
+  });
+
+  const { overlapping } = await db.$transaction(async (tx) => {
+    await tx.player.update({
+      where: { id: player.id },
+      data: { status: "AVAILABLE" },
+    });
+    expect(
+      await playerHasActiveInjury(tx, player.id, "2026-01-01", "UTC")
+    ).toBe(false);
+    const pending = changePlayerInjuries(db, player, register);
+    await waitForBlockedWriter();
+    return { overlapping: pending };
+  });
+  await overlapping;
+  expect(await state()).toEqual({ status: "INJURED", injuries: 1 });
 });

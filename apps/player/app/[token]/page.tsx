@@ -202,7 +202,10 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
   });
   const timeZone = player.team.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), timeZone);
-  const streakWrite = await recomputeAndPersistPlayerStreak(player.id);
+  const streakWrite = await recomputeAndPersistPlayerStreak(
+    database,
+    player.id
+  );
   const activeSeasonId = streakWrite?.seasonId ?? null;
   const displayStreak = effectiveCurrentStreak({
     currentStreak: streakWrite?.currentStreak ?? player.currentStreak,
