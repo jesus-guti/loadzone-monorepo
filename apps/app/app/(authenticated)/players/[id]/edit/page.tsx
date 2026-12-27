@@ -18,7 +18,9 @@ type EditPlayerPageProperties = {
 const EditPlayerPage = async ({ params }: EditPlayerPageProperties) => {
   const { id } = await params;
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) notFound();
+  if (!staffContext?.activeTeam) {
+    notFound();
+  }
 
   const player = await database.player.findUnique({
     where: { id, teamId: staffContext.activeTeam.id },
@@ -38,7 +40,9 @@ const EditPlayerPage = async ({ params }: EditPlayerPageProperties) => {
     },
   });
 
-  if (!player) notFound();
+  if (!player) {
+    notFound();
+  }
 
   const dateOfBirth =
     player.dateOfBirth === null

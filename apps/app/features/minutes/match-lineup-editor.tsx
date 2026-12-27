@@ -62,11 +62,26 @@ const POINTER_DRAG_OPTIONS: {
 };
 
 const SILENT_LINEUP_ANNOUNCEMENTS = {
-  onDragStart(): undefined {},
-  onDragOver(): undefined {},
-  onDragEnd(): undefined {},
-  onDragCancel(): undefined {},
+  onDragStart(): undefined {
+    /* intentionally empty */
+  },
+  onDragOver(): undefined {
+    /* intentionally empty */
+  },
+  onDragEnd(): undefined {
+    /* intentionally empty */
+  },
+  onDragCancel(): undefined {
+    /* intentionally empty */
+  },
 };
+
+function toggleId(current: string | null, id: string): string | null {
+  if (current === id) {
+    return null;
+  }
+  return id;
+}
 
 const BENCH_BUTTON_CLASS =
   "flex min-h-11 min-w-0 flex-col items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -90,10 +105,9 @@ export type MatchLineupEditorProps = {
 };
 
 function useChangeClock(startsAt: string, now: Date | undefined): Date {
-  const [clock, setClock] = useState<Date>(() => now ?? new Date());
+  const [clock, setClock] = useState<Date>(() => new Date());
   useEffect(() => {
     if (now) {
-      setClock(now);
       return;
     }
     const delay = new Date(startsAt).getTime() - Date.now();
@@ -107,7 +121,7 @@ function useChangeClock(startsAt: string, now: Date | undefined): Date {
       window.clearTimeout(id);
     };
   }, [now, startsAt]);
-  return clock;
+  return now ?? clock;
 }
 
 const DEFAULT_CHANGE_MINUTE = 60;
@@ -232,8 +246,8 @@ function DraggableBenchButton(props: {
       type="button"
       {...listeners}
       aria-pressed={props.pressed}
-      className={cn(BENCH_BUTTON_CLASS, isDragging && "opacity-40")}
-      data-drag-source={isDragging ? "true" : undefined}
+      className={cn(BENCH_BUTTON_CLASS, isDragging ? "opacity-40" : null)}
+      {...(isDragging ? { "data-drag-source": "true" } : {})}
       data-lineup-draggable="true"
       onClick={props.onPress}
     >
@@ -427,22 +441,32 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
 
   async function save(): Promise<void> {
     setPending(true);
-    const result = await saveMatchLineup({
-      sessionId: props.sessionId,
-      formation,
-      starterIds,
-      benchIds: [...bench],
-      substitutions: subs,
-    });
-    setPending(false);
-    setMessage(
-      result.success ? "Alineación guardada" : (result.error ?? "Error")
-    );
+    try {
+      const result = await saveMatchLineup({
+        sessionId: props.sessionId,
+        formation,
+        starterIds,
+        benchIds: [...bench],
+        substitutions: subs,
+      });
+      setMessage(
+        result.success ? "Alineación guardada" : (result.error ?? "Error")
+      );
+    } catch {
+      setMessage("Error");
+    } finally {
+      setPending(false);
+    }
   }
 
+  const canAddChange = outReady && inReady;
   const outsideEleven = props.players.filter(
     (player) => !slots.includes(player.id)
   );
+
+  const benchIds: readonly string[] = editing
+    ? outsideEleven.map((player) => player.id)
+    : bench;
 
   function dragChip(id: string): PlayerChip {
     const face = chip(id);
@@ -463,7 +487,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
       <div className="flex items-center justify-between gap-3">
         <select
           aria-label="Sistema de juego"
-          className="h-11 rounded-sm border border-border-secondary bg-bg-primary px-3 font-semibold"
+          className="h-9 rounded-lg border border-border-secondary bg-bg-primary px-2.5 font-medium text-sm"
           onChange={(event) => {
             const next = FORMATIONS.find((item) => item === event.target.value);
             if (next) {
@@ -482,7 +506,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           {starterIds.length}/{STARTER_COUNT}
         </span>
         <Button
-          className="h-11"
+          className="h-9"
           onClick={() => {
             setEditing((current) => !current);
             setOutId(null);
@@ -511,10 +535,10 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             if (id === null) {
               setOpenSlot(index);
             } else if (now.onPitch.has(id)) {
-              setOutId((current) => (current === id ? null : id));
+              setOutId((current) => toggleId(current, id));
             }
           }}
-          selectedId={changesOpen && outReady ? outId : null}
+          selectedId={changesOpen === true && outReady ? outId : null}
           slots={slots}
         />
 
@@ -527,47 +551,45 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
             </p>
           ) : null}
           <div className="grid grid-cols-3 gap-2">
-            {(editing ? outsideEleven.map((player) => player.id) : bench).map(
-              (id) => {
-                const onBench = bench.includes(id);
-                const selected = editing ? onBench : inReady && inId === id;
-                // A substitute on the pitch is picked here to leave again.
-                const onPitch = changesOpen && !editing && now.onPitch.has(id);
-                const pressed = selected || (onPitch && outId === id);
-                const face = chip(id);
-                return (
-                  <BenchPlayerButton
-                    chip={{
-                      ...face,
-                      detail: editing
-                        ? onBench
-                          ? "Banquillo"
-                          : "Fuera"
-                        : face.detail,
-                    }}
-                    drag={dragEnabled}
-                    key={id}
-                    onPress={() => {
-                      if (editing) {
-                        setBench((current) =>
-                          onBench
-                            ? current.filter((item) => item !== id)
-                            : [...current, id]
-                        );
-                      } else if (!changesOpen) {
-                        return;
-                      } else if (onPitch) {
-                        setOutId((current) => (current === id ? null : id));
-                      } else if (now.available.has(id)) {
-                        setInId((current) => (current === id ? null : id));
-                      }
-                    }}
-                    playerId={id}
-                    pressed={pressed}
-                  />
-                );
+            {benchIds.map((id) => {
+              const onBench = bench.includes(id);
+              const selected = editing ? onBench : inId === id && inReady;
+              // A substitute on the pitch is picked here to leave again.
+              const onPitch = !editing && changesOpen && now.onPitch.has(id);
+              const pressed = selected || (outId === id && onPitch);
+              const face = chip(id);
+              let detail = face.detail;
+              if (editing) {
+                detail = onBench ? "Banquillo" : "Fuera";
               }
-            )}
+              return (
+                <BenchPlayerButton
+                  chip={{
+                    ...face,
+                    detail,
+                  }}
+                  drag={dragEnabled}
+                  key={id}
+                  onPress={() => {
+                    if (editing) {
+                      setBench((current) =>
+                        onBench
+                          ? current.filter((item) => item !== id)
+                          : [...current, id]
+                      );
+                    } else if (!changesOpen) {
+                      return;
+                    } else if (onPitch) {
+                      setOutId((current) => toggleId(current, id));
+                    } else if (now.available.has(id)) {
+                      setInId((current) => toggleId(current, id));
+                    }
+                  }}
+                  playerId={id}
+                  pressed={pressed}
+                />
+              );
+            })}
           </div>
           {!editing && bench.length === 0 ? (
             <p className="text-sm text-text-secondary">
@@ -577,7 +599,7 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
         </Section>
       </LineupDragRoot>
 
-      {changesOpen && !editing ? (
+      {!editing && changesOpen ? (
         <div className="flex flex-col gap-2 rounded-md border border-border-secondary bg-bg-secondary p-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <p className="min-w-0 rounded-sm border border-border-primary border-dashed bg-bg-primary p-2">
@@ -604,14 +626,14 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           <div className="flex gap-2">
             <Button
               className="h-11 flex-1"
-              disabled={!(outReady && inReady)}
+              disabled={!canAddChange}
               onClick={() => addChange(inId)}
               type="button"
             >
               Anotar cambio
             </Button>
             <Button
-              className="h-11"
+              className="h-9"
               disabled={!outReady}
               onClick={() => addChange(null)}
               type="button"
@@ -678,23 +700,16 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
 
       <div className="sticky bottom-0 z-10 flex flex-col gap-1 bg-bg-primary py-2">
         {changeError || message ? (
-          <p className="text-sm" role="status">
-            {changeError ?? message}
-          </p>
+          <output className="block text-sm">{changeError ?? message}</output>
         ) : null}
         <Button
-          className="h-11"
+          className="h-9"
           disabled={
             pending ||
             starterIds.length !== STARTER_COUNT ||
             changeError !== null
           }
-          onClick={() => {
-            save().catch(() => {
-              setPending(false);
-              setMessage("Error");
-            });
-          }}
+          onClick={save}
           type="button"
         >
           Guardar alineación

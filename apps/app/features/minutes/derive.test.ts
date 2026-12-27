@@ -1,4 +1,3 @@
-import { resolveLoadMinutes } from "@repo/database/session-minutes";
 import { describe, expect, it } from "vitest";
 import {
   FORMATION_LABEL,
@@ -101,35 +100,6 @@ describe("shouldPromptMinutes", () => {
     expect(shouldPromptMinutes({ hour: 21, promptHour: 20, sessions })).toBe(
       true
     );
-  });
-});
-
-describe("resolveLoadMinutes", () => {
-  it("prefers match minutes, then shared minutes, then check-in duration", () => {
-    expect(
-      resolveLoadMinutes({
-        sessionType: "MATCH",
-        minutesPlayed: 70,
-        sharedMinutes: null,
-        checkInDuration: 40,
-      })
-    ).toBe(70);
-    expect(
-      resolveLoadMinutes({
-        sessionType: "TRAINING",
-        minutesPlayed: null,
-        sharedMinutes: 80,
-        checkInDuration: 40,
-      })
-    ).toBe(80);
-    expect(
-      resolveLoadMinutes({
-        sessionType: null,
-        minutesPlayed: null,
-        sharedMinutes: null,
-        checkInDuration: 40,
-      })
-    ).toBe(40);
   });
 });
 

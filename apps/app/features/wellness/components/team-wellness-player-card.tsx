@@ -19,28 +19,28 @@ import { StreakFireIcon } from "@repo/design-system/components/streak-fire-icon"
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import Link from "next/link";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessColumn } from "@/lib/wellness-columns";
 import type { WellnessLimits } from "@/lib/wellness-limits";
+import { WellnessResult } from "./team-wellness-comparison-metrics";
 import {
+  columnValue,
   getDailyPlayerState,
   getInitials,
   getInjuryLabel,
   getLatestEntry,
   getWellnessAlerts,
+  resultLabel,
 } from "./team-wellness-workspace.utils";
-import {
-  EnergyScale,
-  RecoveryScale,
-  RpeScale,
-  SorenessScale,
-} from "./wellness-scales";
 
 type TeamWellnessPlayerCardProperties = {
+  readonly columns: readonly WellnessColumn[];
   readonly player: TeamWellnessPlayer;
   readonly wellnessLimits?: WellnessLimits | null;
 };
 
 export function TeamWellnessPlayerCard({
   player,
+  columns,
   wellnessLimits,
 }: TeamWellnessPlayerCardProperties) {
   const entry = getLatestEntry(player);
@@ -49,12 +49,8 @@ export function TeamWellnessPlayerCard({
   const hasPhysio = Boolean(entry?.physioAlert);
   const showAvatarBadge = state === "ALERT" || Boolean(injuryLabel);
   const wellnessAlerts = getWellnessAlerts(entry, wellnessLimits);
-  const hasEntryMetrics = Boolean(
-    entry &&
-      (entry.recovery !== null ||
-        entry.energy !== null ||
-        entry.soreness !== null ||
-        entry.rpe !== null)
+  const results = columns.filter(
+    (column) => columnValue(entry, column) !== null
   );
   const avatarBadgeIcon = injuryLabel ? (
     <ShieldWarningIcon className="size-3 text-premium" />
@@ -67,7 +63,7 @@ export function TeamWellnessPlayerCard({
       className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
       href={`/players/${player.id}`}
     >
-      <Card className="flex h-full flex-col gap-3 rounded-none border-0 bg-bg-tertiary p-4 ring-0 shadow-none">
+      <Card className="flex h-full flex-col gap-3 rounded-none border-0 bg-bg-tertiary p-4 shadow-none ring-0">
         <CardHeader className="flex flex-col items-start gap-2 rounded-none px-0 pb-0">
           <div className="relative shrink-0">
             <Avatar className="size-16 border border-border-tertiary">
@@ -78,17 +74,17 @@ export function TeamWellnessPlayerCard({
                   src={player.imageUrl}
                 />
               ) : null}
-              <AvatarFallback className="bg-bg-secondary text-base font-semibold text-text-primary">
+              <AvatarFallback className="bg-bg-secondary font-semibold text-base text-text-primary">
                 {getInitials(player.name)}
               </AvatarFallback>
             </Avatar>
             {showAvatarBadge ? (
-              <span className="glass-surface absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full">
+              <span className="glass-surface -bottom-1 -right-1 absolute flex size-5 items-center justify-center rounded-full">
                 {avatarBadgeIcon}
               </span>
             ) : null}
           </div>
-          <div className="min-w-0 w-full space-y-1">
+          <div className="w-full min-w-0 space-y-1">
             <CardTitle className="flex items-center gap-1.5 truncate text-base text-text-primary">
               <span className="truncate">{player.name}</span>
               {state === "COMPLETED" && !injuryLabel ? (
@@ -96,7 +92,7 @@ export function TeamWellnessPlayerCard({
               ) : null}
             </CardTitle>
             {player.currentStreak > 0 ? (
-              <span className="flex items-center gap-1 text-xs font-medium text-text-secondary">
+              <span className="flex items-center gap-1 font-medium text-text-secondary text-xs">
                 <StreakFireIcon
                   backColor={STREAK_FIRE_TONE.back}
                   className="size-3"
@@ -158,40 +154,21 @@ export function TeamWellnessPlayerCard({
             </div>
           ) : null}
 
-          {hasEntryMetrics ? (
-            <div className="space-y-2">
-              <div className="space-y-1">
-                <p className="text-xs text-text-tertiary">Recuperación</p>
-                <RecoveryScale
-                  alertAtOrBelow={wellnessLimits?.recovery ?? null}
-                  size="md"
-                  value={entry?.recovery ?? null}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">Energía</p>
-                  <EnergyScale
-                    alertAtOrBelow={wellnessLimits?.energy ?? null}
-                    size="md"
-                    value={entry?.energy ?? null}
+          {results.length ? (
+            <div className="grid grid-cols-2 gap-3">
+              {results.map((column) => (
+                <div className="min-w-0 space-y-1" key={column.key}>
+                  <p className="break-words text-text-tertiary text-xs">
+                    {resultLabel(column, columns)}
+                  </p>
+                  <WellnessResult
+                    column={column}
+                    limits={wellnessLimits}
+                    value={columnValue(entry, column)}
+                    view="card"
                   />
                 </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">Agujetas</p>
-                  <SorenessScale
-                    alertAtOrAbove={wellnessLimits?.soreness ?? null}
-                    size="md"
-                    value={entry?.soreness ?? null}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <p className="text-xs text-text-tertiary">RPE</p>
-                  <RpeScale size="md" value={entry?.rpe ?? null} />
-                </div>
-              </div>
+              ))}
             </div>
           ) : (
             <p className="text-sm text-text-tertiary">

@@ -27,7 +27,7 @@ function isIos(): boolean {
   }
   return (
     IOS_USER_AGENT_PATTERN.test(navigator.userAgent) &&
-    !(window as unknown as { MSStream?: unknown }).MSStream
+    !("MSStream" in window && window.MSStream)
   );
 }
 
@@ -43,7 +43,9 @@ function isStandalone(): boolean {
 
 export function InstallPrompt() {
   const [open, setOpen] = useState(false);
-  const [canInstall, setCanInstall] = useState(false);
+  const [canInstall, setCanInstall] = useState(
+    () => isIos() && !isStandalone()
+  );
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [iosInstructionsOpen, setIosInstructionsOpen] = useState(false);
@@ -61,10 +63,6 @@ export function InstallPrompt() {
 
     window.addEventListener("beforeinstallprompt", handler);
 
-    if (isIos()) {
-      setCanInstall(true);
-    }
-
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
     };
@@ -72,8 +70,14 @@ export function InstallPrompt() {
 
   const handleInstall = useCallback(async () => {
     if (installEvent) {
-      await installEvent.prompt();
-      await installEvent.userChoice;
+      try {
+        await installEvent.prompt();
+        await installEvent.userChoice;
+      } catch {
+        // A prompt can only be used once. Keep the manual steps available.
+        setInstallEvent(null);
+        return;
+      }
       setCanInstall(false);
       setOpen(false);
     } else if (isIos()) {
@@ -88,16 +92,16 @@ export function InstallPrompt() {
 
   return (
     <>
-      <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-border-primary bg-bg-primary p-4 shadow-soft">
+      <div className="fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-md rounded-2xl border border-border-primary bg-bg-primary p-4 shadow-soft">
         <div className="flex items-start gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15">
             <DeviceMobileIcon className="size-5 text-brand" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-text-primary">
+            <p className="font-semibold text-sm text-text-primary">
               Añade LoadZone a tu pantalla de inicio
             </p>
-            <p className="text-xs text-text-secondary">
+            <p className="text-text-secondary text-xs">
               Accede más rápido y usa la app como si estuviera instalada.
             </p>
           </div>
@@ -111,7 +115,7 @@ export function InstallPrompt() {
           </button>
         </div>
         <Button
-          className="mt-3 h-11 w-full rounded-full text-sm font-semibold"
+          className="mt-3 h-11 w-full rounded-full font-semibold text-sm"
           onClick={() => setOpen(true)}
         >
           Cómo instalar
@@ -132,7 +136,7 @@ export function InstallPrompt() {
           <div className="space-y-3 py-4">
             {installEvent ? (
               <Button
-                className="h-12 w-full rounded-full text-sm font-semibold"
+                className="h-12 w-full rounded-full font-semibold text-sm"
                 onClick={handleInstall}
               >
                 Instalar aplicación
@@ -192,7 +196,7 @@ export function InstallPrompt() {
                   </div>
                 )}
                 <Button
-                  className="h-12 w-full rounded-full text-sm font-semibold"
+                  className="h-12 w-full rounded-full font-semibold text-sm"
                   onClick={() => setOpen(false)}
                 >
                   Entendido
@@ -232,7 +236,7 @@ export function InstallPrompt() {
               </ol>
             </div>
             <Button
-              className="h-12 w-full rounded-full text-sm font-semibold"
+              className="h-12 w-full rounded-full font-semibold text-sm"
               onClick={() => setIosInstructionsOpen(false)}
             >
               Entendido

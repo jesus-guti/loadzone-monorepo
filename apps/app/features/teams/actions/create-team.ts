@@ -56,7 +56,7 @@ export async function createTeam(
   const parsed = createTeamSchema.safeParse({
     clubName: formData.get("clubName"),
     teamName: formData.get("teamName"),
-    teamCategory: formData.get("teamCategory") || undefined,
+    teamCategory: formData.get("teamCategory") ?? undefined,
   });
 
   if (!parsed.success) {

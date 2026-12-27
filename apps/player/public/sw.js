@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
   );
-  self.skipWaiting();
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("message", (event) => {
@@ -50,7 +50,7 @@ self.addEventListener("activate", (event) => {
         )
       )
   );
-  self.clients.claim();
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -77,7 +77,9 @@ self.addEventListener("fetch", (event) => {
 
         const response = await fetch(request);
         if (response.ok) {
-          cache.put(request, response.clone());
+          await cache.put(request, response.clone()).catch((error) => {
+            console.warn("Could not cache the fetched asset.", error);
+          });
         }
         return response;
       })
@@ -139,6 +141,7 @@ async function syncPendingEntries() {
   const store = tx.objectStore("pending-entries");
   const entries = await getAllFromStore(store);
 
+  const failures = [];
   for (const entry of entries) {
     try {
       const response = await fetch(entry.url, {
@@ -151,9 +154,13 @@ async function syncPendingEntries() {
         const deleteTx = db.transaction("pending-entries", "readwrite");
         deleteTx.objectStore("pending-entries").delete(entry.id);
       }
-    } catch {
-      // Will retry on next sync
+    } catch (error) {
+      failures.push(error);
     }
+  }
+  if (failures.length) {
+    // Reject waitUntil so Background Sync retries the entries left in the queue.
+    throw new AggregateError(failures, "Offline submissions could not be sent");
   }
 }
 

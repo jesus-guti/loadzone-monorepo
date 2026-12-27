@@ -129,14 +129,14 @@ export function ClubAccessScreen({
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-8 px-4 py-6 md:px-10">
       <header className="flex flex-col gap-1">
-        <Link className="text-xs text-text-secondary" href="/clubs">
+        <Link className="text-text-secondary text-xs" href="/clubs">
           Clubes
         </Link>
         <h1 className="font-medium text-lg text-text-primary">{clubName}</h1>
       </header>
 
       <form
-        className="flex flex-col gap-3 border-b border-border-secondary pb-6"
+        className="flex flex-col gap-3 border-border-secondary border-b pb-6"
         onSubmit={onInvite}
       >
         <label
@@ -181,7 +181,7 @@ export function ClubAccessScreen({
       </form>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xs uppercase tracking-wide text-text-secondary">
+        <h2 className="text-text-secondary text-xs uppercase tracking-wide">
           Miembros
         </h2>
         {members.length >= SEARCH_MIN ? (
@@ -204,14 +204,14 @@ export function ClubAccessScreen({
                 member.role === "COORDINATOR" ? "STAFF" : "COORDINATOR";
               return (
                 <li
-                  className="flex flex-col gap-2 border-t border-border-secondary py-3"
+                  className="flex flex-col gap-2 border-border-secondary border-t py-3"
                   key={member.membershipId}
                 >
                   <div>
                     <p className="text-sm text-text-primary">
                       {member.name ?? member.email}
                     </p>
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-text-secondary text-xs">
                       {member.email} · {roleLabel(member.role)}
                     </p>
                   </div>
@@ -309,7 +309,7 @@ export function ClubAccessScreen({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xs uppercase tracking-wide text-text-secondary">
+        <h2 className="text-text-secondary text-xs uppercase tracking-wide">
           Invitaciones pendientes
         </h2>
         {pending.length === 0 ? (
@@ -320,11 +320,11 @@ export function ClubAccessScreen({
           <ul>
             {pending.map((invite) => (
               <li
-                className="flex flex-col gap-2 border-t border-border-secondary py-3"
+                className="flex flex-col gap-2 border-border-secondary border-t py-3"
                 key={invite.id}
               >
                 <p className="text-sm text-text-primary">{invite.email}</p>
-                <p className="text-xs text-text-secondary">
+                <p className="text-text-secondary text-xs">
                   {roleLabel(invite.role)} · caduca {invite.expiresLabel}
                 </p>
                 <div className="flex gap-2">

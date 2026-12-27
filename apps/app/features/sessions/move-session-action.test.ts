@@ -108,8 +108,7 @@ describe("moveSession", () => {
       50 * MINUTE_MS
     );
     expect(stubs.create).not.toHaveBeenCalled();
-    expect(stubs.revalidatePath).toHaveBeenCalledWith("/sessions");
-    expect(stubs.revalidatePath).toHaveBeenCalledWith("/sessions/ses-1");
+    expect(stubs.revalidatePath).toHaveBeenCalledWith("/sessions", "layout");
   });
 
   it("does not create a session when the source is missing", async () => {

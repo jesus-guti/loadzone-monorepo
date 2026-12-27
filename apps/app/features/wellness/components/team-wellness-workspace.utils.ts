@@ -1,11 +1,14 @@
 import type { PlayerStatus } from "@repo/database";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessColumn, WellnessValue } from "@/lib/wellness-columns";
 import {
   evaluateImmediateWellnessFlags,
   type ImmediateWellnessFlag,
   type WellnessLimits,
   type WellnessMetric,
 } from "@/lib/wellness-limits";
+
+import type { WellnessTrafficTone } from "../metric-tones";
 
 const WELLNESS_ALERT_LABELS: Record<WellnessMetric, string> = {
   recovery: "Recuperación",
@@ -52,24 +55,6 @@ export function getInitials(name: string): string {
     .join("");
 }
 
-export type WellnessTrafficTone = "bad" | "good" | "neutral" | "watch";
-
-/** Clase de valor numérico wellness (semáforo). */
-export function wellnessValueClass(tone: WellnessTrafficTone): string {
-  switch (tone) {
-    case "good":
-      return "text-success";
-    case "watch":
-      return "text-premium";
-    case "bad":
-      return "text-danger";
-    case "neutral":
-      return "text-text-primary";
-    default:
-      return "text-text-primary";
-  }
-}
-
 /** Clase de etiqueta pequeña acoplada al mismo estado. */
 export function wellnessLabelClass(tone: WellnessTrafficTone): string {
   switch (tone) {
@@ -100,56 +85,6 @@ export function wellnessAverageFillClass(tone: WellnessTrafficTone): string {
     default:
       return "bg-text-secondary";
   }
-}
-
-/** Alerta si el valor es bajo (recuperación, energía). */
-export function toneForLowerIsBetter(
-  value: number | null | undefined,
-  alertAtOrBelow: number | null | undefined
-): WellnessTrafficTone {
-  if (
-    value === undefined ||
-    value === null ||
-    alertAtOrBelow === undefined ||
-    alertAtOrBelow === null
-  ) {
-    return "neutral";
-  }
-
-  if (value <= alertAtOrBelow) {
-    return "bad";
-  }
-
-  if (value <= alertAtOrBelow + 1) {
-    return "watch";
-  }
-
-  return "good";
-}
-
-/** Alerta si el valor es alto (agujetas). */
-export function toneForHigherIsWorse(
-  value: number | null | undefined,
-  alertAtOrAbove: number | null | undefined
-): WellnessTrafficTone {
-  if (
-    value === undefined ||
-    value === null ||
-    alertAtOrAbove === undefined ||
-    alertAtOrAbove === null
-  ) {
-    return "neutral";
-  }
-
-  if (value >= alertAtOrAbove) {
-    return "bad";
-  }
-
-  if (value >= alertAtOrAbove - 1) {
-    return "watch";
-  }
-
-  return "good";
 }
 
 /** Ratio completados / plantilla (pre o post). */
@@ -397,7 +332,7 @@ export function getDailyStateLabel(state: DailyPlayerState): string {
       return "Completado";
     case "EXEMPTED":
       return "Exento";
-    case "NOT_COMPLETED":
+    default:
       return "Pendiente";
   }
 }
@@ -499,4 +434,31 @@ export function buildWellnessSummary(
     recoveryAverage: average(recoveryValues),
     sorenessAverage: average(sorenessValues),
   };
+}
+
+export function columnValue(
+  entry: TeamWellnessPlayer["entries"][number] | undefined,
+  column: WellnessColumn
+): WellnessValue {
+  if (!entry) {
+    return null;
+  }
+  if (entry.answers) {
+    return entry.answers[column.key] ?? null;
+  }
+  return column.metric ? entry[column.metric] : null;
+}
+
+export function resultLabel(
+  column: WellnessColumn,
+  columns: readonly WellnessColumn[]
+) {
+  if (
+    columns.some(
+      (other) => other.form !== column.form && other.label === column.label
+    )
+  ) {
+    return column.label + (column.form === "PRE" ? " (antes)" : " (después)");
+  }
+  return column.label;
 }

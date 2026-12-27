@@ -390,19 +390,16 @@ function useAmbientPalette(
   imageUrl: string | null,
   enabled: boolean
 ): AmbientPaletteState {
-  const [state, setState] = useState<AmbientPaletteState>({
-    palette: FALLBACK_AMBIENT_PALETTE,
-    isReady: false,
-  });
+  const [loaded, setLoaded] = useState<{
+    imageUrl: string;
+    palette: AmbientPalette;
+  }>();
 
   useEffect(() => {
     if (!enabled || imageUrl === null) {
-      setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: false });
       return;
     }
-
     let isCancelled = false;
-    setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: false });
     const image = new Image();
 
     if (shouldUseAnonymousCrossOrigin(imageUrl)) {
@@ -418,19 +415,19 @@ function useAmbientPalette(
       loadAmbientPaletteFromDecodedImage(image, () => isCancelled)
         .then((nextPalette) => {
           if (!isCancelled) {
-            setState({ palette: nextPalette, isReady: true });
+            setLoaded({ imageUrl, palette: nextPalette });
           }
         })
         .catch(() => {
           if (!isCancelled) {
-            setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: true });
+            setLoaded({ imageUrl, palette: FALLBACK_AMBIENT_PALETTE });
           }
         });
     };
 
     image.onerror = () => {
       if (!isCancelled) {
-        setState({ palette: FALLBACK_AMBIENT_PALETTE, isReady: true });
+        setLoaded({ imageUrl, palette: FALLBACK_AMBIENT_PALETTE });
       }
     };
 
@@ -441,7 +438,9 @@ function useAmbientPalette(
     };
   }, [enabled, imageUrl]);
 
-  return state;
+  return enabled && loaded?.imageUrl === imageUrl
+    ? { palette: loaded.palette, isReady: true }
+    : { palette: FALLBACK_AMBIENT_PALETTE, isReady: false };
 }
 
 function getSecondaryLabel(
@@ -560,7 +559,7 @@ export function TeamBranding({
             <div
               aria-hidden
               className={cn(
-                "absolute top-1/2 left-1/2 size-12 -translate-x-1/2 -translate-y-1/2 rounded-full blur-sm",
+                "-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-12 rounded-full blur-sm",
                 ambientGlowVisibilityClassName
               )}
               style={outerGlowStyle}
@@ -568,7 +567,7 @@ export function TeamBranding({
             <div
               aria-hidden
               className={cn(
-                "absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full blur-sm",
+                "-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-10 rounded-full blur-sm",
                 ambientInnerGlowVisibilityClassName
               )}
               style={innerGlowStyle}
@@ -576,7 +575,7 @@ export function TeamBranding({
           </>
         ) : null}
         <div className={avatarAnchorClassName}>
-          <Avatar className={cn("relative ", avatarSizeClass, avatarClassName)}>
+          <Avatar className={cn("relative", avatarSizeClass, avatarClassName)}>
             {imageUrl ? (
               <AvatarImage
                 alt={primaryLabel}
@@ -586,7 +585,7 @@ export function TeamBranding({
             ) : null}
             <AvatarFallback
               className={cn(
-                " font-semibold text-text-primary text-xs",
+                "font-semibold text-text-primary text-xs",
                 avatarFallbackClassName
               )}
             >

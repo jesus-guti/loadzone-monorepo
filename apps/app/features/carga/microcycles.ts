@@ -8,6 +8,8 @@ import {
 } from "@repo/database/session-minutes";
 import { isTrainedRpe } from "@repo/database/trained-rpe";
 
+const WHITESPACE_PATTERN = /\s+/;
+
 export type AcBand = "bajo" | "optimo" | "transicion" | "peligro";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"] as const;
@@ -141,7 +143,7 @@ export function microcycleStatus(
 export function abbreviatePlayerName(name: string): string {
   const parts = name
     .trim()
-    .split(/\s+/)
+    .split(WHITESPACE_PATTERN)
     .filter((part) => part.length > 0);
   const first = parts[0];
   if (!first) {

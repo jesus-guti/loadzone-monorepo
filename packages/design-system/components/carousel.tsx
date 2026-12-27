@@ -43,6 +43,8 @@ function useCarousel() {
 }
 
 function Carousel({
+  "aria-label": label,
+  "aria-labelledby": labelledBy,
   orientation = "horizontal",
   opts,
   setApi,
@@ -61,10 +63,12 @@ function Carousel({
   const [canScrollPrev, setCanScrollPrev] = React.useState(false);
   const [canScrollNext, setCanScrollNext] = React.useState(false);
 
-  const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return;
-    setCanScrollPrev(api.canScrollPrev());
-    setCanScrollNext(api.canScrollNext());
+  const onSelect = React.useCallback((emblaApi: CarouselApi) => {
+    if (!emblaApi) {
+      return;
+    }
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
   }, []);
 
   const scrollPrev = React.useCallback(() => {
@@ -89,12 +93,16 @@ function Carousel({
   );
 
   React.useEffect(() => {
-    if (!(api && setApi)) return;
+    if (!(api && setApi)) {
+      return;
+    }
     setApi(api);
   }, [api, setApi]);
 
   React.useEffect(() => {
-    if (!api) return;
+    if (!api) {
+      return;
+    }
     onSelect(api);
     api.on("reInit", onSelect);
     api.on("select", onSelect);
@@ -118,16 +126,17 @@ function Carousel({
         canScrollNext,
       }}
     >
-      <div
+      <section
+        aria-label={label}
+        aria-labelledby={labelledBy}
         aria-roledescription="carousel"
         className={cn("relative", className)}
         data-slot="carousel"
         onKeyDownCapture={handleKeyDown}
-        role="region"
         {...props}
       >
         {children}
-      </div>
+      </section>
     </CarouselContext.Provider>
   );
 }
@@ -157,6 +166,7 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   const { orientation } = useCarousel();
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: ARIA carousel pattern requires role=group slides; fieldset is a form control grouping
     <div
       aria-roledescription="slide"
       className={cn(
@@ -184,8 +194,8 @@ function CarouselPrevious({
       className={cn(
         "absolute touch-manipulation rounded-full",
         orientation === "horizontal"
-          ? "inset-y-0 -left-12 my-auto"
-          : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
+          ? "-left-12 inset-y-0 my-auto"
+          : "-top-12 -translate-x-1/2 left-1/2 rotate-90",
         className
       )}
       data-slot="carousel-previous"
@@ -214,8 +224,8 @@ function CarouselNext({
       className={cn(
         "absolute touch-manipulation rounded-full",
         orientation === "horizontal"
-          ? "inset-y-0 -right-12 my-auto"
-          : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
+          ? "-right-12 inset-y-0 my-auto"
+          : "-bottom-12 -translate-x-1/2 left-1/2 rotate-90",
         className
       )}
       data-slot="carousel-next"

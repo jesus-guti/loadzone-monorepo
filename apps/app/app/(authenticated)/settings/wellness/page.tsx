@@ -1,5 +1,10 @@
 import { database } from "@repo/database";
-import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
+import {
+  ensureLiveQuestionnaireVersion,
+  listQuestionnaireVersions,
+  loadQuestionnaireVersion,
+  versionToDraft,
+} from "@repo/database/check-in-questionnaire-store";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WellnessSettingsForm } from "@/features/settings/components/wellness-settings-form";
@@ -14,69 +19,42 @@ export default async function WellnessSettingsPage() {
   if (!staffContext?.activeTeam) {
     notFound();
   }
+  const teamId = staffContext.activeTeam.id;
 
-  await ensureBaseFormTemplates();
-
-  const [templates, assignments] = await Promise.all([
-    database.formTemplate.findMany({
-      where: {
-        isActive: true,
-        isSystem: true,
-      },
-      orderBy: [{ fillMoment: "asc" }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        fillMoment: true,
-      },
-    }),
-    database.formAssignment.findMany({
-      where: {
-        teamId: staffContext.activeTeam.id,
-        teamSessionId: null,
-        isActive: true,
-      },
-      select: {
-        fillMoment: true,
-        templateId: true,
-      },
-    }),
+  const liveVersionId = await ensureLiveQuestionnaireVersion(database, teamId);
+  const [liveVersion, versions] = await Promise.all([
+    loadQuestionnaireVersion(database, liveVersionId),
+    listQuestionnaireVersions(database, teamId),
   ]);
-
-  const selectedPreForm =
-    assignments.find(
-      (assignment: { fillMoment: string; templateId: string }) =>
-        assignment.fillMoment === "PRE_SESSION"
-    )?.templateId ?? "";
-  const selectedPostForm =
-    assignments.find(
-      (assignment: { fillMoment: string; templateId: string }) =>
-        assignment.fillMoment === "POST_SESSION"
-    )?.templateId ?? "";
-
-  const preTemplates = templates.filter(
-    (template: { fillMoment: string }) => template.fillMoment === "PRE_SESSION"
-  );
-  const postTemplates = templates.filter(
-    (template: { fillMoment: string }) => template.fillMoment === "POST_SESSION"
-  );
+  if (!liveVersion) {
+    notFound();
+  }
 
   const limits = staffContext.activeTeam.wellnessLimits;
 
   return (
     <WellnessSettingsForm
-      key={staffContext.activeTeam.id}
+      key={`${teamId}:${liveVersion.id}`}
       postSessionReminderMinutes={
         staffContext.activeTeam.postSessionReminderMinutes ?? 30
       }
-      postTemplates={postTemplates}
       preSessionReminderMinutes={
         staffContext.activeTeam.preSessionReminderMinutes ?? 120
       }
-      preTemplates={preTemplates}
-      selectedPostForm={selectedPostForm}
-      selectedPreForm={selectedPreForm}
-      teamId={staffContext.activeTeam.id}
+      questionnaire={{
+        liveDraft: versionToDraft(liveVersion),
+        liveNumber: liveVersion.number,
+        versions: versions.map((version) => ({
+          id: version.id,
+          number: version.number,
+          publishedAt: version.publishedAt.toISOString(),
+          isLive: version.isLive,
+          preCount: version.preCount,
+          postCount: version.postCount,
+          entryCount: version.entryCount,
+        })),
+      }}
+      teamId={teamId}
       wellnessLimits={{
         soreness: limits?.soreness ?? null,
         recovery: limits?.recovery ?? null,

@@ -3,3 +3,5 @@
 @import "./globals.css";
 
 @source "../../../packages/auth/**/*.{ts,tsx}";
+
+@source "../../../packages/streak-cromo/**/*.{ts,tsx}";

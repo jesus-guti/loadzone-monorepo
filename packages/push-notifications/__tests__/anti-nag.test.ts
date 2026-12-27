@@ -13,13 +13,38 @@ import {
 } from "../anti-nag";
 
 const TZ = "Europe/Madrid";
+const CARE_FRAMING_WORDS = /cuidado|urgencia|lesion|racha/;
 
 describe("isInQuietHours / resolveDeferredInstant", () => {
   it("treats 22:00 as quiet and 08:00 as outside quiet", () => {
-    const at2200 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 22, 0);
-    const at0759 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 7, 59);
-    const at0800 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 8, 0);
-    const at2159 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 21, 59);
+    const at2200 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 22,
+      minute: 0,
+    });
+    const at0759 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 7,
+      minute: 59,
+    });
+    const at0800 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 8,
+      minute: 0,
+    });
+    const at2159 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 21,
+      minute: 59,
+    });
 
     expect(isInQuietHours(at2200, TZ)).toBe(true);
     expect(isInQuietHours(at0759, TZ)).toBe(true);
@@ -28,69 +53,171 @@ describe("isInQuietHours / resolveDeferredInstant", () => {
   });
 
   it("defers evening quiet target to next local 08:00", () => {
-    const at2300 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 0);
+    const at2300 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 23,
+      minute: 0,
+    });
     const deferred = resolveDeferredInstant(at2300, TZ);
-    const expected = utcInstantForLocalDateTime(TZ, 2026, 8, 5, 8, 0);
+    const expected = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 5,
+      hour: 8,
+      minute: 0,
+    });
     expect(deferred.getTime()).toBe(expected.getTime());
   });
 
   it("defers early-morning quiet target to same-day 08:00", () => {
-    const at0100 = utcInstantForLocalDateTime(TZ, 2026, 8, 5, 1, 0);
+    const at0100 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 5,
+      hour: 1,
+      minute: 0,
+    });
     const deferred = resolveDeferredInstant(at0100, TZ);
-    const expected = utcInstantForLocalDateTime(TZ, 2026, 8, 5, 8, 0);
+    const expected = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 5,
+      hour: 8,
+      minute: 0,
+    });
     expect(deferred.getTime()).toBe(expected.getTime());
   });
 
   it("leaves daytime targets unchanged", () => {
-    const at1500 = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 15, 0);
+    const at1500 = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 15,
+      minute: 0,
+    });
     expect(resolveDeferredInstant(at1500, TZ).getTime()).toBe(at1500.getTime());
   });
 });
 
 describe("isAutomatedReminderDue", () => {
   it("fires inside normal lookback outside quiet hours", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 16, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 16, 10);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 16,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 16,
+      minute: 10,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(true);
   });
 
   it("does not fire during quiet hours even if lookback matches", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 5);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 23,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 23,
+      minute: 5,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(false);
   });
 
   it("fires deferred autos after quiet ends within catch-up window", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 5, 8, 45);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 23,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 5,
+      hour: 8,
+      minute: 45,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(true);
   });
 
   it("still fires later the same day when the 15-minute cron slot was missed", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 16, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 20, 0);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 16,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 20,
+      minute: 0,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(true);
   });
 
   it("does not fire the next day after a daytime target", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 16, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 5, 10, 0);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 16,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 5,
+      hour: 10,
+      minute: 0,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(false);
   });
 
   it("does not fire deferred autos days later", () => {
-    const target = utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 0);
-    const now = utcInstantForLocalDateTime(TZ, 2026, 8, 6, 9, 0);
+    const target = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 23,
+      minute: 0,
+    });
+    const now = utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 6,
+      hour: 9,
+      minute: 0,
+    });
     expect(
       isAutomatedReminderDue({ configuredTarget: target, now, timeZone: TZ })
     ).toBe(false);
@@ -99,7 +226,13 @@ describe("isAutomatedReminderDue", () => {
 
 describe("assertCanSendReminder caps", () => {
   const base = {
-    now: utcInstantForLocalDateTime(TZ, 2026, 8, 4, 12, 0),
+    now: utcInstantForLocalDateTime(TZ, {
+      year: 2026,
+      month: 8,
+      day: 4,
+      hour: 12,
+      minute: 0,
+    }),
     timeZone: TZ,
     obligationComplete: false,
     mayDeliverByConsent: true,
@@ -152,7 +285,13 @@ describe("assertCanSendReminder caps", () => {
         ...base,
         origin: "STAFF_RE_NUDGE",
         hasOriginDispatch: false,
-        now: utcInstantForLocalDateTime(TZ, 2026, 8, 4, 23, 30),
+        now: utcInstantForLocalDateTime(TZ, {
+          year: 2026,
+          month: 8,
+          day: 4,
+          hour: 23,
+          minute: 30,
+        }),
       })
     ).toEqual({ ok: false, reason: "quiet_hours" });
   });
@@ -238,6 +377,6 @@ describe("invitational copy", () => {
   it("uses cuando puedas and avoids care framing", () => {
     const body = PLAYER_REMINDER_COPY.PRE_SESSION.body("Entrenamiento");
     expect(body.toLowerCase()).toContain("cuando puedas");
-    expect(body.toLowerCase()).not.toMatch(/cuidado|urgencia|lesion|racha/);
+    expect(body.toLowerCase()).not.toMatch(CARE_FRAMING_WORDS);
   });
 });

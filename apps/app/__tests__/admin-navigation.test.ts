@@ -26,3 +26,16 @@ describe("dashboard navigation", () => {
     );
   });
 });
+
+describe("tests navigation", () => {
+  it("follows Jugadores and lives in Más, not in the mobile footer", () => {
+    const hrefs = operationalNavigation.map((item) => item.href);
+    expect(hrefs[hrefs.indexOf("/players") + 1]).toBe("/tests");
+    expect(mobileOverflowNavigation.map((item) => item.href)).toContain(
+      "/tests"
+    );
+    expect(mobilePrimaryNavigation.map((item) => item.href)).not.toContain(
+      "/tests"
+    );
+  });
+});

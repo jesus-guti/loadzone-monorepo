@@ -1,29 +1,18 @@
-import { mkdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
-mkdirSync("/opt/cursor/artifacts", { recursive: true });
-
-const seed = readFileSync(
-  resolve(process.cwd(), "packages/database/scripts/seed-age-band-qa.ts"),
-  "utf8"
-);
-
-function seedConstant(name: string): string {
-  const match = seed.match(new RegExp(`const ${name} = "([^"]+)"`));
-  const value = match?.[1];
-  if (!value) {
-    throw new Error(`missing seed constant ${name}`);
-  }
-  return value;
-}
+const JUGADOR_PARAM_RE = /jugador=/;
 
 const FIRST_PLAYER = "QA Assisted 08";
 const NEXT_PLAYER = "QA Guided 12";
 
 async function signIn(page: Page): Promise<void> {
-  const email = seedConstant("STAFF_EMAIL");
-  const password = seedConstant("STAFF_PASSWORD");
+  const email = process.env.E2E_STAFF_EMAIL;
+  const password = process.env.E2E_STAFF_PASSWORD;
+  if (!(email && password)) {
+    throw new Error(
+      "Set E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD for the dashboard fixture."
+    );
+  }
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await page.goto("/sign-in", { waitUntil: "networkidle" });
@@ -55,17 +44,17 @@ async function pageMarker(page: Page): Promise<unknown> {
 
 test("switches players from the selector and the arrows without a full reload", async ({
   page,
-}) => {
+}, testInfo) => {
   await signIn(page);
   await page.goto("/dashboard", { waitUntil: "networkidle" });
-  await expect(page).toHaveURL(/jugador=/);
+  await expect(page).toHaveURL(JUGADOR_PARAM_RE);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(
     FIRST_PLAYER
   );
   await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
 
   await page.screenshot({
-    path: "/opt/cursor/artifacts/dashboard-1440.png",
+    path: testInfo.outputPath("dashboard-1440.png"),
     fullPage: true,
   });
 
@@ -76,7 +65,7 @@ test("switches players from the selector and the arrows without a full reload", 
   await page.getByRole("button", { name: "Jugador siguiente" }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(NEXT_PLAYER);
   await expect(page).not.toHaveURL(before);
-  await expect(page).toHaveURL(/jugador=/);
+  await expect(page).toHaveURL(JUGADOR_PARAM_RE);
   expect(await pageMarker(page)).toBe(1);
 
   await page.getByRole("combobox", { name: "Elegir jugador" }).click();
@@ -99,7 +88,7 @@ test("switches players from the selector and the arrows without a full reload", 
     FIRST_PLAYER
   );
   await page.screenshot({
-    path: "/opt/cursor/artifacts/dashboard-390.png",
+    path: testInfo.outputPath("dashboard-390.png"),
     fullPage: true,
   });
   const footer = page.locator("nav").filter({

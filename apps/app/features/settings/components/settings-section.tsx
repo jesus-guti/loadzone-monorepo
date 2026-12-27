@@ -7,7 +7,6 @@ type SettingsSectionProperties = {
   readonly children: ReactNode;
 };
 
-/** Linear-style section: label + optional helper copy, no card chrome (JES-59). */
 export function SettingsSection({
   title,
   description,

@@ -7,11 +7,12 @@ import {
   completePasswordReset,
   peekPasswordReset,
   requestPasswordReset,
-  type StaffIdentityClient,
   StaffIdentityError,
 } from "@repo/database/staff-identity";
 import { env } from "@/env";
 import { getCurrentUserState } from "@/lib/auth-context";
+
+const TRAILING_SLASH_PATTERN = /\/$/;
 
 export type StaffPasswordActionResult = {
   success: boolean;
@@ -19,25 +20,17 @@ export type StaffPasswordActionResult = {
 };
 
 const clock = { now: () => new Date() };
-const staffIdentityDb = database as unknown as StaffIdentityClient;
 
 function resetUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
   return `${base}/reset-password/${rawToken}`;
-}
-
-function deliverPasswordResetIntent(intent: {
-  kind: string;
-  to: string;
-}): void {
-  console.info("[password-reset]", intent.kind, intent.to);
 }
 
 function asActionError(error: unknown): StaffPasswordActionResult {
   if (error instanceof StaffIdentityError) {
     return { success: false, error: error.message };
   }
-  console.error("[password-reset]", error);
+  console.error("[password-reset]");
   return { success: false, error: "No se pudo completar la acción." };
 }
 
@@ -45,13 +38,10 @@ export async function requestStaffPasswordReset(
   email: string
 ): Promise<StaffPasswordActionResult> {
   try {
-    const result = await requestPasswordReset(staffIdentityDb, clock, {
+    await requestPasswordReset(database, clock, {
       email,
       resetUrlForToken,
     });
-    if (result.emailIntent) {
-      deliverPasswordResetIntent(result.emailIntent);
-    }
     return { success: true };
   } catch (error) {
     return asActionError(error);
@@ -59,7 +49,7 @@ export async function requestStaffPasswordReset(
 }
 
 export async function loadPasswordResetPreview(rawToken: string) {
-  return peekPasswordReset(staffIdentityDb, clock, rawToken);
+  return peekPasswordReset(database, clock, rawToken);
 }
 
 export async function completeStaffPasswordReset(input: {
@@ -67,7 +57,7 @@ export async function completeStaffPasswordReset(input: {
   password: string;
 }): Promise<StaffPasswordActionResult> {
   try {
-    await completePasswordReset(staffIdentityDb, clock, {
+    await completePasswordReset(database, clock, {
       rawToken: input.rawToken,
       password: input.password,
       hashPassword,
@@ -87,7 +77,7 @@ export async function changeStaffPassword(input: {
     return { success: false, error: "Debes iniciar sesión." };
   }
   try {
-    await changePassword(staffIdentityDb, {
+    await changePassword(database, {
       userId: user.id,
       currentPassword: input.currentPassword,
       newPassword: input.newPassword,

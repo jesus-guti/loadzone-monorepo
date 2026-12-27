@@ -8,7 +8,7 @@
  */
 
 import { useSearchParams } from "next/navigation";
-import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
+import { type JSX, useCallback, useMemo, useState } from "react";
 import {
   type AgeBand,
   DEMO_PLAYER_NAME,
@@ -41,23 +41,53 @@ export function PrototypeCheckinLab({
   const band = parseBand(searchParams.get("band") ?? initialBand);
   const streakCount = parseLabStreak(searchParams.get("streak") ?? undefined);
 
+  const [simulateMiss, setSimulateMiss] = useState(false);
+
+  return (
+    <div className="min-h-[100dvh] bg-bg-secondary text-text-primary">
+      <p className="sr-only">
+        Prototipo DD-05. Token lab {token}. Jugador demo {DEMO_PLAYER_NAME},{" "}
+        {DEMO_TEAM_NAME}. Variante {variant}, banda {band}.
+      </p>
+
+      <CheckinFlow
+        band={band}
+        key={`${variant}:${band}`}
+        simulateMiss={simulateMiss}
+        streakCount={streakCount}
+        variant={variant}
+      />
+      <PrototypeSwitcher
+        band={band}
+        onToggleMiss={() => setSimulateMiss((value) => !value)}
+        simulateMiss={simulateMiss}
+        streakCount={streakCount}
+        variant={variant}
+      />
+    </div>
+  );
+}
+
+function CheckinFlow({
+  variant,
+  band,
+  simulateMiss,
+  streakCount,
+}: {
+  readonly variant: PrototypeVariant;
+  readonly band: AgeBand;
+  readonly simulateMiss: boolean;
+  readonly streakCount: number;
+}) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [completed, setCompleted] = useState(false);
-  const [simulateMiss, setSimulateMiss] = useState(false);
-
-  // Reset flow when variant or band changes so comparisons stay fair.
-  useEffect(() => {
-    setStep(0);
-    setAnswers({});
-    setCompleted(false);
-  }, [variant, band]);
-
   const careTriggered = useMemo(
     () =>
       STUB_QUESTIONS.some((question) => {
-        if (!question.careRelevant || question.careThreshold == null)
+        if (!question.careRelevant || question.careThreshold == null) {
           return false;
+        }
         const value = answers[question.id];
         return value !== undefined && value >= question.careThreshold;
       }),
@@ -98,25 +128,12 @@ export function PrototypeCheckinLab({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-bg-secondary text-text-primary">
-      <p className="sr-only">
-        Prototipo DD-05. Token lab {token}. Jugador demo {DEMO_PLAYER_NAME},{" "}
-        {DEMO_TEAM_NAME}. Variante {variant}, banda {band}.
-      </p>
-
+    <>
       {variant === "A" ? <VariantAFocus {...shared} /> : null}
       {variant === "B" ? <VariantBTimeline {...shared} /> : null}
       {variant === "C" ? (
         <VariantCReward {...shared} streakCount={streakCount} />
       ) : null}
-
-      <PrototypeSwitcher
-        band={band}
-        onToggleMiss={() => setSimulateMiss((value) => !value)}
-        simulateMiss={simulateMiss}
-        streakCount={streakCount}
-        variant={variant}
-      />
-    </div>
+    </>
   );
 }

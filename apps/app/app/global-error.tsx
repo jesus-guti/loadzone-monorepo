@@ -21,10 +21,10 @@ const GlobalError = ({ error, reset }: GlobalErrorProperties) => {
       <body className="bg-bg-primary text-text-primary antialiased">
         <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col items-start justify-center gap-4 px-6">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-text-brand">
+            <p className="font-medium text-sm text-text-brand">
               Error inesperado
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight">
+            <h1 className="font-semibold text-3xl tracking-tight">
               No pudimos cargar esta pantalla
             </h1>
             <p className="text-sm text-text-secondary">

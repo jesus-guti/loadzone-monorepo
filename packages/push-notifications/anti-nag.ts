@@ -71,12 +71,15 @@ function readLocalParts(date: Date, timeZone: string): LocalParts {
  */
 export function utcInstantForLocalDateTime(
   timeZone: string,
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number
+  civil: {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+  }
 ): Date {
+  const { year, month, day, hour, minute } = civil;
   let guess = Date.UTC(year, month - 1, day, hour, minute, 0);
   for (let i = 0; i < 4; i += 1) {
     const local = readLocalParts(new Date(guess), timeZone);
@@ -96,12 +99,14 @@ export function utcInstantForLocalDateTime(
 
 function addLocalCalendarDays(
   timeZone: string,
-  year: number,
-  month: number,
-  day: number,
+  date: { year: number; month: number; day: number },
   deltaDays: number
 ): { year: number; month: number; day: number } {
-  const noonUtc = utcInstantForLocalDateTime(timeZone, year, month, day, 12, 0);
+  const noonUtc = utcInstantForLocalDateTime(timeZone, {
+    ...date,
+    hour: 12,
+    minute: 0,
+  });
   const shifted = new Date(noonUtc.getTime() + deltaDays * 24 * 60 * 60 * 1000);
   const parts = readLocalParts(shifted, timeZone);
   return { year: parts.year, month: parts.month, day: parts.day };
@@ -135,16 +140,19 @@ export function resolveDeferredInstant(
   const day =
     dayOffset === 0
       ? { year: local.year, month: local.month, day: local.day }
-      : addLocalCalendarDays(timeZone, local.year, local.month, local.day, 1);
+      : addLocalCalendarDays(
+          timeZone,
+          { year: local.year, month: local.month, day: local.day },
+          1
+        );
 
-  return utcInstantForLocalDateTime(
-    timeZone,
-    day.year,
-    day.month,
-    day.day,
-    QUIET_HOURS_END_HOUR,
-    0
-  );
+  return utcInstantForLocalDateTime(timeZone, {
+    year: day.year,
+    month: day.month,
+    day: day.day,
+    hour: QUIET_HOURS_END_HOUR,
+    minute: 0,
+  });
 }
 
 export function isWithinDispatchWindow(
@@ -176,14 +184,13 @@ export function isAutomatedReminderDue(input: {
     input.timeZone
   );
   const local = readLocalParts(effective, input.timeZone);
-  const quietStart = utcInstantForLocalDateTime(
-    input.timeZone,
-    local.year,
-    local.month,
-    local.day,
-    QUIET_HOURS_START_HOUR,
-    0
-  );
+  const quietStart = utcInstantForLocalDateTime(input.timeZone, {
+    year: local.year,
+    month: local.month,
+    day: local.day,
+    hour: QUIET_HOURS_START_HOUR,
+    minute: 0,
+  });
   if (
     input.now.getTime() < effective.getTime() ||
     input.now.getTime() >= quietStart.getTime()

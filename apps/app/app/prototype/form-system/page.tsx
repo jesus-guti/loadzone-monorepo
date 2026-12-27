@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 export default function FormSystemPrototypePage() {
   return (
     <div className="mx-auto flex min-h-svh max-w-5xl flex-col gap-8 px-4 py-8">
-      <header className="space-y-2 border-b border-border-secondary pb-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+      <header className="space-y-2 border-border-secondary border-b pb-4">
+        <p className="font-medium text-text-tertiary text-xs uppercase tracking-wide">
           Prototype · JES-70 · throwaway
         </p>
-        <h1 className="text-2xl font-semibold text-text-primary">
+        <h1 className="font-semibold text-2xl text-text-primary">
           Form System — pilots RHF + DS
         </h1>
         <p className="text-sm text-text-secondary">
@@ -32,7 +32,7 @@ export default function FormSystemPrototypePage() {
         <div className="space-y-10">
           <section className="space-y-4">
             <div>
-              <h2 className="text-lg font-medium text-text-primary">
+              <h2 className="font-medium text-lg text-text-primary">
                 A — Submit clásico
               </h2>
               <p className="text-sm text-text-secondary">
@@ -47,7 +47,7 @@ export default function FormSystemPrototypePage() {
 
           <section className="space-y-4">
             <div>
-              <h2 className="text-lg font-medium text-text-primary">
+              <h2 className="font-medium text-lg text-text-primary">
                 B — Autosave wellness
               </h2>
               <p className="text-sm text-text-secondary">

@@ -55,11 +55,11 @@ export function QuestionCard({
             className="size-5 shrink-0 text-brand"
             weight="fill"
           />
-          <span className="truncate text-sm font-medium text-text-secondary">
+          <span className="truncate font-medium text-sm text-text-secondary">
             {label}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-semibold text-text-primary">
+        <span className="shrink-0 font-semibold text-sm text-text-primary">
           {summary}
         </span>
       </motion.button>
@@ -77,10 +77,10 @@ export function QuestionCard({
       transition={{ duration: 0.2, ease: easeOut }}
     >
       <header className="space-y-3 text-center">
-        <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
+        <p className="font-medium text-text-tertiary text-xs uppercase tracking-wide">
           Pregunta {index + 1}
         </p>
-        <h2 className="text-2xl font-semibold leading-tight tracking-tight text-text-primary">
+        <h2 className="font-semibold text-2xl text-text-primary leading-tight tracking-tight">
           {label}
         </h2>
         {accessory ? (

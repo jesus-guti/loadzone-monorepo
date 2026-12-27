@@ -16,11 +16,11 @@ export function ForgotPasswordForm() {
     return (
       <div className="space-y-4">
         <h1 className="font-semibold text-2xl text-text-primary">
-          Revisa tu email
+          Solicitud recibida
         </h1>
         <p className="text-sm text-text-secondary">
-          Si existe una cuenta con ese email, te enviaremos un enlace para
-          elegir una nueva contraseña.
+          El restablecimiento por email no está disponible. Contacta con soporte
+          para recuperar el acceso.
         </p>
         <Button nativeButton={false} render={<Link href="/sign-in" />}>
           Volver a iniciar sesión
@@ -38,7 +38,7 @@ export function ForgotPasswordForm() {
         startTransition(async () => {
           const result = await requestStaffPasswordReset(email);
           if (!result.success) {
-            setError(result.error ?? "No se pudo enviar el enlace.");
+            setError(result.error ?? "No se pudo registrar la solicitud.");
             return;
           }
           setDone(true);
@@ -50,13 +50,12 @@ export function ForgotPasswordForm() {
           Restablecer contraseña
         </h1>
         <p className="mt-2 text-sm text-text-secondary">
-          Introduce el email de tu cuenta. Te enviaremos un enlace de un solo
-          uso.
+          Introduce el email de tu cuenta para solicitar el restablecimiento.
         </p>
       </div>
       <div className="space-y-1">
         <label
-          className="text-sm font-medium text-text-primary"
+          className="font-medium text-sm text-text-primary"
           htmlFor="forgot-email"
         >
           Email
@@ -71,10 +70,10 @@ export function ForgotPasswordForm() {
         />
       </div>
       {error ? (
-        <p className="bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
+        <p className="bg-danger/10 px-3 py-2 text-danger text-sm">{error}</p>
       ) : null}
       <Button disabled={isPending} type="submit">
-        Enviar enlace
+        Solicitar restablecimiento
       </Button>
       <p className="text-sm text-text-secondary">
         <Link

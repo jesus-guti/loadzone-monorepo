@@ -61,7 +61,7 @@ function DurationControl({
         >
           −1 sem
         </Button>
-        <span className="min-w-16 px-1 text-center tabular-nums text-text-primary">
+        <span className="min-w-16 px-1 text-center text-text-primary tabular-nums">
           {weeks === undefined ? "—" : `${weeks} semanas`}
         </span>
         <Button
@@ -162,8 +162,8 @@ export function ConfigureSeasonForm({
         </p>
       </div>
 
-      <section className="space-y-3 border-t border-border-secondary pt-4">
-        <span className="inline-flex h-5 items-center rounded-full bg-bg-secondary px-2 text-xs font-medium uppercase tracking-[0.16em] text-text-secondary">
+      <section className="space-y-3 border-border-secondary border-t pt-4">
+        <span className="inline-flex h-5 items-center rounded-full bg-bg-secondary px-2 font-medium text-text-secondary text-xs uppercase tracking-[0.16em]">
           Pretemporada
         </span>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -197,8 +197,8 @@ export function ConfigureSeasonForm({
         />
       </section>
 
-      <section className="space-y-3 border-t border-border-secondary pt-4">
-        <span className="inline-flex h-5 items-center rounded-full bg-brand/15 px-2 text-xs font-medium uppercase tracking-[0.16em] text-brand">
+      <section className="space-y-3 border-border-secondary border-t pt-4">
+        <span className="inline-flex h-5 items-center rounded-full bg-brand/15 px-2 font-medium text-brand text-xs uppercase tracking-[0.16em]">
           Temporada oficial
         </span>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -229,7 +229,7 @@ export function ConfigureSeasonForm({
           weeks={officialWeeks}
         />
         <div className="space-y-1">
-          <p className="text-xs text-text-secondary">
+          <p className="text-text-secondary text-xs">
             Ciclo · {span.totalMonths} meses
           </p>
           <div
@@ -246,7 +246,7 @@ export function ConfigureSeasonForm({
       </section>
 
       {rangeError ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-danger text-sm" role="alert">
           {rangeError}
         </p>
       ) : null}

@@ -21,7 +21,9 @@ export function FocusStepList({ items }: FocusStepListProperties) {
   return (
     <div className="flex flex-col gap-4">
       {items.map((item, index) => {
-        if (item.state === "upcoming") return null;
+        if (item.state === "upcoming") {
+          return null;
+        }
         return item.render(index);
       })}
     </div>

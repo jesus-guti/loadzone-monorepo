@@ -6,6 +6,9 @@ import {
   promotePainAlertToInjury,
 } from "../promote-pain-alert";
 
+const BODY_REGION_ERROR = /BodyRegion/;
+const ALREADY_PROMOTED_ERROR = /ya promovido|no encontrado/i;
+
 describe("parseBodyRegionIds", () => {
   it("keeps unique catalog ids and drops unknowns", () => {
     expect(
@@ -39,7 +42,7 @@ describe("createStaffInjury", () => {
         timeZone: "Europe/Madrid",
         startDate: "2026-08-04",
       })
-    ).rejects.toThrow(/BodyRegion/);
+    ).rejects.toThrow(BODY_REGION_ERROR);
 
     const result = await createStaffInjury(db, {
       playerId: "p1",
@@ -182,7 +185,7 @@ describe("promotePainAlertToInjury", () => {
         regionIds: ["KNEE_L"],
         timeZone: "Europe/Madrid",
       })
-    ).rejects.toThrow(/ya promovido|no encontrado/i);
+    ).rejects.toThrow(ALREADY_PROMOTED_ERROR);
     expect(db.injury.create).not.toHaveBeenCalled();
   });
 });

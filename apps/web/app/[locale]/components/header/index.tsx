@@ -96,11 +96,11 @@ export const Header = ({ dictionary }: HeaderProps) => {
                             />
                           </div>
                           <div className="flex h-full flex-col justify-end text-sm">
-                            {item.items?.map((subItem, idx) => (
+                            {item.items?.map((subItem) => (
                               <NavigationMenuLink
                                 className="flex flex-row items-center justify-between rounded px-4 py-2 hover:bg-muted"
                                 href={subItem.href}
-                                key={idx}
+                                key={subItem.title}
                               >
                                 <span>{subItem.title}</span>
                                 <ArrowRightIcon className="h-4 w-4 text-muted-foreground" />
@@ -165,7 +165,7 @@ export const Header = ({ dictionary }: HeaderProps) => {
               <ListIcon className="h-5 w-5" />
             )}
           </Button>
-          {isOpen && (
+          {isOpen ? (
             <div className="container absolute top-20 right-0 flex w-full flex-col gap-8 border-t bg-background py-4 shadow-lg">
               {navigationItems.map((item) => (
                 <div key={item.title}>
@@ -174,14 +174,9 @@ export const Header = ({ dictionary }: HeaderProps) => {
                       <Link
                         className="flex items-center justify-between"
                         href={item.href}
-                        rel={
-                          item.href.startsWith("http")
-                            ? "noopener noreferrer"
-                            : undefined
-                        }
-                        target={
-                          item.href.startsWith("http") ? "_blank" : undefined
-                        }
+                        {...(item.href.startsWith("http")
+                          ? { rel: "noopener noreferrer", target: "_blank" }
+                          : {})}
                       >
                         <span className="text-lg">{item.title}</span>
                         <ArrowRightIcon className="h-4 w-4 stroke-1 text-muted-foreground" />
@@ -205,7 +200,7 @@ export const Header = ({ dictionary }: HeaderProps) => {
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

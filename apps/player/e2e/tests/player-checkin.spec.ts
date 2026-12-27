@@ -3,7 +3,7 @@
  *
  * Prerequisites:
  *   1. Seed test data: pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --output apps/player/e2e/seed-context.json
- *   2. Set DATABASE_URL, or E2E_PLAYER_URL/E2E_STAFF_URL
+ *   2. Set E2E_PLAYER_URL and E2E_STAFF_URL for the local fixture apps
  *
  * Tests:
  *   - Staff app is reachable
@@ -17,10 +17,11 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Locator, test } from "@playwright/test";
+import { requireFixtureUrl } from "../../../../scripts/e2e/fixture-url";
 
 // ── Types ───────────────────────────────────────────────────────────
 
-interface SeedContext {
+type SeedContext = {
   label: string;
   clubId: string;
   teamId: string;
@@ -31,7 +32,10 @@ interface SeedContext {
   staffUserId: string;
   staffEmail: string;
   sessions: Array<{ id: string; day: string; type: string }>;
-}
+};
+
+const SLIDER_RANGE_CLASS = /player-slider-range/;
+const SAVE_BUTTON_NAME = /Guardar/;
 
 // ── Load context ────────────────────────────────────────────────────
 
@@ -60,15 +64,7 @@ try {
 
 // ── Constants ───────────────────────────────────────────────────────
 
-const STAFF_URL =
-  process.env.E2E_STAFF_URL ||
-  process.env.NEXT_PUBLIC_APP_URL ||
-  "https://app.loadzone.app";
-
-const PLAYER_URL =
-  process.env.E2E_PLAYER_URL ||
-  process.env.NEXT_PUBLIC_PLAYER_URL ||
-  "https://player.loadzone.app";
+const STAFF_URL = requireFixtureUrl("E2E_STAFF_URL");
 
 // ── Tests ───────────────────────────────────────────────────────────
 
@@ -89,7 +85,7 @@ test.describe("Player check-in E2E", () => {
   for (const player of ctx.players) {
     test(`Player "${player.name}" page loads`, async ({ page }) => {
       test.setTimeout(30_000);
-      const response = await page.goto(`${PLAYER_URL}/${player.token}`, {
+      const response = await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
 
@@ -111,10 +107,12 @@ test.describe("Player check-in E2E", () => {
   }) => {
     test.setTimeout(30_000);
     const player = ctx.players[0];
-    expect(player).toBeTruthy();
+    if (!player) {
+      throw new Error("Seed context has no players");
+    }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${PLAYER_URL}/${player!.token}`, {
+    await page.goto(`/${encodeURIComponent(player.token)}`, {
       waitUntil: "networkidle",
     });
 
@@ -131,13 +129,12 @@ test.describe("Player check-in E2E", () => {
 
     const triggerBox = await injuryTrigger.boundingBox();
     const saveBox = await saveCta.boundingBox();
-    expect(triggerBox).toBeTruthy();
-    expect(saveBox).toBeTruthy();
+    if (!(triggerBox && saveBox)) {
+      throw new Error("Injury trigger or save CTA has no bounding box");
+    }
 
     // Trigger bottom edge must sit above the fixed CTA top (no vertical overlap).
-    expect(triggerBox!.y + triggerBox!.height).toBeLessThanOrEqual(
-      saveBox!.y + 1
-    );
+    expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(saveBox.y + 1);
 
     await injuryTrigger.click();
     await expect(
@@ -162,7 +159,7 @@ test.describe("Player check-in E2E", () => {
     test(`"${player.name}" submits pre-session form`, async ({ page }) => {
       test.setTimeout(45_000);
 
-      await page.goto(`${PLAYER_URL}/${player.token}`, {
+      await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
       // Wait for form to fully render
@@ -181,7 +178,7 @@ test.describe("Player check-in E2E", () => {
       await expect(page.getByText("Pulsa o desliza para elegir")).toBeVisible();
       await expect(page.locator("[data-slider-thumb]").first()).toBeVisible();
       await expect(page.locator(".player-slider-thumb").first()).toBeVisible();
-      await expect(sliders.first()).toHaveClass(/player-slider-range/);
+      await expect(sliders.first()).toHaveClass(SLIDER_RANGE_CLASS);
 
       // Step 1: Recovery (slider 0-10)
       await setSlider(sliders.first(), vals.recovery);
@@ -220,7 +217,7 @@ test.describe("Player check-in E2E", () => {
       await page.waitForTimeout(800);
 
       // Click submit
-      const submitBtn = page.getByRole("button", { name: /Guardar/ });
+      const submitBtn = page.getByRole("button", { name: SAVE_BUTTON_NAME });
       if (await submitBtn.isVisible().catch(() => false)) {
         await submitBtn.click();
       }
@@ -247,7 +244,7 @@ test.describe("Player check-in E2E", () => {
     test(`"${player.name}" submits post-session form`, async ({ page }) => {
       test.setTimeout(45_000);
 
-      await page.goto(`${PLAYER_URL}/${player.token}`, {
+      await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
       await page.waitForTimeout(1000);
@@ -287,7 +284,7 @@ test.describe("Player check-in E2E", () => {
       await page.waitForTimeout(600);
 
       // Submit
-      const submitBtn = page.getByRole("button", { name: /Guardar/ });
+      const submitBtn = page.getByRole("button", { name: SAVE_BUTTON_NAME });
       if (await submitBtn.isVisible().catch(() => false)) {
         await submitBtn.click();
       }

@@ -94,7 +94,7 @@ export function ClubsList({ clubs }: ClubsListProperties) {
       </header>
 
       <form
-        className="flex flex-col gap-3 border-b border-border-secondary pb-6"
+        className="flex flex-col gap-3 border-border-secondary border-b pb-6"
         onSubmit={onCreate}
       >
         <label
@@ -155,13 +155,13 @@ export function ClubsList({ clubs }: ClubsListProperties) {
       ) : (
         <ul>
           {visible.map((club) => (
-            <li className="border-t border-border-secondary" key={club.id}>
+            <li className="border-border-secondary border-t" key={club.id}>
               <Link
                 className="flex flex-col gap-1 py-3"
                 href={`/clubs/${club.id}`}
               >
                 <span className="text-sm text-text-primary">{club.name}</span>
-                <span className="text-xs text-text-secondary">
+                <span className="text-text-secondary text-xs">
                   {club.slug} · {club.memberCount} miembros ·{" "}
                   {club.pendingCount} invitaciones pendientes
                 </span>

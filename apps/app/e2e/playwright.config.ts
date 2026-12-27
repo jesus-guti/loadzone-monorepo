@@ -1,13 +1,11 @@
-import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const repoRoot = resolve(__dirname, "../../..");
-const baseURL = "http://127.0.0.1:3198";
+import { requireFixtureUrl } from "../../../scripts/e2e/fixture-url";
 
 export default defineConfig({
   testDir: ".",
   testMatch: "lineup-drag.spec.ts",
-  outputDir: "/tmp/lineup-drag-playwright",
+  outputDir: "test-results/lineup-drag",
   fullyParallel: false,
   workers: 1,
   forbidOnly: true,
@@ -15,17 +13,10 @@ export default defineConfig({
   timeout: 60_000,
   reporter: "list",
   use: {
-    baseURL,
+    baseURL: requireFixtureUrl("E2E_STAFF_URL"),
     trace: "off",
     screenshot: "off",
     video: "off",
-  },
-  webServer: {
-    command: "bash apps/app/e2e/start-lineup-drag-server.sh",
-    cwd: repoRoot,
-    port: 3198,
-    reuseExistingServer: false,
-    timeout: 180_000,
   },
   projects: [
     {

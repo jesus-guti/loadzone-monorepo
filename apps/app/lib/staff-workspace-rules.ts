@@ -1,5 +1,7 @@
 import type { MembershipRole, PlatformRole } from "@repo/database";
 
+const SEASON_YEARS_PATTERN = /(20\d{2}).*?(20\d{2})/;
+
 /** Session membership subset used only for workspace-role preference. */
 export type StaffMembershipPick = {
   role: MembershipRole;
@@ -69,7 +71,7 @@ export function resolveSeasonFromCookie<T extends { id: string }>(
 }
 
 export function formatSeasonLabel(seasonName: string): string {
-  const match = seasonName.match(/(20\d{2}).*?(20\d{2})/);
+  const match = seasonName.match(SEASON_YEARS_PATTERN);
   if (!match) {
     return seasonName;
   }

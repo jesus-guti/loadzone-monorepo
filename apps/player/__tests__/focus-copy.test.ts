@@ -8,6 +8,8 @@ import {
   shouldShowCareSilentNote,
 } from "../app/[token]/lib/focus-copy";
 
+const PUNITIVE_STREAK_WORDS = /perd|romp|fall|culpa|urgencia/;
+
 describe("DEFAULT_AGE_BAND", () => {
   it("defaults production to Guided until staff settings exist", () => {
     expect(DEFAULT_AGE_BAND).toBe("guided");
@@ -85,19 +87,15 @@ describe("FOCUS_COPY calm completion", () => {
   it("uses short Listo/Gracias voice without guilt", () => {
     expect(FOCUS_COPY.completionTitle.guided).toBe("¡Listo!");
     expect(FOCUS_COPY.completionBody.guided).toBe("Gracias.");
-    expect(FOCUS_COPY.streakCalm(3)).toBe("3 días");
-    expect(FOCUS_COPY.streakCalm(0)).toBe("0 días");
-    expect(FOCUS_COPY.streakRestart).toBe("Empezamos de nuevo.");
   });
 
   it("keeps Racha sheet copy Age Band–agnostic and calm at zero", () => {
     expect(FOCUS_COPY.streakSheetTitle).toBe("Racha");
     expect(FOCUS_COPY.streakSheetOpenLabel).toBe("Ver racha");
-    expect(FOCUS_COPY.streakCromoSelectLabel).toBe("Acercar cromo");
     expect(FOCUS_COPY.streakHero(0)).toBe("Racha de 0 días");
     expect(FOCUS_COPY.streakHero(7)).toBe("Racha de 7 días");
     expect(FOCUS_COPY.streakHero(0).toLowerCase()).not.toMatch(
-      /perd|romp|fall|culpa|urgencia/
+      PUNITIVE_STREAK_WORDS
     );
   });
 

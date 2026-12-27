@@ -1,0 +1,103 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { sources } from "./ratchet.mjs";
+
+const sourcePattern =
+  /(?:^|\/)(?:__tests__|e2e|test|scripts|prototype)\/|\.(?:test|spec|config|d)\.[^.]+$/;
+
+const emptyBlock = {
+  kind: "statement_block",
+  not: { has: { not: { any: [{ kind: "comment" }, { regex: "^[{}]$" }] } } },
+};
+const rules = {
+  F04: { pattern: "formData.get($X) || undefined" },
+  F09: {
+    any: [
+      { kind: "catch_clause", has: emptyBlock },
+      {
+        pattern: "$P.catch($CB)",
+        has: {
+          kind: "arguments",
+          has: {
+            any: [{ kind: "arrow_function" }, { kind: "function_expression" }],
+            has: {
+              field: "body",
+              any: [
+                emptyBlock,
+                { kind: "null" },
+                { pattern: "{ return null; }", kind: "statement_block" },
+              ],
+            },
+          },
+        },
+      },
+    ],
+  },
+  F11: {
+    any: [
+      { pattern: "$X as unknown as $T" },
+      { pattern: "($X as unknown) as $T" },
+    ],
+  },
+  F12: {
+    kind: "expression_statement",
+    has: {
+      any: [
+        { pattern: "setTimeout($$$)" },
+        { pattern: "window.setTimeout($$$)" },
+      ],
+    },
+  },
+};
+const messages = {
+  F04: "Distinguish missing, cleared and supplied fields. For nullable updates write null on clear, omit only a missing key and preserve numeric zero.",
+  F09: "Await or return this promise, or handle rejection explicitly. Restore pending state in finally and retain the user's input for retry.",
+  F11: "Use an inferred Prisma selection or a validated value. Narrow unknown at the boundary and remove the assertion, including any intermediate cast.",
+  F12: "Derive render state or reset it on the owning key. Synchronize external work in an effect with complete dependencies and cancel pending timers.",
+};
+const config = ["TypeScript", "Tsx", "JavaScript"]
+  .flatMap((language) =>
+    Object.entries(rules)
+      .filter(([id]) => language !== "JavaScript" || id !== "F11")
+      .map(([id, rule]) =>
+        JSON.stringify({
+          id: `${id}-${language}`,
+          language,
+          rule,
+          message: messages[id],
+          severity: "error",
+        })
+      )
+  )
+  .join("\n---\n");
+const paths = sources.filter((file) => !sourcePattern.test(file));
+if (!paths.length) {
+  throw new Error("No product sources");
+}
+const suppression = /(?:\/\/|\/\*|^\s*\*)\s*ast-grep-ignore\b/m;
+for (const file of paths) {
+  if (suppression.test(readFileSync(file, "utf8"))) {
+    console.error(
+      `${file}: Remove the ast-grep-ignore directive and fix the finding.`
+    );
+    process.exitCode = 1;
+  }
+}
+const scan = spawnSync(
+  "ast-grep",
+  ["scan", "--inline-rules", config, "--json=compact", ...paths],
+  { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }
+);
+if (scan.error || ![0, 1].includes(scan.status)) {
+  throw scan.error ?? new Error(scan.stderr || "ast-grep scan failed");
+}
+const matches = JSON.parse(scan.stdout);
+if (!Array.isArray(matches) || (scan.status === 1 && matches.length === 0)) {
+  throw new Error("Incomplete ast-grep scan");
+}
+for (const { file, ruleId, range, message } of matches) {
+  console.error(
+    `${file}:${range.start.line + 1} ${ruleId.split("-")[0]} ${message}`
+  );
+  process.exitCode = 1;
+}

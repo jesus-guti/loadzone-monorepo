@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type SeasonMatchMinuteRow,
   type SeasonWindow,
+  sortPlayersByMinutes,
   totalMatchMinutesByPlayer,
 } from "./total-match-minutes";
 
@@ -166,5 +167,32 @@ describe("totalMatchMinutesByPlayer", () => {
     );
 
     expect(totals).toEqual({ ana: 0 });
+  });
+});
+
+describe("sortPlayersByMinutes", () => {
+  const player = (id: string, name: string) => ({ id, name });
+
+  it("puts the most minutes first and 0 minutes last", () => {
+    const sorted = sortPlayersByMinutes(
+      [player("a", "Ana"), player("b", "Beto"), player("c", "Carla")],
+      { a: 0, b: 95, c: 40 }
+    );
+    expect(sorted.map((p) => p.id)).toEqual(["b", "c", "a"]);
+  });
+
+  it("breaks ties by name with Spanish collation", () => {
+    const sorted = sortPlayersByMinutes(
+      [player("z", "Zoe"), player("o", "Óscar"), player("a", "Álvaro")],
+      { z: 10, o: 10, a: 10 }
+    );
+    expect(sorted.map((p) => p.name)).toEqual(["Álvaro", "Óscar", "Zoe"]);
+  });
+
+  it("treats a missing entry as 0 and does not mutate the input", () => {
+    const input = [player("a", "Ana"), player("b", "Beto")];
+    const sorted = sortPlayersByMinutes(input, { b: 5 });
+    expect(sorted.map((p) => p.id)).toEqual(["b", "a"]);
+    expect(input.map((p) => p.id)).toEqual(["a", "b"]);
   });
 });

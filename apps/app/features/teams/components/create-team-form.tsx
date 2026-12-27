@@ -48,7 +48,9 @@ export function CreateTeamForm() {
         />
       </div>
 
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      {state.error ? (
+        <p className="text-destructive text-sm">{state.error}</p>
+      ) : null}
 
       <Button className="w-full" disabled={isPending} type="submit">
         {isPending ? "Creando..." : "Crear club y equipo"}

@@ -129,8 +129,8 @@ A Monday–Sunday calendar week used to lay out team load in **Carga**. **Microc
 _Avoid_: A variable-length span from one match to the next; dropping empty days from the grid; starting a microcycle on a day other than Monday.
 
 **Shared session minutes**:
-The single duration of a non-match **Session** (training, recovery, or other). Every **Player** on that Session is credited the same minutes. Default when unset is 80.
-_Avoid_: Per-player training minutes; check-in duration; **Minutes played**.
+The team minutes of a non-match **Session** (training, recovery, or other). Every **Player** on that Session is credited these minutes unless staff recorded an exception for that Player, for example because the Player left early. An exception wins in that Player’s sRPE; a value equal to the team minutes is not an exception. Team minutes and exceptions are edited in the session sheet, with ±1 and ±5 steps and an exact typed value. Unset means not logged.
+_Avoid_: An exception that only repeats the team minutes; check-in duration; **Minutes played**.
 
 **Match lineup**:
 The starters and the bench for one match **Session**, laid out on one of seven formations: 4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 5-4-1, or 3-4-3. Each **Team** has a default formation, set in team settings. A match with no saved lineup opens on that default, with the starters and bench of the previous match; a formation changed for one match is not carried to the next. Changing the default does not alter saved lineups. Switching formation on a match keeps the same starters and bench; only the shape changes. The stored order of the starters is their place in the shape, from the goalkeeper forward, left to right. There is no library of named lineups. Bench players stay at 0 **Minutes played** until a **Substitution** brings them on. **Minutes played** are not entered by hand.
@@ -141,7 +141,7 @@ One change in a match: a player leaves and, unless it is a sending-off, another 
 _Avoid_: Typing the resulting minutes instead of the minute of the change; forcing a replacement on a sending-off; a change after minute 90.
 
 **Minutes played**:
-A **Player**’s time on the pitch in one match **Session**, derived from the **Match lineup** and each **Substitution**. Open play runs to minute 90. A player still on the pitch at minute 90 is credited five more minutes, so a full appearance is 95. A player who leaves at minute 90 is credited 90. Distinct from **Shared session minutes** and from check-in duration.
+A **Player**’s time on the pitch in one match **Session**, derived from the **Match lineup** and each **Substitution**. Open play runs to minute 90. A player still on the pitch at minute 90 is credited five more minutes, so a full appearance is 95. A player who leaves at minute 90 is credited 90. Distinct from **Shared session minutes** and from check-in duration. A training exception to the **Shared session minutes** is not **Minutes played** and does not count toward match minutes.
 _Avoid_: Typing each player’s match minutes by hand; using the player’s check-in duration as match minutes; per-half stoppage; extra time.
 
 **Full match length**:
@@ -149,7 +149,7 @@ _Avoid_: Typing each player’s match minutes by hand; using the player’s chec
 _Avoid_: A length taken from marked stoppage; extra time; a flat 90.
 
 **Team day minutes**:
-The single duration for a civil day used when computing that day’s **Team daily load**. On a training-only day it is that Session’s **Shared session minutes**. On a day with one or more matches it is 95 per match, even if that day also has a training Session. It is not a third number staff type in, and it is not the mean of **Minutes played**.
+The single duration for a civil day used when computing that day’s **Team daily load**. On a training-only day it is that Session’s **Shared session minutes** (80 when not logged); per-player exceptions do not change it. On a day with one or more matches it is 95 per match, even if that day also has a training Session. It is not a third number staff type in, and it is not the mean of **Minutes played**.
 _Avoid_: Minutes played; per-player duration; a separate staff field beside the training duration; summing training and match on the same civil day.
 
 **Team daily load**:
@@ -239,6 +239,18 @@ _Avoid_: **InjuryReport** as the name of the official period; EMR “case”; tr
 A player-submitted intake signal (aviso) that something hurts — not an official **Injury**. Does not by itself set `INJURED` or exempt wellness; staff may promote it to an **Injury**.
 _Avoid_: Calling a Pain Alert an injury period or “lesión oficial”.
 
+**Physical Test**:
+A fixed field measurement staff take on a **Player**: **CMJ**, 10 m sprint, 20 m sprint, horizontal jump, Course Navette (last completed stage), Yo-Yo IR1 (metres), Cooper (metres in 12 minutes), 30-15 IFT (final speed), Bangsbo sprint test (mean time), RSA (mean time), or body weight. Each has one unit, accepted range, and precision. Staff UI names the area **Tests**.
+_Avoid_: **WellnessMetric** (a player-answered check-in item); team-defined custom tests as if they existed.
+
+**Physical Test result**:
+One to three attempts (jumps and single sprints take up to three, every other test takes one) per **Player**, **Physical Test**, and civil day, recorded by staff. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
+_Avoid_: “Test session” as a stored entity; rankings or good/bad judgement of a value or its change; using the best attempt as the value.
+
+**Planned Physical Test**:
+A **Physical Test** staff mark on a **Session** so everyone knows when it will be taken. It is set from the Session, when creating a training, or from **Tests**. Players see it on that day’s Session. It neither limits nor requires results: those belong to a civil day, not to the Session.
+_Avoid_: Linking **Physical Test results** to a Session; offering it on a match.
+
 **Operational Baseline**:
 The minimum state for a **Team** to use day-to-day wellness meaningfully: an active **Season** plus at least one **Player**. Creating **Club** and the first **Team** happens in hard onboarding before the staff shell. Without this baseline, Wellness is empty of usable day-to-day signal — not “broken,” but not yet a working workspace.
 _Avoid_: Treating club logo, exercises, or sessions as blockers before Wellness can open; conflating hard onboarding (Club + Team) with post-shell setup.
@@ -278,6 +290,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 - A **Session** (Team Session) belongs to a **Team**; Racha week chrome uses all non-cancelled Sessions that civil week, while Recoverable Streak expected days use player-applicable Sessions only.
 - An **Injury** belongs to a **Player** and associates to one or more **BodyRegion**s; a **Team** lists Injuries via its Players (Injury is not Season-scoped).
 - A **Pain Alert** belongs to a **Player** and is triage input for staff; it is not an **Injury** until staff promotes it.
+- A **Player** has many **Physical Test results**, at most one per (**Physical Test**, civil day); they belong to no **Season** and are deleted with the **Player**. A **Session** has many **Planned Physical Tests**, at most one per kind.
 - A **Team** reaches **Operational Baseline** when it has an active **Season** and at least one **Player**; Club + Team creation precedes that via hard onboarding.
 - **Recommended Setup** completion comes from **Club facts**; User×Club stores expanded / minimized / dismissed panel chrome; panel chrome lives in the sidebar footer; reopen from **Settings → Club**.
 
@@ -289,7 +302,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 
 ## Flagged ambiguities
 
-- **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has one shared duration (default 80), edited on that Session with steppers and a typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter) and each **Substitution** (a sending-off is an exit with no entry; changes are minutes 1–90). Anyone still on at minute 90 receives the five minutes that take a full appearance to 95. **Team day minutes** is the shared duration on a training-only day and 95 per match on any day that has a match. Rulings recorded 2026-10-15 and revised 2026-12-13: hand-typed match minutes stay until a lineup is saved; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum to 190. Stoppage, extra time, and the minutes-prompt hour are not edited on the minutes screen. The prompt stays at the team default (20:00) until a later issue.
+- **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has team minutes plus optional per-player exceptions, edited in the session sheet with ±1 and ±5 and an exact typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter) and each **Substitution** (a sending-off is an exit with no entry; changes are minutes 1–90). Anyone still on at minute 90 receives the five minutes that take a full appearance to 95. **Team day minutes** is the shared duration on a training-only day (80 when not logged) and 95 per match on any day that has a match; it ignores per-player exceptions. Rulings recorded 2026-10-15 and revised 2026-12-13: hand-typed match minutes stay until a lineup is saved; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum to 190. Stoppage, extra time, and the minutes-prompt hour are not edited on the minutes screen. The prompt stays at the team default (20:00) until a later issue. Revised 2026-12-23: a training has team minutes plus optional per-player exceptions; the exception wins in player sRPE; **Team day minutes** keeps using the team minutes.
 - **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. Player/Guardian Users remain deferred.
 - Public staff signup (first Coordinator creates a Club) is deferred. A person who is not yet a **User** joins only via **Staff Invitation**. A **Super Admin** may attach an existing User immediately (**Operator Membership**), including as the first Coordinator of a new Club. Operator bootstrap of Super Admin remains.
 - **Guardian** auth/linkage and **Excused Absence** request workflow remain deferred product decisions — do not invent them here. Care-slice field allow-list: graduated in JES-49 (`GuardianCareSlice` in `@repo/database/care-alerts`; resolution under `.scratch/jes-49-care-allow-list/`).

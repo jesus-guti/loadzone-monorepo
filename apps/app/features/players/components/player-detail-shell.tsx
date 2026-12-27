@@ -21,13 +21,13 @@ import {
 } from "@repo/design-system/components/tabs";
 import { STREAK_FIRE_TONE } from "@repo/design-system/lib/streak-fire-tones";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { InfoHint } from "@/components/info-hint";
-import { PlayerInjuriesPanel } from "@/features/injuries/components/player-injuries-panel";
-import type { InjuryListItem } from "@/features/injuries/types";
 import { ExcusedAbsenceForm } from "./excused-absence-form";
 import { PlayerCharts } from "./player-charts";
 import { getRiskLabel, PlayerHistoryTable } from "./player-history-table";
+
+const WHITESPACE_PATTERN = /\s+/;
 
 type ChartEntry = React.ComponentProps<typeof PlayerCharts>["entries"][number];
 type ChartStat = React.ComponentProps<typeof PlayerCharts>["stats"][number];
@@ -35,7 +35,7 @@ type HistoryRow = React.ComponentProps<
   typeof PlayerHistoryTable
 >["rows"][number];
 
-const PLAYER_DETAIL_TABS = ["wellness", "lesiones"] as const;
+const PLAYER_DETAIL_TABS = ["wellness", "lesiones", "tests"] as const;
 type PlayerDetailTab = (typeof PLAYER_DETAIL_TABS)[number];
 
 function isPlayerDetailTab(value: string | null): value is PlayerDetailTab {
@@ -47,7 +47,7 @@ function isPlayerDetailTab(value: string | null): value is PlayerDetailTab {
 function getInitials(name: string): string {
   return name
     .trim()
-    .split(/\s+/)
+    .split(WHITESPACE_PATTERN)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
@@ -63,10 +63,8 @@ export type PlayerDetailShellProperties = {
   readonly preDoneToday: boolean;
   readonly postDoneToday: boolean;
   readonly physioAlertToday: boolean;
-  readonly todayCivil: string;
-  readonly openInjuries: readonly InjuryListItem[];
-  readonly closedInjuries: readonly InjuryListItem[];
-  readonly allInjuries: readonly InjuryListItem[];
+  readonly injuriesPanel: ReactNode;
+  readonly testsPanel: ReactNode;
   readonly excusedDates: readonly string[];
   readonly entryCount: number;
   readonly lastRpe: number | null;
@@ -138,6 +136,7 @@ export function PlayerDetailShell(
         <TabsList variant="line">
           <TabsTrigger value="wellness">Wellness</TabsTrigger>
           <TabsTrigger value="lesiones">Lesiones</TabsTrigger>
+          <TabsTrigger value="tests">Tests</TabsTrigger>
         </TabsList>
 
         <TabsContent className="space-y-10 pt-6" value="wellness">
@@ -190,14 +189,11 @@ export function PlayerDetailShell(
         </TabsContent>
 
         <TabsContent className="space-y-6 pt-4" value="lesiones">
-          <PlayerInjuriesPanel
-            allInjuries={properties.allInjuries}
-            closedInjuries={properties.closedInjuries}
-            openInjuries={properties.openInjuries}
-            playerId={properties.playerId}
-            playerName={properties.playerName}
-            todayCivil={properties.todayCivil}
-          />
+          {properties.injuriesPanel}
+        </TabsContent>
+
+        <TabsContent className="pt-6" value="tests">
+          {properties.testsPanel}
         </TabsContent>
       </Tabs>
     </div>

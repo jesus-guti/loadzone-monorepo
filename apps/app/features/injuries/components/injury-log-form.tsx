@@ -9,15 +9,12 @@ import { Input } from "@repo/design-system/components/input";
 import { Label } from "@repo/design-system/components/label";
 import { toast } from "@repo/design-system/components/sonner";
 import { Textarea } from "@repo/design-system/components/textarea";
-import { type FormEvent, useActionState, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { DatePicker } from "@/components/date-picker";
-import {
-  createInjury,
-  type InjuryActionResult,
-  updateInjury,
-} from "../actions/injury-actions";
+import { createInjury, updateInjury } from "../actions/injury-actions";
 import type { InjuryListItem } from "../types";
 import { BodyMap } from "./body-map";
+import { useInjuryFormAction } from "./use-injury-form-action";
 
 type InjuryLogFormProperties = {
   readonly playerId: string;
@@ -32,8 +29,6 @@ type InjuryLogFormProperties = {
   readonly onCancel: () => void;
   readonly onSuccess: () => void;
 };
-
-const emptyResult: InjuryActionResult = { success: false };
 
 export function InjuryLogForm({
   playerId,
@@ -62,21 +57,12 @@ export function InjuryLogForm({
   );
 
   const action = mode === "create" ? createInjury : updateInjury;
-  const [state, formAction, pending] = useActionState(action, emptyResult);
-
-  useEffect(() => {
-    if (state.success) {
-      toast.success(
-        mode === "create" ? "Lesión registrada" : "Lesión actualizada"
-      );
-      onSuccess();
-    }
-    if (state.error) {
-      toast.error(state.error);
-    }
-    // Intentionally omit onSuccess — parent setState is stable enough; avoid re-toast loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  }, [state, mode]);
+  const { formAction, pending } = useInjuryFormAction(action, () => {
+    toast.success(
+      mode === "create" ? "Lesión registrada" : "Lesión actualizada"
+    );
+    onSuccess();
+  });
 
   const toggleRegion = (id: BodyRegionCatalogId): void => {
     setSelectedIds((prev) => {
@@ -111,12 +97,12 @@ export function InjuryLogForm({
       className={
         layout === "dialog"
           ? "space-y-4"
-          : "space-y-4 border-t border-border-secondary pt-4"
+          : "space-y-4 border-border-secondary border-t pt-4"
       }
     >
       {layout === "page" ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-medium text-text-primary">
+          <h2 className="font-medium text-base text-text-primary">
             {mode === "create" ? "Registrar lesión" : "Editar lesión"}
           </h2>
           <Button onClick={onCancel} size="sm" type="button" variant="ghost">
