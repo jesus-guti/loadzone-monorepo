@@ -2,7 +2,7 @@
  * Guardian Care Alert evaluation, graduated care-slice allow-list, and ledger emit.
  *
  * Distinct from miss reminders (PushDispatch). Quiet hours do not apply (JES-47 HITL B).
- * Transport is stubbed until Guardian contacts exist.
+ * Ledger entries record classified alerts. Guardian delivery is unavailable.
  * Payload boundary: JES-49 `GuardianCareSlice` (allow-list projection, Zod `.strict()`).
  *
  * Import from `@repo/database/care-alerts` so client bundles avoid `server-only`.
@@ -71,9 +71,6 @@ export const guardianCareSliceSchema = z
   .strict();
 
 export type GuardianCareSlice = z.infer<typeof guardianCareSliceSchema>;
-
-/** @deprecated Use GuardianCareSlice — alias kept for ledger JSON typing during transition. */
-export type ProvisionalCareAlertPayload = GuardianCareSlice;
 
 export const GUARDIAN_CARE_SLICE_KEYS = [
   "playerDisplayName",
@@ -204,13 +201,6 @@ export function findStaffOnlyKeysOnGuardianPayload(payload: unknown): string[] {
     }
   }
   return found;
-}
-
-/** @deprecated Prefer findStaffOnlyKeysOnGuardianPayload. */
-export function payloadContainsForbiddenFields(
-  payload: GuardianCareSlice
-): string[] {
-  return findStaffOnlyKeysOnGuardianPayload(payload);
 }
 
 export type CareAlertEvaluationSignals = {
@@ -441,7 +431,7 @@ function resolvePlayerCareGate(input: {
 }
 
 /**
- * Evaluate policy + classify + rate-limit + ledger write + stub transport.
+ * Evaluate policy, classify signals, and store eligible alerts in the ledger.
  * Idempotent per (playerId, triggerClass, civilDate). Does not consult quiet hours.
  */
 export async function evaluateAndEmitCareAlert(
@@ -494,7 +484,6 @@ export async function evaluateAndEmitCareAlert(
           payload,
         },
       });
-      await deliverCareAlertStub(payload);
       emitted.push(item.triggerClass);
     } catch (error) {
       // Unique violation = already emitted today for this class (rate limit).
@@ -509,22 +498,6 @@ export async function evaluateAndEmitCareAlert(
   }
 
   return { careFlagPresent: true, emitted, policyBlocked: false };
-}
-
-/**
- * Stub transport until Guardian contact channels exist.
- * No-op by default; optional structured log without free-text injury notes.
- */
-export async function deliverCareAlertStub(
-  payload: GuardianCareSlice
-): Promise<void> {
-  if (process.env.NODE_ENV === "development") {
-    console.info("[care-alert-stub]", {
-      triggerClass: payload.triggerClass,
-      date: payload.date,
-      flagCodes: payload.careFlags.map((flag) => flag.code),
-    });
-  }
 }
 
 /** Calm Spanish Player confirmation when a care flag is present. */

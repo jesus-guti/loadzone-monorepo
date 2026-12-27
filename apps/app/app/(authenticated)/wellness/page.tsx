@@ -114,6 +114,7 @@ const WellnessPage = async () => {
           />
         ) : (
           <TeamWellnessWorkspace
+            columns={data.columns}
             players={data.players}
             wellnessLimits={staffContext.activeTeam.wellnessLimits}
           />

@@ -81,4 +81,4 @@ export function UserButton({ showName = false }: UserButtonProperties) {
   );
 }
 
-export { signIn, signOut, useSession } from "next-auth/react";
+export { getSession, signIn, signOut, useSession } from "next-auth/react";

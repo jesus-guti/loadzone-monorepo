@@ -14,11 +14,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/layouts/header";
+import { PlayerInjuriesPanel } from "@/features/injuries/components/player-injuries-panel";
 import {
   toCivilYmd,
   toIsoTimestamp,
 } from "@/features/injuries/lib/team-injuries-list";
 import type { InjuryListItem } from "@/features/injuries/types";
+import { PlayerTestsPanel } from "@/features/physical-tests/player-tests-panel";
+import { loadPlayerTestResults } from "@/features/physical-tests/queries";
 import { CopyTokenButton } from "@/features/players/components/copy-token-button";
 import { PlayerDetailShell } from "@/features/players/components/player-detail-shell";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -92,7 +95,7 @@ const PlayerDetailPage = async ({
   if (!player) {
     notFound();
   }
-  const playerImageUrl = resolveStorageUrl(player.imageUrl);
+  const playerImageUrl = resolveStorageUrl(player.imageUrl, "thumb");
 
   const displayStreak = effectiveCurrentStreak({
     currentStreak: player.currentStreak,
@@ -102,6 +105,8 @@ const PlayerDetailPage = async ({
 
   const teamTimezone = staffContext.activeTeam.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), teamTimezone);
+
+  const testResults = await loadPlayerTestResults(player.id);
 
   const injuryRows = await database.injury.findMany({
     where: {
@@ -258,18 +263,25 @@ const PlayerDetailPage = async ({
         }
       >
         <PlayerDetailShell
-          allInjuries={allInjuries}
           chartEntries={chartEntries}
           chartStats={chartStats}
-          closedInjuries={closedInjuries}
           displayStreak={displayStreak}
           entryCount={entries.length}
           excusedDates={excusedDates}
           historyRows={historyRows}
+          injuriesPanel={
+            <PlayerInjuriesPanel
+              allInjuries={allInjuries}
+              closedInjuries={closedInjuries}
+              openInjuries={openInjuries}
+              playerId={player.id}
+              playerName={player.name}
+              todayCivil={todayCivil}
+            />
+          }
           lastAcwr={chartStats.at(-1)?.acwr ?? null}
           lastRpe={entries.at(-1)?.rpe ?? null}
           longestStreak={player.longestStreak}
-          openInjuries={openInjuries}
           physioAlertToday={Boolean(todayEntry?.physioAlert)}
           playerId={player.id}
           playerImageUrl={playerImageUrl}
@@ -277,7 +289,15 @@ const PlayerDetailPage = async ({
           postDoneToday={Boolean(todayEntry?.postFilledAt)}
           preDoneToday={Boolean(todayEntry?.preFilledAt)}
           statusLabel={STATUS_LABELS[player.status] ?? player.status}
-          todayCivil={todayCivil}
+          testsPanel={
+            <PlayerTestsPanel
+              key={player.id}
+              playerId={player.id}
+              playerName={player.name}
+              results={testResults}
+              today={todayCivil}
+            />
+          }
         />
       </Suspense>
     </>

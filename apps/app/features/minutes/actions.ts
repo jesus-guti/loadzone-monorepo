@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   changeWindow,
+  kickoffInstant,
   substitutionsUnchanged,
 } from "@/features/minutes/changes-window";
 import {
@@ -17,11 +18,6 @@ import { substitutionError } from "@/features/minutes/lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 type ActionResult = { success: boolean; error?: string };
-
-const sharedSchema = z.object({
-  sessionId: z.string().min(1),
-  sharedMinutes: z.number().int().min(1).max(300),
-});
 
 const lineupSchema = z.object({
   sessionId: z.string().min(1),
@@ -71,36 +67,6 @@ async function sessionForStaff(sessionId: string) {
   return { error: null, session, staff };
 }
 
-export async function saveSharedMinutes(input: {
-  sessionId: string;
-  sharedMinutes: number;
-}): Promise<ActionResult> {
-  try {
-    const parsed = sharedSchema.safeParse(input);
-    if (!parsed.success) {
-      return { success: false, error: "Minutos no válidos" };
-    }
-    const { error, session } = await sessionForStaff(parsed.data.sessionId);
-    if (error || !session) {
-      return { success: false, error: error ?? "Sesión no encontrada" };
-    }
-    if (session.type === "MATCH") {
-      return { success: false, error: "Un partido no usa minutos compartidos" };
-    }
-    await database.teamSession.update({
-      where: { id: session.id },
-      data: { sharedMinutes: parsed.data.sharedMinutes },
-    });
-    revalidatePath("/");
-    revalidatePath(`/sessions/${session.id}`);
-    revalidatePath(`/sessions/${session.id}/minutos`);
-    return { success: true };
-  } catch (cause) {
-    console.error("saveSharedMinutes", cause);
-    return { success: false, error: "No se pudieron guardar los minutos" };
-  }
-}
-
 export async function saveMatchLineup(
   input: z.infer<typeof lineupSchema>
 ): Promise<ActionResult> {
@@ -126,7 +92,7 @@ export async function saveMatchLineup(
       return { success: false, error: "Esta sesión no es un partido" };
     }
     const kickoff = changeWindow({
-      startsAt: session.startsAt,
+      startsAt: kickoffInstant(session.startsAt, session.team.timezone),
       timeZone: session.team.timezone,
       now: new Date(),
     });
@@ -166,7 +132,29 @@ export async function saveMatchLineup(
         update: {
           formation,
         },
+        include: { players: true, substitutions: true },
       });
+      const previousPlayed = minutesPlayedByPlayer({
+        starterIds: lineup.players
+          .filter((player) => player.role === "STARTER")
+          .map((player) => player.playerId),
+        benchIds: lineup.players
+          .filter((player) => player.role === "BENCH")
+          .map((player) => player.playerId),
+        substitutions: lineup.substitutions,
+      });
+      const removed = lineup.players.filter((p) => !ids.has(p.playerId));
+      for (const { playerId } of removed) {
+        // A manual value equal to the previous lineup minutes is indistinguishable.
+        await tx.sessionAttendance.updateMany({
+          where: {
+            teamSessionId: session.id,
+            playerId,
+            minutesPlayed: previousPlayed[playerId] ?? 0,
+          },
+          data: { minutesPlayed: null },
+        });
+      }
       await tx.matchLineupPlayer.deleteMany({ where: { lineupId: lineup.id } });
       await tx.matchSubstitution.deleteMany({ where: { lineupId: lineup.id } });
       await tx.matchLineupPlayer.createMany({
@@ -215,8 +203,7 @@ export async function saveMatchLineup(
       }
     });
     revalidatePath("/");
-    revalidatePath(`/sessions/${session.id}`);
-    revalidatePath(`/sessions/${session.id}/minutos`);
+    revalidatePath("/sessions", "layout");
     return { success: true };
   } catch (cause) {
     console.error("saveMatchLineup", cause);

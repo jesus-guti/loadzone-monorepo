@@ -19,27 +19,18 @@ const QUICK_TITLES: Record<QuickSessionType, string> = {
   MATCH: "Partido",
 };
 
-function withDefaultEnd(
-  type: SessionDurationType,
-  title: string,
-  startsAt: Date
+/** A new session only needs a type and a start. Title follows the type, and so does the length unless one is planned. */
+export function buildQuickSessionDraft(
+  type: QuickSessionType,
+  startsAt: Date,
+  plannedMinutes: number = defaultDurationMinutes(type)
 ): SessionDraft {
   return {
     type,
-    title,
+    title: QUICK_TITLES[type],
     startsAt,
-    endsAt: new Date(
-      startsAt.getTime() + defaultDurationMinutes(type) * MINUTE_MS
-    ),
+    endsAt: new Date(startsAt.getTime() + plannedMinutes * MINUTE_MS),
   };
-}
-
-/** A new session only needs a type and a start. Title and length follow the type. */
-export function buildQuickSessionDraft(
-  type: QuickSessionType,
-  startsAt: Date
-): SessionDraft {
-  return withDefaultEnd(type, QUICK_TITLES[type], startsAt);
 }
 
 /** Dragging keeps the start the caller chose and the session's existing length. */

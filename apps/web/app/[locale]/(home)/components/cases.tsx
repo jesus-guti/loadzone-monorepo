@@ -7,7 +7,13 @@ import {
   CarouselItem,
 } from "@repo/design-system/components/carousel";
 import type { Dictionary } from "@repo/internationalization";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCarouselAutoplay } from "./use-carousel-autoplay";
+
+const casePlaceholders = Array.from(
+  { length: 15 },
+  (_, index) => `Logo ${index + 1}`
+);
 
 type CasesProps = {
   dictionary: Dictionary;
@@ -15,23 +21,7 @@ type CasesProps = {
 
 export const Cases = ({ dictionary }: CasesProps) => {
   const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    setTimeout(() => {
-      if (api.selectedScrollSnap() + 1 === api.scrollSnapList().length) {
-        setCurrent(0);
-        api.scrollTo(0);
-      } else {
-        api.scrollNext();
-        setCurrent(current + 1);
-      }
-    }, 1000);
-  }, [api, current]);
+  useCarouselAutoplay(api, 1000);
 
   return (
     <div className="w-full py-20 lg:py-40">
@@ -40,13 +30,20 @@ export const Cases = ({ dictionary }: CasesProps) => {
           <h2 className="text-left font-regular text-xl tracking-tighter md:text-5xl lg:max-w-xl">
             {dictionary.web.home.cases.title}
           </h2>
-          <Carousel className="w-full" setApi={setApi}>
+          <Carousel
+            aria-label={dictionary.web.home.cases.title}
+            className="w-full"
+            setApi={setApi}
+          >
             <CarouselContent>
-              {Array.from({ length: 15 }).map((_, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder slides with no identity, never reordered
-                <CarouselItem className="basis-1/4 lg:basis-1/6" key={index}>
+              {casePlaceholders.map((label) => (
+                <CarouselItem
+                  aria-label={label}
+                  className="basis-1/4 lg:basis-1/6"
+                  key={label}
+                >
                   <div className="flex aspect-square items-center justify-center rounded-md bg-muted p-6">
-                    <span className="text-sm">Logo {index + 1}</span>
+                    <span className="text-sm">{label}</span>
                   </div>
                 </CarouselItem>
               ))}

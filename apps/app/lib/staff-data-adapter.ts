@@ -95,13 +95,13 @@ async function loadClubAndTeams(input: {
       ? {
           id: club.id,
           name: club.name,
-          logoUrl: resolveStorageUrl(club.logoUrl),
+          logoUrl: resolveStorageUrl(club.logoUrl, "thumb"),
           ageBandPolicy: club.ageBandPolicy,
         }
       : null,
     teams: teams.map((team) => ({
       ...team,
-      logoUrl: resolveStorageUrl(team.logoUrl),
+      logoUrl: resolveStorageUrl(team.logoUrl, "thumb"),
     })),
   };
 }

@@ -40,7 +40,7 @@ const DashboardPage = async ({
   const players: DashboardPlayer[] = rows.map((player) => ({
     id: player.id,
     name: player.name,
-    imageUrl: resolveStorageUrl(player.imageUrl),
+    imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
   }));
 
   if (query.view === "jugador" && query.playerId === null) {

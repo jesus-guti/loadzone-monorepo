@@ -1,4 +1,5 @@
 import { SidebarProvider } from "@repo/design-system/components/sidebar";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -8,12 +9,22 @@ import { QueryClientProviderWrapper } from "@/components/providers/query-client-
 import { MinutesBanner } from "@/features/minutes/minutes-banner";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { shouldRedirectOperatorToPlatform } from "@/lib/operator-platform-redirect";
+import { resolveCurrentStaffPwaIcons } from "@/lib/pwa-icons";
 import { EMPTY_RECOMMENDED_SETUP_FACTS } from "@/lib/recommended-setup";
 import { loadClubRecommendedSetupFacts } from "@/lib/recommended-setup-facts";
 
 type AppLayoutProperties = {
   readonly children: ReactNode;
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const icons = await resolveCurrentStaffPwaIcons();
+  return {
+    icons: {
+      apple: [{ url: icons.appleTouch, sizes: "180x180", type: "image/png" }],
+    },
+  };
+}
 
 async function AuthenticatedShell({
   children,
@@ -25,10 +36,9 @@ async function AuthenticatedShell({
     redirect("/sign-in");
   }
 
-  if (
-    staffContext.teams.length === 0 &&
-    staffContext.platformRole !== "SUPER_ADMIN"
-  ) {
+  // Coordinators and Super Admins stay in the shell: its not-found boundary
+  // offers to create the Club's first Team.
+  if (staffContext.teams.length === 0 && !staffContext.canCreateTeam) {
     redirect("/onboarding");
   }
 

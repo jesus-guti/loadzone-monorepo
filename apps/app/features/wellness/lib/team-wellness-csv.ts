@@ -32,6 +32,14 @@ export type TeamWellnessCsvRow = {
   physioAlert: boolean;
   preFilledAt: string | null;
   postFilledAt: string | null;
+  /** Answers to this Version's extra columns (Custom Questions, duplicate metric placements), keyed by column id. */
+  extras?: Readonly<Record<string, string>>;
+};
+
+/** A column beyond the fixed metric set; only ever from one Questionnaire Version. */
+export type TeamWellnessCsvExtraColumn = {
+  id: string;
+  header: string;
 };
 
 export type TeamWellnessCsvSourceRow = TeamWellnessCsvRow & {
@@ -93,10 +101,14 @@ function metricField(value: number | null): string {
 }
 
 export function formatTeamWellnessCsv(
-  rows: readonly TeamWellnessCsvRow[]
+  rows: readonly TeamWellnessCsvRow[],
+  extraColumns: readonly TeamWellnessCsvExtraColumn[] = []
 ): string {
   const lines = [
-    TEAM_WELLNESS_CSV_HEADERS.join(";"),
+    [
+      ...TEAM_WELLNESS_CSV_HEADERS,
+      ...extraColumns.map((column) => csvField(column.header)),
+    ].join(";"),
     ...rows.map((row) =>
       [
         csvField(row.playerName),
@@ -112,6 +124,9 @@ export function formatTeamWellnessCsv(
         row.physioAlert ? "Sí" : "No",
         row.preFilledAt ?? "",
         row.postFilledAt ?? "",
+        ...extraColumns.map((column) =>
+          csvField(row.extras?.[column.id] ?? "")
+        ),
       ].join(";")
     ),
   ];
@@ -122,7 +137,8 @@ export function formatTeamWellnessCsv(
 export function buildWellnessCsvFilename(
   teamName: string,
   from: string,
-  to: string
+  to: string,
+  versionNumber?: number
 ): string {
   const slug = teamName
     .normalize("NFD")
@@ -131,5 +147,7 @@ export function buildWellnessCsvFilename(
     .replaceAll(/[^a-z0-9]+/g, "-")
     .replaceAll(/^-+|-+$/g, "");
   const safeSlug = slug.length > 0 ? slug : "equipo";
-  return `wellness-${safeSlug}-${from}-${to}.csv`;
+  const versionSuffix =
+    versionNumber === undefined ? "" : `-cuestionario-v${versionNumber}`;
+  return `wellness-${safeSlug}-${from}-${to}${versionSuffix}.csv`;
 }

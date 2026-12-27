@@ -1,35 +1,22 @@
-# E2E Tests — Player Check-in Flow
+# Run the player check-in browser tests
 
-Tests the complete player check-in flow against the deployed apps.
-
-## Prerequisites
-
-- Deployed staff app (default: `https://app.loadzone.app`)
-- Deployed player app (default: `https://player.loadzone.app`)
-- `DATABASE_URL` pointing to the Neon database (same one the deployed apps use)
-
-## Quick start
+Start the staff and player apps on loopback addresses. Point both apps and the
+seeder at the same disposable, migrated PostgreSQL database.
 
 ```bash
-# 1. Set your database URL
-export DATABASE_URL="postgresql://user:password@host:5432/loadzone?sslmode=require"
+export E2E_STAFF_URL=http://127.0.0.1:3000
+export E2E_PLAYER_URL=http://127.0.0.1:3003
 
-# 2. Seed test data
 cd apps/player
 pnpm test:e2e:seed
-
-# 3. Run the browser tests
-pnpm test:e2e:run
-
-# 4. View report
+pnpm test:e2e
 pnpm test:e2e:report
 ```
 
-Or do it all in one command:
-
-```bash
-cd apps/player && pnpm test:e2e
-```
+Playwright requires both URLs to be explicit HTTP(S) origins on `localhost`,
+`127.0.0.1`, or `[::1]`. Set `DATABASE_URL` to the disposable database before
+running the seeder. The seeder writes `e2e/seed-context.json`. Both
+`pnpm test:e2e` and `pnpm test:e2e:run` use the existing seed context.
 
 ## What gets tested
 
@@ -66,9 +53,9 @@ pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --cleanup apps/player/e2e/see
 
 | Variable | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | — | PostgreSQL connection string |
-| `E2E_PLAYER_URL` | `https://player.loadzone.app` | Player app URL |
-| `E2E_STAFF_URL` | `https://app.loadzone.app` | Staff app URL |
+| `DATABASE_URL` | Required for seeding | Disposable PostgreSQL connection string |
+| `E2E_PLAYER_URL` | Required | Loopback player app origin |
+| `E2E_STAFF_URL` | Required | Loopback staff app origin |
 | `E2E_PLAYER_COUNT` | `3` | Number of test players |
 
 ## Project structure
@@ -76,12 +63,10 @@ pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --cleanup apps/player/e2e/see
 ```
 apps/player/e2e/
 ├── playwright.config.ts          # Playwright configuration
-├── global-setup.ts               # Pre-test validation
 ├── helpers/
 │   └── seed-test-data.ts         # Standalone DB seeder (run with tsx)
 ├── tests/
 │   └── player-checkin.spec.ts    # E2E test suite
 ├── package.json                  # ESM config for Playwright
-├── .env.example                  # Example env vars
 └── README.md                     # This file
 ```

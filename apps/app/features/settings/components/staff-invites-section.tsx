@@ -1,12 +1,11 @@
 "use client";
 
-import { CheckIcon, ClipboardTextIcon } from "@phosphor-icons/react/ssr";
 import type { StaffInviteRole } from "@repo/database/staff-identity";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { toast } from "@repo/design-system/components/sonner";
 import { useState, useTransition } from "react";
-import { UI_FEEDBACK_TIMEOUT_MS } from "@/lib/durations";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import {
   cancelClubStaffInvitation,
   issueClubStaffInvitation,
@@ -29,6 +28,8 @@ type StaffInvitesSectionProperties = {
   readonly pendingInvites: readonly PendingStaffInviteView[];
 };
 
+const INVITE_REQUEST_FAILED: StaffInviteActionResult = { success: false };
+
 function roleLabel(role: StaffInviteRole): string {
   return role === "COORDINATOR" ? "Coordinador" : "Staff";
 }
@@ -41,7 +42,6 @@ export function StaffInvitesSection({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<StaffInviteRole>("STAFF");
   const [lastAcceptUrl, setLastAcceptUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const applyInviteSuccess = (
@@ -54,23 +54,8 @@ export function StaffInvitesSection({
     }
     if (result.acceptUrl) {
       setLastAcceptUrl(result.acceptUrl);
-      setCopied(false);
     }
     return true;
-  };
-
-  const copyAcceptUrl = async (): Promise<void> => {
-    if (!lastAcceptUrl) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(lastAcceptUrl);
-      setCopied(true);
-      toast.success("Enlace copiado al portapapeles");
-      setTimeout(() => setCopied(false), UI_FEEDBACK_TIMEOUT_MS);
-    } catch {
-      toast.error("No se pudo copiar el enlace. Inténtalo de nuevo.");
-    }
   };
 
   if (!canInvite) {
@@ -79,7 +64,9 @@ export function StaffInvitesSection({
 
   const submitInvite = (): void => {
     startTransition(async () => {
-      const result = await issueClubStaffInvitation(clubId, email, role);
+      const result = await issueClubStaffInvitation(clubId, email, role).catch(
+        () => INVITE_REQUEST_FAILED
+      );
       if (!applyInviteSuccess(result, "No se pudo enviar la invitación.")) {
         return;
       }
@@ -109,7 +96,12 @@ export function StaffInvitesSection({
         <select
           className="h-8 w-full rounded-lg border border-border-secondary bg-bg-tertiary px-2.5 text-sm text-text-primary"
           id="staff-invite-role"
-          onChange={(event) => setRole(event.target.value as StaffInviteRole)}
+          onChange={(event) => {
+            const selectedRole = event.target.value;
+            if (selectedRole === "STAFF" || selectedRole === "COORDINATOR") {
+              setRole(selectedRole);
+            }
+          }}
           value={role}
         >
           <option value="STAFF">Staff</option>
@@ -139,21 +131,7 @@ export function StaffInvitesSection({
               readOnly
               value={lastAcceptUrl}
             />
-            <Button
-              onClick={() => {
-                void copyAcceptUrl();
-              }}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {copied ? (
-                <CheckIcon className="size-4 text-brand" />
-              ) : (
-                <ClipboardTextIcon className="size-4" />
-              )}
-              Copiar enlace
-            </Button>
+            <CopyLinkButton href={lastAcceptUrl} key={lastAcceptUrl} />
           </div>
         </div>
       ) : null}
@@ -186,7 +164,7 @@ export function StaffInvitesSection({
                       const result = await resendClubStaffInvitation(
                         clubId,
                         invite.id
-                      );
+                      ).catch(() => INVITE_REQUEST_FAILED);
                       if (!applyInviteSuccess(result, "No se pudo reenviar.")) {
                         return;
                       }
@@ -208,7 +186,7 @@ export function StaffInvitesSection({
                       const result = await cancelClubStaffInvitation(
                         clubId,
                         invite.id
-                      );
+                      ).catch(() => INVITE_REQUEST_FAILED);
                       if (!result.success) {
                         toast.error(result.error ?? "No se pudo cancelar.");
                         return;

@@ -25,6 +25,11 @@ const stubs = vi.hoisted(() => ({
   transaction: vi.fn(),
 }));
 
+const promotionClient = {
+  injury: { create: stubs.injuryCreate },
+  painAlert: { updateMany: vi.fn() },
+};
+
 vi.mock("next/cache", () => ({
   revalidatePath: stubs.revalidatePath,
 }));
@@ -114,6 +119,41 @@ function createForm(
   return fd;
 }
 
+function mockPromotionStore(initialPromotedInjuryId: string | null) {
+  const injuryIds: string[] = [];
+  let nextInjuryId = 0;
+  let promotedInjuryId = initialPromotedInjuryId;
+
+  function createInjuryIn(ids: string[]) {
+    nextInjuryId += 1;
+    const id = `inj-${nextInjuryId}`;
+    ids.push(id);
+    return { id };
+  }
+
+  stubs.injuryCreate.mockImplementation(async () => createInjuryIn(injuryIds));
+  promotionClient.painAlert.updateMany.mockImplementation(async ({ data }) => {
+    if (promotedInjuryId !== null) {
+      return { count: 0 };
+    }
+    promotedInjuryId = data.promotedInjuryId;
+    return { count: 1 };
+  });
+  stubs.transaction.mockImplementation(
+    async (operation: (tx: typeof promotionClient) => Promise<unknown>) => {
+      const pendingInjuryIds: string[] = [];
+      const result = await operation({
+        ...promotionClient,
+        injury: { create: vi.fn(async () => createInjuryIn(pendingInjuryIds)) },
+      });
+      injuryIds.push(...pendingInjuryIds);
+      return result;
+    }
+  );
+
+  return { injuryIds, getPromotedInjuryId: () => promotedInjuryId };
+}
+
 describe("injury actions (JES-51)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -123,11 +163,13 @@ describe("injury actions (JES-51)", () => {
     stubs.syncPlayerStatusFromInjuries.mockResolvedValue("INJURED");
     stubs.findActiveSeasonIdForTeam.mockResolvedValue("season-1");
     stubs.recomputeAndPersistPlayerStreak.mockResolvedValue(undefined);
-    stubs.transaction.mockResolvedValue([]);
-    // updateInjury uses interactive array $transaction — stub returns resolved array
+    stubs.transaction.mockImplementation(async (operation) =>
+      typeof operation === "function" ? operation(promotionClient) : []
+    );
     stubs.injuryBodyRegionDeleteMany.mockResolvedValue({});
     stubs.injuryBodyRegionCreateMany.mockResolvedValue({});
     stubs.injuryUpdate.mockResolvedValue({});
+    promotionClient.painAlert.updateMany.mockResolvedValue({ count: 1 });
     stubs.painAlertUpdateMany.mockResolvedValue({ count: 1 });
     stubs.painAlertFindFirst.mockResolvedValue({ playerId: "player-1" });
   });
@@ -332,7 +374,7 @@ describe("injury actions (JES-51)", () => {
       createForm({ painAlertId: "pa-1" })
     );
     expect(result.success).toBe(true);
-    expect(stubs.painAlertUpdateMany).toHaveBeenCalledWith({
+    expect(promotionClient.painAlert.updateMany).toHaveBeenCalledWith({
       where: {
         id: "pa-1",
         teamId: "team-1",
@@ -344,8 +386,45 @@ describe("injury actions (JES-51)", () => {
     });
   });
 
+  it("createInjury rolls back when the pain alert link updates zero rows", async () => {
+    const store = mockPromotionStore("existing-injury");
+
+    const result = await createInjury(
+      noopPrev,
+      createForm({ painAlertId: "pa-1" })
+    );
+
+    expect(result).toEqual({ success: false, error: expect.any(String) });
+    expect(store.injuryIds).toEqual([]);
+    expect(store.getPromotedInjuryId()).toBe("existing-injury");
+    expect(stubs.syncPlayerStatusFromInjuries).not.toHaveBeenCalled();
+    expect(stubs.recomputeAndPersistPlayerStreak).not.toHaveBeenCalled();
+    expect(stubs.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("createInjury commits only one injury for concurrent pain alert promotions", async () => {
+    const store = mockPromotionStore(null);
+
+    const results = await Promise.all([
+      createInjury(noopPrev, createForm({ painAlertId: "pa-1" })),
+      createInjury(noopPrev, createForm({ painAlertId: "pa-1" })),
+    ]);
+
+    expect(results).toEqual(
+      expect.arrayContaining([
+        { success: true, injuryId: store.getPromotedInjuryId() },
+        { success: false, error: expect.any(String) },
+      ])
+    );
+    expect(store.injuryIds).toEqual([store.getPromotedInjuryId()]);
+    expect(promotionClient.painAlert.updateMany).toHaveBeenCalledTimes(2);
+    expect(stubs.syncPlayerStatusFromInjuries).toHaveBeenCalledTimes(1);
+    expect(stubs.recomputeAndPersistPlayerStreak).toHaveBeenCalledTimes(1);
+  });
+
   it("createInjury does not link when painAlertId is absent", async () => {
     await createInjury(noopPrev, createForm());
+    expect(promotionClient.painAlert.updateMany).not.toHaveBeenCalled();
     expect(stubs.painAlertUpdateMany).not.toHaveBeenCalled();
   });
 

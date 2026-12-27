@@ -1,10 +1,7 @@
 "use server";
 
 import { database } from "@repo/database";
-import {
-  BODY_REGION_IDS,
-  type BodyRegionCatalogId,
-} from "@repo/database/body-region-catalog";
+import { BODY_REGION_IDS } from "@repo/database/body-region-catalog";
 import { parseBodyRegionIds } from "@repo/database/create-injury";
 import { syncPlayerStatusFromInjuries } from "@repo/database/injury-status";
 import {
@@ -23,6 +20,8 @@ import {
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
 
 export type InjuryActionResult = {
   success: boolean;
@@ -32,9 +31,7 @@ export type InjuryActionResult = {
 
 const CIVIL_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida");
 
-const bodyRegionIdSchema = z.enum(
-  BODY_REGION_IDS as unknown as [BodyRegionCatalogId, ...BodyRegionCatalogId[]]
-);
+const bodyRegionIdSchema = z.enum(BODY_REGION_IDS);
 
 const regionIdsSchema = z
   .array(bodyRegionIdSchema)
@@ -57,7 +54,7 @@ const updateInjurySchema = z.object({
   injuryId: z.string().min(1),
   startDate: CIVIL_DATE,
   cause: z.string().trim().min(1, "La causa es obligatoria").max(500),
-  regionDetail: z.string().trim().max(1000).optional(),
+  regionDetail: z.string().trim().max(1000).nullish(),
   regionIds: regionIdsSchema,
 });
 
@@ -72,13 +69,6 @@ const reopenInjurySchema = z.object({
 
 const deleteInjurySchema = z.object({
   injuryId: z.string().min(1),
-});
-
-/** Interim team `/injuries` triage until JES-52. */
-const triageInjurySchema = z.object({
-  injuryId: z.string(),
-  staffNotes: z.string().max(1000).optional(),
-  endDate: z.string().optional(),
 });
 
 function parseRegionIds(raw: FormDataEntryValue | null): string[] {
@@ -147,7 +137,7 @@ export async function createInjury(
       playerId: formData.get("playerId"),
       startDate: formData.get("startDate"),
       cause: formData.get("cause"),
-      regionDetail: formData.get("regionDetail") || undefined,
+      regionDetail: formData.get("regionDetail") ?? undefined,
       regionIds: parseRegionIds(formData.get("regionIds")),
       painAlertId:
         typeof painAlertRaw === "string" && painAlertRaw.length > 0
@@ -178,7 +168,7 @@ export async function createInjury(
       return { success: false, error: "Jugador no encontrado." };
     }
 
-    const injury = await database.injury.create({
+    const injuryArgs = {
       data: {
         playerId: player.id,
         teamId,
@@ -190,21 +180,28 @@ export async function createInjury(
           create: parsed.data.regionIds.map((regionId) => ({ regionId })),
         },
       },
-      select: { id: true },
-    });
-
-    if (parsed.data.painAlertId) {
-      await database.painAlert.updateMany({
-        where: {
-          id: parsed.data.painAlertId,
-          teamId,
-          playerId: player.id,
-          promotedInjuryId: null,
-          dismissedAt: null,
-        },
-        data: { promotedInjuryId: injury.id },
-      });
-    }
+      select: { id: true } as const,
+    };
+    const { painAlertId } = parsed.data;
+    const injury = painAlertId
+      ? await database.$transaction(async (tx) => {
+          const createdInjury = await tx.injury.create(injuryArgs);
+          const { count } = await tx.painAlert.updateMany({
+            where: {
+              id: painAlertId,
+              teamId,
+              playerId: player.id,
+              promotedInjuryId: null,
+              dismissedAt: null,
+            },
+            data: { promotedInjuryId: createdInjury.id },
+          });
+          if (count !== 1) {
+            throw new Error("Could not link the pain alert to the new injury.");
+          }
+          return createdInjury;
+        })
+      : await database.injury.create(injuryArgs);
 
     await syncPlayerStatusFromInjuries(database, player.id, { timeZone });
     await recomputeStreakAfterInjury(
@@ -238,7 +235,7 @@ export async function updateInjury(
       injuryId: formData.get("injuryId"),
       startDate: formData.get("startDate"),
       cause: formData.get("cause"),
-      regionDetail: formData.get("regionDetail") || undefined,
+      regionDetail: blankToNull(formData.get("regionDetail")),
       regionIds: parseRegionIds(formData.get("regionIds")),
     });
 
@@ -286,7 +283,7 @@ export async function updateInjury(
         data: {
           startDate: civilDateToUtcMidnight(parsed.data.startDate),
           cause: parsed.data.cause,
-          regionDetail: optionalDetail(parsed.data.regionDetail) ?? null,
+          regionDetail: parsed.data.regionDetail,
         },
       }),
     ]);
@@ -490,67 +487,6 @@ export async function deleteInjury(
   }
 }
 
-/**
- * Interim staff triage on `/injuries` until JES-52 (notes + optional endDate).
- */
-export async function updateInjuryTriage(formData: FormData): Promise<void> {
-  const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) {
-    throw new Error("Equipo no encontrado");
-  }
-
-  const parsed = triageInjurySchema.safeParse({
-    injuryId: formData.get("injuryId"),
-    staffNotes: formData.get("staffNotes") || undefined,
-    endDate: formData.get("endDate") || undefined,
-  });
-
-  if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Datos no válidos");
-  }
-
-  const injury = await database.injury.findFirst({
-    where: {
-      id: parsed.data.injuryId,
-      teamId: staffContext.activeTeam.id,
-      ...injuryNotDeletedWhere,
-    },
-    select: { id: true, playerId: true },
-  });
-
-  if (!injury) {
-    throw new Error("No tienes acceso a esta lesión.");
-  }
-
-  const endDateRaw = parsed.data.endDate?.trim() ?? "";
-  const endDate =
-    endDateRaw.length === 0 ? null : civilDateToUtcMidnight(endDateRaw);
-
-  await database.injury.update({
-    where: { id: injury.id },
-    data: {
-      staffNotes:
-        parsed.data.staffNotes && parsed.data.staffNotes.length > 0
-          ? parsed.data.staffNotes
-          : null,
-      endDate,
-    },
-  });
-
-  await syncPlayerStatusFromInjuries(database, injury.playerId, {
-    timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
-  });
-
-  await recomputeStreakAfterInjury(
-    injury.playerId,
-    staffContext.activeTeam.id,
-    staffContext.activeTeam.timezone || "Europe/Madrid",
-    staffContext.activeSeason?.id
-  );
-
-  revalidateInjuryPaths(injury.playerId);
-}
-
 const promotePainAlertSchema = z.object({
   painAlertId: z.string().min(1),
   startDate: z.string().optional(),
@@ -578,7 +514,7 @@ export async function promotePainAlert(
 
     const parsed = promotePainAlertSchema.safeParse({
       painAlertId: formData.get("painAlertId"),
-      startDate: formData.get("startDate") || undefined,
+      startDate: optionalFormEntry(formData.get("startDate")),
     });
 
     if (!parsed.success) {

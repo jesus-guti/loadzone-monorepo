@@ -1,7 +1,4 @@
-import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-
-mkdirSync("/opt/cursor/artifacts", { recursive: true });
 
 const SUPLENTE_RE = /Suplente/;
 const SUPLENTE_UNO_RE = /Suplente Uno/;
@@ -32,7 +29,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test(
   "drags Suplente Uno onto the empty post",
   { tag: "@desktop" },
-  async ({ page }) => {
+  async ({ page }, testInfo) => {
     await page.goto("/lineup-drag-fixture");
     await expect(page.locator("[data-lineup-drag='on']")).toBeVisible();
     const source = page.getByRole("button", { name: SUPLENTE_RE });
@@ -60,7 +57,7 @@ test(
     await expect(page.locator("[data-drop-active='true']")).toHaveClass(
       OUTLINE_BRAND_RE
     );
-    await page.screenshot({ path: "/opt/cursor/artifacts/lineup-drag.png" });
+    await page.screenshot({ path: testInfo.outputPath("lineup-drag.png") });
     await page.mouse.up();
     await expect(
       page.getByRole("button", { name: PUESTO_11_SUPLENTE_RE })

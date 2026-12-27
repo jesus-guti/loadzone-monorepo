@@ -3,6 +3,11 @@ import {
   resolveAgeBandPolicy,
   resolveEffectiveAgeBandPolicy,
 } from "@repo/database/age-band-policy";
+import {
+  ensureLiveQuestionnaireVersion,
+  loadQuestionnaireVersion,
+} from "@repo/database/check-in-questionnaire-store";
+import { testListLabel } from "@repo/database/physical-tests";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   effectiveCurrentStreak,
@@ -14,16 +19,17 @@ import {
   resolveEffectiveReminderConsentPolicy,
   resolvePushConsent,
 } from "@repo/database/reminder-consent";
+import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { env } from "@/env";
 import { SessionPage } from "./components/session-page";
+import { toPlayerFormTemplate } from "./lib/check-in-template";
 import {
   type ProjectRachaWeekResult,
   projectRachaWeek,
   rachaWeekQueryWindow,
 } from "./lib/racha-week";
-import { cromoMediaUrl } from "./lib/streak-cromo";
 import { PrototypeCheckinLab } from "./prototype-dd-05";
 import {
   isPrototypeLabToken,
@@ -39,14 +45,6 @@ type PageProperties = {
     band?: string;
   }>;
 };
-
-/** Prisma Decimal columns reach the client as plain numbers. */
-function toNumberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  return Number(value);
-}
 
 async function loadRachaWeek(
   teamId: string,
@@ -168,34 +166,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
               logoUrl: true,
             },
           },
-          forms: {
-            where: {
-              teamSessionId: null,
-              isActive: true,
-            },
-            select: {
-              fillMoment: true,
-              template: {
-                select: {
-                  id: true,
-                  name: true,
-                  questions: {
-                    orderBy: { order: "asc" },
-                    select: {
-                      id: true,
-                      key: true,
-                      label: true,
-                      type: true,
-                      mappingKey: true,
-                      minValue: true,
-                      maxValue: true,
-                      step: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
           seasons: {
             where: {
               startDate: { lte: new Date() },
@@ -254,8 +224,12 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     activeSeasonId,
   });
   const openGraceDate = streakWrite?.openGraceDate ?? null;
-  const imageUrl = player.imageUrl ? cromoMediaUrl("photo") : null;
-  const clubCrestUrl = player.team.club.logoUrl ? cromoMediaUrl("crest") : null;
+  const imageUrl = player.imageUrl
+    ? cromoMediaUrl("photo", player.imageUrl)
+    : null;
+  const clubCrestUrl = player.team.club.logoUrl
+    ? cromoMediaUrl("crest", player.team.club.logoUrl)
+    : null;
 
   const teammates = await database.player.findMany({
     where: {
@@ -290,6 +264,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     select: {
       preFilledAt: true,
       postFilledAt: true,
+      questionnaireVersionId: true,
     },
   });
 
@@ -309,31 +284,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       type: true,
       startsAt: true,
       endsAt: true,
-      formAssignments: {
-        where: { isActive: true },
-        select: {
-          fillMoment: true,
-          template: {
-            select: {
-              id: true,
-              name: true,
-              questions: {
-                orderBy: { order: "asc" },
-                select: {
-                  id: true,
-                  key: true,
-                  label: true,
-                  type: true,
-                  mappingKey: true,
-                  minValue: true,
-                  maxValue: true,
-                  step: true,
-                },
-              },
-            },
-          },
-        },
-      },
+      physicalTests: { select: { kind: true } },
     },
   });
   const selectedSession =
@@ -342,65 +293,13 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
         toCivilDateString(session.startsAt, timeZone) === selectedDate.iso
     ) ?? null;
 
-  const fallbackPreTemplate =
-    player.team.forms.find(
-      (assignment) => assignment.fillMoment === "PRE_SESSION"
-    )?.template ??
-    (await database.formTemplate.findUnique({
-      where: { code: "system-wellness-pre" },
-      select: {
-        id: true,
-        name: true,
-        questions: {
-          orderBy: { order: "asc" },
-          select: {
-            id: true,
-            key: true,
-            label: true,
-            type: true,
-            mappingKey: true,
-            minValue: true,
-            maxValue: true,
-            step: true,
-          },
-        },
-      },
-    }));
-
-  const fallbackPostTemplate =
-    player.team.forms.find(
-      (assignment) => assignment.fillMoment === "POST_SESSION"
-    )?.template ??
-    (await database.formTemplate.findUnique({
-      where: { code: "system-rpe-post" },
-      select: {
-        id: true,
-        name: true,
-        questions: {
-          orderBy: { order: "asc" },
-          select: {
-            id: true,
-            key: true,
-            label: true,
-            type: true,
-            mappingKey: true,
-            minValue: true,
-            maxValue: true,
-            step: true,
-          },
-        },
-      },
-    }));
-
-  const preTemplate =
-    selectedSession?.formAssignments.find(
-      (assignment) => assignment.fillMoment === "PRE_SESSION"
-    )?.template ?? fallbackPreTemplate;
-
-  const postTemplate =
-    selectedSession?.formAssignments.find(
-      (assignment) => assignment.fillMoment === "POST_SESSION"
-    )?.template ?? fallbackPostTemplate;
+  // The day stays on the Version it was first submitted against; otherwise the live one.
+  const versionId =
+    selectedEntry?.questionnaireVersionId ??
+    (await ensureLiveQuestionnaireVersion(database, player.teamId));
+  const version = await loadQuestionnaireVersion(database, versionId);
+  const preTemplate = version ? toPlayerFormTemplate(version, "PRE") : null;
+  const postTemplate = version ? toPlayerFormTemplate(version, "POST") : null;
 
   return (
     <SessionPage
@@ -413,42 +312,8 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       parentalSupervisionActive={resolvedAge.parentalSupervisionActive}
       playerName={player.name}
       playingPosition={player.playingPosition}
-      postTemplate={
-        postTemplate
-          ? {
-              id: postTemplate.id,
-              name: postTemplate.name,
-              questions: postTemplate.questions.map((question) => ({
-                id: question.id,
-                key: question.key,
-                label: question.label,
-                type: question.type,
-                mappingKey: question.mappingKey,
-                minValue: toNumberOrNull(question.minValue),
-                maxValue: toNumberOrNull(question.maxValue),
-                step: toNumberOrNull(question.step),
-              })),
-            }
-          : null
-      }
-      preTemplate={
-        preTemplate
-          ? {
-              id: preTemplate.id,
-              name: preTemplate.name,
-              questions: preTemplate.questions.map((question) => ({
-                id: question.id,
-                key: question.key,
-                label: question.label,
-                type: question.type,
-                mappingKey: question.mappingKey,
-                minValue: toNumberOrNull(question.minValue),
-                maxValue: toNumberOrNull(question.maxValue),
-                step: toNumberOrNull(question.step),
-              })),
-            }
-          : null
-      }
+      postTemplate={postTemplate}
+      preTemplate={preTemplate}
       pushConsent={{
         uiMode: pushConsent.uiMode,
         canSubscribe: pushConsent.canSubscribe,
@@ -457,7 +322,14 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       rachaWeekDays={rachaWeek.days}
       rachaWeekSessionCount={rachaWeek.sessionCount}
       selectedDate={selectedDate.iso}
-      selectedEntry={selectedEntry}
+      selectedEntry={
+        selectedEntry
+          ? {
+              preFilledAt: selectedEntry.preFilledAt,
+              postFilledAt: selectedEntry.postFilledAt,
+            }
+          : null
+      }
       selectedSession={
         selectedSession
           ? {
@@ -466,6 +338,9 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
               type: selectedSession.type,
               startsAt: selectedSession.startsAt.toISOString(),
               endsAt: selectedSession.endsAt.toISOString(),
+              tests: testListLabel(
+                selectedSession.physicalTests.map((test) => test.kind)
+              ),
             }
           : null
       }
@@ -475,6 +350,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       teamName={player.team.name}
       todayCivil={todayCivil}
       token={token}
+      vapidPublicKey={env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}
     />
   );
 };

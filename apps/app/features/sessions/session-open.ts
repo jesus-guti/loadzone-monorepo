@@ -1,9 +1,6 @@
-export type CreatedSessionType = "TRAINING" | "MATCH";
+import { sessionOpenHref } from "@/lib/session-href";
 
-/** The session page. For a match, that page is the lineup. */
-export function sessionOpenHref(sessionId: string): string {
-  return `/sessions/${sessionId}`;
-}
+export type CreatedSessionType = "TRAINING" | "MATCH";
 
 /**
  * After create, a match opens its lineup. A training returns to the calendar.

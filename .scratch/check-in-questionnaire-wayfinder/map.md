@@ -1,5 +1,7 @@
 # Map: Check-in Questionnaire versions and DailyEntry coexistence
 
+> **Status (2026-12-17): implemented.** See [SPEC.md](SPEC.md) for the final design, migration, assumptions and follow-ups. The "planning only" notes below are historical.
+
 Labels: `wayfinder:map`  
 Tracker: local markdown (`.scratch/check-in-questionnaire-wayfinder/`). Promote to Linear when MCP is available.
 

@@ -23,15 +23,24 @@ export function readPrimerosPasosChrome(
   if (typeof window === "undefined") {
     return "expanded";
   }
-  return parsePrimerosPasosChrome(
-    window.localStorage.getItem(primerosPasosChromeKey(userId, clubId))
-  );
+  try {
+    return parsePrimerosPasosChrome(
+      window.localStorage.getItem(primerosPasosChromeKey(userId, clubId))
+    );
+  } catch {
+    return "expanded";
+  }
 }
 
 export function writePrimerosPasosChrome(
   userId: string,
   clubId: string,
   chrome: RecommendedSetupPanelChrome
-): void {
-  window.localStorage.setItem(primerosPasosChromeKey(userId, clubId), chrome);
+): boolean {
+  try {
+    window.localStorage.setItem(primerosPasosChromeKey(userId, clubId), chrome);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -49,12 +49,19 @@ export async function deleteOrgPwaIcons(
   const secret = requirePathSecret();
   const opaqueHash = pwaIconOpaqueHash(kind, entityId, secret);
 
+  const failures: unknown[] = [];
   for (const filename of PWA_ICON_FILENAMES) {
     try {
       await deletePublicPwaIcon(pwaIconObjectPath(kind, opaqueHash, filename));
-    } catch {
-      // Ignore missing objects so logo-clear still succeeds.
+    } catch (error) {
+      failures.push(error);
     }
+  }
+  if (failures.length) {
+    throw new AggregateError(
+      failures,
+      "Some public PWA icons could not be deleted"
+    );
   }
 }
 

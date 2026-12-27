@@ -6,8 +6,17 @@ import {
   getPlayerRiskProfile,
 } from "@repo/ai/tools";
 import { database } from "@repo/database";
-import { convertToModelMessages, stepCountIs, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  type InferUITools,
+  safeValidateUIMessages,
+  stepCountIs,
+  type UIMessage,
+} from "ai";
+import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+
+const chatBodySchema = z.object({ messages: z.unknown() });
 
 export async function POST(request: Request) {
   const staffContext = await getCurrentStaffContext();
@@ -28,7 +37,34 @@ export async function POST(request: Request) {
   }
   const activeSeason = staffContext.activeSeason;
 
-  const { messages }: { messages: UIMessage[] } = await request.json();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const payload = chatBodySchema.safeParse(body);
+  if (!payload.success) {
+    return new Response("Invalid payload", { status: 400 });
+  }
+
+  const tools = { analyzeTeamWellness, getPlayerRiskProfile, detectAnomalies };
+  const messages = await safeValidateUIMessages<
+    UIMessage<unknown, never, InferUITools<typeof tools>>
+  >({
+    messages: payload.data.messages,
+    tools,
+  });
+  if (!messages.success) {
+    return new Response("Invalid messages", { status: 400 });
+  }
+
+  let modelMessages: ReturnType<typeof convertToModelMessages>;
+  try {
+    modelMessages = convertToModelMessages(messages.data);
+  } catch {
+    return new Response("Invalid messages", { status: 400 });
+  }
 
   const result = streamText({
     model: models.chat,
@@ -47,12 +83,8 @@ Reglas:
 - Prioriza las alertas y situaciones de riesgo
 - Recomienda acciones específicas (reducir carga, programar fisio, dar descanso)
 - Si no hay temporada activa, informa al usuario que debe crear una`,
-    messages: convertToModelMessages(messages),
-    tools: {
-      analyzeTeamWellness,
-      getPlayerRiskProfile,
-      detectAnomalies,
-    },
+    messages: modelMessages,
+    tools,
     stopWhen: stepCountIs(5),
   });
 

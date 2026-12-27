@@ -1,0 +1,753 @@
+import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { PrismaPg } from "@prisma/adapter-pg";
+import {
+  afterAll,
+  beforeAll,
+  onTestFinished as cleanup,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
+import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
+import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
+import { ensureLiveQuestionnaireVersion } from "../check-in-questionnaire-store";
+import { PrismaClient } from "../generated/client";
+import {
+  acceptStaffInvitation,
+  changeMembershipRole,
+  completePasswordReset,
+  createClubWithFirstCoordinator,
+  issueStaffInvitation,
+  requestPasswordReset,
+  transferMembership,
+} from "../staff-identity";
+
+const testDatabase = /^\/loadzone_test(?:_[a-z0-9_]+)?$/;
+function fixture() {
+  const raw = process.env.TEST_DATABASE_URL;
+  if (!raw) {
+    throw new Error(
+      "Set TEST_DATABASE_URL to a disposable migrated local PostgreSQL database"
+    );
+  }
+  const url = new URL(raw);
+  if (
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    url.hostname !== "127.0.0.1" ||
+    !testDatabase.test(url.pathname) ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error(
+      "TEST_DATABASE_URL must point to 127.0.0.1/loadzone_test or loadzone_test_<id> without options"
+    );
+  }
+  for (const other of [
+    process.env.DATABASE_URL,
+    process.env.DIRECT_DATABASE_URL,
+  ]) {
+    if (other && new URL(other).pathname === url.pathname) {
+      throw new Error("Use a separate test database");
+    }
+  }
+  return new PrismaClient({
+    adapter: new PrismaPg({
+      host: url.hostname,
+      port: Number(url.port || 5432),
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+      database: url.pathname.slice(1),
+    }),
+  });
+}
+const db = fixture();
+beforeAll(async () => {
+  const migrations = readdirSync("prisma/migrations", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const applied = await db.$queryRaw<
+    { migration_name: string }[]
+  >`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
+  const names = applied.map((row) => row.migration_name).sort();
+  if (!names.length || names.join() !== migrations.sort().join()) {
+    throw new Error(
+      "Apply the repository migrations to the test database first"
+    );
+  }
+  if (await db.club.count()) {
+    throw new Error("Expected an empty disposable database");
+  }
+});
+afterAll(() => db.$disconnect());
+
+it("rolls back the first club insert when the second violates uniqueness", async ({
+  onTestFinished,
+}) => {
+  const slug = randomUUID();
+  onTestFinished(async () => {
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const data = { slug, name: "Rollback" };
+  await expect(
+    db.$transaction(async (tx) => {
+      await tx.club.create({ data });
+      await tx.club.create({ data });
+    })
+  ).rejects.toMatchObject({ code: "P2002" });
+  expect(await db.club.count({ where: { slug } })).toBe(0);
+});
+
+it("allows only one concurrent writer to claim a pending club", async ({
+  onTestFinished,
+}) => {
+  const slug = randomUUID();
+  onTestFinished(async () => {
+    await db.club.deleteMany({ where: { slug } });
+  });
+  await db.club.create({ data: { slug, name: "Pending" } });
+  let ready = 0;
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const claim = (name: string) =>
+    db.$transaction(async (tx) => {
+      const club = await tx.club.findUniqueOrThrow({ where: { slug } });
+      expect(club.name).toBe("Pending");
+      ready += 1;
+      if (ready === 2) {
+        release();
+      }
+      await barrier;
+      const { count } = await tx.club.updateMany({
+        where: { slug, name: "Pending" },
+        data: { name },
+      });
+      return count ? name : null;
+    });
+  const results = await Promise.all([claim("First"), claim("Second")]);
+  const saved = await db.club.findUniqueOrThrow({ where: { slug } });
+  expect(results.filter(Boolean)).toEqual([saved.name]);
+});
+
+async function transferFixture() {
+  const origin = randomUUID();
+  const destination = randomUUID();
+  const clubIds = [origin, destination];
+  const users = [randomUUID(), randomUUID()];
+  cleanup(async () => {
+    await db.membership.deleteMany({ where: { clubId: { in: clubIds } } });
+    await db.user.deleteMany({ where: { id: { in: users } } });
+    await db.club.deleteMany({ where: { id: { in: clubIds } } });
+  });
+  await db.club.createMany({
+    data: clubIds.map((id) => ({ id, slug: id, name: id })),
+  });
+  await db.user.createMany({
+    data: users.map((id) => ({ id, email: `${id}@example.test` })),
+  });
+  const moves = await Promise.all(
+    users.map(async (userId) => {
+      const source = await db.membership.create({
+        data: {
+          clubId: origin,
+          userId,
+          role: "COORDINATOR",
+          hasAllTeams: true,
+        },
+      });
+      return {
+        actor: { kind: "platform" },
+        membershipId: source.id,
+        destinationClubId: destination,
+        role: "STAFF",
+      } as const;
+    })
+  );
+  return { origin, destination, moves };
+}
+
+it("rolls back the destination insert and source delete if transfer fails", async () => {
+  const { origin, destination, moves } = await transferFixture();
+  const failing = db.$extends({
+    query: {
+      membership: {
+        async delete({ args, query }) {
+          await query(args);
+          throw new Error("injected delete failure");
+        },
+      },
+    },
+  });
+  const move = moves[0];
+  expect.assert(move);
+  await expect(transferMembership(failing, move)).rejects.toThrow(
+    "injected delete failure"
+  );
+  expect(
+    await db.membership.findUnique({ where: { id: move.membershipId } })
+  ).toMatchObject({ clubId: origin });
+  expect(await db.membership.count({ where: { clubId: destination } })).toBe(0);
+  await transferMembership(db, move);
+  expect(await db.membership.count({ where: { clubId: destination } })).toBe(1);
+});
+
+it("prevents concurrent transfers from removing both coordinators", async () => {
+  const { origin, destination, moves } = await transferFixture();
+  let ready = 0;
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const racing = db.$extends({
+    query: {
+      membership: {
+        async findMany({ args, query }) {
+          const rows = await query(args);
+          ready += 1;
+          if (ready === 2) {
+            release();
+          }
+          await barrier;
+          return rows;
+        },
+      },
+    },
+  });
+  const results = await Promise.allSettled(
+    moves.map((move) => transferMembership(racing, move))
+  );
+  const loser = moves.find((_, index) => results[index]?.status === "rejected");
+  expect.assert(loser);
+  await expect(transferMembership(db, loser)).rejects.toMatchObject({
+    code: "LAST_COORDINATOR",
+  });
+  expect(
+    await db.membership.count({
+      where: { clubId: origin, role: "COORDINATOR" },
+    })
+  ).toBe(1);
+  expect(await db.membership.count({ where: { clubId: destination } })).toBe(1);
+});
+
+const hooks = vi.hoisted(() => ({
+  send: vi.fn(),
+  afterPlayerRead: vi.fn(),
+  beforeClaim: vi.fn(),
+  beforeConsentWrite: vi.fn(),
+  beforeEndpointWrite: vi.fn(),
+}));
+
+const pushDb = db.$extends({
+  query: {
+    player: {
+      async findMany({ args, query }) {
+        const players = await query(args);
+        await hooks.afterPlayerRead();
+        return players;
+      },
+      update({ args, query }) {
+        hooks.beforeConsentWrite();
+        return query(args);
+      },
+    },
+    pushDispatch: {
+      $allOperations({ operation, args, query }) {
+        if (operation.startsWith("create")) {
+          hooks.beforeClaim();
+        }
+        return query(args);
+      },
+    },
+    pushSubscription: {
+      $allOperations({ operation, args, query }) {
+        if (operation === "upsert" || operation.startsWith("delete")) {
+          hooks.beforeEndpointWrite();
+        }
+        return query(args);
+      },
+    },
+  },
+});
+
+vi.mock("@repo/database", () => ({
+  get database() {
+    return pushDb;
+  },
+}));
+vi.mock(import("../../push-notifications/send"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  sendPushToPlayer: hooks.send,
+  sendPushToTeam: vi.fn(),
+}));
+
+async function pushFixture() {
+  const slug = randomUUID();
+  cleanup(async () => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.resetAllMocks();
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const player = await db.player.create({
+    data: {
+      name: "Player",
+      team: {
+        create: { name: "Team", club: { create: { name: "Club", slug } } },
+      },
+    },
+    include: { team: true },
+  });
+  const endpoint = `https://push.example/${slug}`;
+  function request() {
+    return new Request("http://localhost/api/push", {
+      method: "POST",
+      body: JSON.stringify({
+        token: player.token,
+        endpoint,
+        p256dh: "key",
+        auth: "auth",
+      }),
+    });
+  }
+  async function state() {
+    const row = await db.player.findUniqueOrThrow({
+      where: { id: player.id },
+      include: { subscriptions: true },
+    });
+    return [
+      row.reminderConsentState,
+      row.subscriptions.map((sub) => sub.endpoint),
+    ];
+  }
+  return { player, endpoint, request, state };
+}
+
+it.each([
+  "subscribe",
+  "unsubscribe",
+])("rolls back %s on either write failure and allows retry", async (operation) => {
+  const { endpoint, request, state } = await pushFixture();
+  const subscribing = operation === "subscribe";
+  const post = subscribing ? subscribe : unsubscribe;
+  if (!subscribing) {
+    expect((await subscribe(request())).status).toBe(200);
+  }
+  const initial = subscribing ? ["ELIGIBLE", []] : ["OPTED_IN", [endpoint]];
+  for (const hook of [hooks.beforeConsentWrite, hooks.beforeEndpointWrite]) {
+    hook.mockImplementationOnce(() => {
+      throw new Error("injected write failure");
+    });
+    expect((await post(request())).status).toBe(500);
+    expect(await state()).toEqual(initial);
+  }
+  expect((await post(request())).status).toBe(200);
+  expect(await state()).toEqual(
+    subscribing ? ["OPTED_IN", [endpoint]] : ["OPTED_OUT", []]
+  );
+});
+
+it("reconciles an absent endpoint without deleting another player's subscription", async () => {
+  const { player, request, state, endpoint } = await pushFixture();
+  const other = await db.player.create({
+    data: { name: "Other", teamId: player.teamId },
+  });
+  const sub = await db.pushSubscription.create({
+    data: { playerId: other.id, endpoint, p256dh: "key", auth: "auth" },
+  });
+  expect((await unsubscribe(request())).status).toBe(404);
+  expect(await state()).toEqual(["ELIGIBLE", []]);
+  await db.pushSubscription.delete({ where: { id: sub.id } });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    expect((await unsubscribe(request())).status).toBe(200);
+    expect(await state()).toEqual(["OPTED_OUT", []]);
+  }
+});
+
+async function reminderFixture() {
+  const { player, endpoint } = await pushFixture();
+  await db.pushSubscription.create({
+    data: { playerId: player.id, endpoint, p256dh: "key", auth: "auth" },
+  });
+  const session = await db.teamSession.create({
+    data: {
+      teamId: player.teamId,
+      clubId: player.team.clubId,
+      title: "Practice",
+      type: "TRAINING",
+      startsAt: new Date("2026-03-04T11:00:00Z"),
+      endsAt: new Date("2026-03-04T12:00:00Z"),
+      timezone: "UTC",
+      preReminderMinutes: 60,
+    },
+  });
+  vi.stubEnv("CRON_SECRET", "test");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-03-04T10:00:00Z"));
+  const key = {
+    teamSessionId: session.id,
+    playerId: player.id,
+    kind: "PRE_SESSION",
+    origin: "AUTOMATED",
+  } as const;
+  const run = async () => {
+    const response = await remind(
+      new Request("http://localhost/cron/reminders", {
+        headers: { authorization: "Bearer test" },
+      })
+    );
+    return response.json();
+  };
+  return { run, count: () => db.pushDispatch.count({ where: key }), player };
+}
+
+it("admits one transport entrant after overlapping jobs both read an empty ledger", async () => {
+  const { run, count } = await reminderFixture();
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  hooks.afterPlayerRead
+    .mockImplementationOnce(() => barrier)
+    .mockImplementationOnce(release);
+  const ledgerCounts: number[] = [];
+  hooks.send.mockImplementation(async () => {
+    ledgerCounts.push(await count());
+    return { sent: 1, failed: 0, uncertain: 0 };
+  });
+  const runs = await Promise.allSettled([run(), run()]);
+  expect(ledgerCounts).toEqual([1]);
+  expect(await count()).toBe(1);
+  expect(
+    runs.map((r) => r.status === "fulfilled" && r.value.sent).sort()
+  ).toEqual([0, 1]);
+});
+
+it("does not start delivery when the claim fails", async () => {
+  const { run, count } = await reminderFixture();
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  hooks.beforeClaim.mockImplementationOnce(() => {
+    throw new Error("ledger unavailable");
+  });
+  await expect(run()).rejects.toThrow("ledger unavailable");
+  expect(hooks.send).not.toHaveBeenCalled();
+  expect(await count()).toBe(0);
+  expect(await run()).toMatchObject({ sent: 1 });
+});
+
+it("respects the target, local quiet hours and the device gate before claiming", async () => {
+  const { run, count, player } = await reminderFixture();
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  for (const time of ["09:59:59", "22:00:00"]) {
+    vi.setSystemTime(new Date(`2026-03-04T${time}Z`));
+    expect(await run()).toMatchObject({ sent: 0 });
+  }
+  vi.setSystemTime(new Date("2026-03-04T10:00:00Z"));
+  await db.pushSubscription.deleteMany({ where: { playerId: player.id } });
+  expect(await run()).toMatchObject({ sent: 0 });
+  expect(hooks.beforeClaim).not.toHaveBeenCalled();
+  expect(hooks.send).not.toHaveBeenCalled();
+  expect(await count()).toBe(0);
+});
+
+it.each([
+  { outcome: "no devices left", sent: 0, failed: 0, uncertain: 0, retained: 0 },
+  {
+    outcome: "explicit rejection",
+    sent: 0,
+    failed: 1,
+    uncertain: 0,
+    retained: 0,
+  },
+  { outcome: "partial send", sent: 1, failed: 1, uncertain: 0, retained: 1 },
+  {
+    outcome: "provider timeout",
+    sent: 0,
+    failed: 1,
+    uncertain: 1,
+    retained: 1,
+  },
+])("retries only known zero sends after $outcome", async ({
+  sent,
+  failed,
+  uncertain,
+  retained,
+}) => {
+  const { run, count } = await reminderFixture();
+  hooks.send
+    .mockResolvedValueOnce({ sent, failed, uncertain })
+    .mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  expect(await run()).toMatchObject({ sent, uncertain });
+  expect(await count()).toBe(retained);
+  expect(await run()).toMatchObject({ sent: 1 - retained });
+  expect(hooks.send).toHaveBeenCalledTimes(2 - retained);
+  expect(await count()).toBe(1);
+});
+
+it("releases a claim if transport setup fails before any send", async () => {
+  const { run, count } = await reminderFixture();
+  const transport = await vi.importActual<
+    typeof import("../../push-notifications/send")
+  >("../../push-notifications/send");
+  vi.stubEnv("VAPID_PRIVATE_KEY", undefined);
+  hooks.send.mockImplementationOnce(transport.sendPushToPlayer);
+  await expect(run()).rejects.toThrow("Could not prepare push delivery");
+  expect(await count()).toBe(0);
+  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  expect(await run()).toMatchObject({ sent: 1 });
+});
+
+it("keeps the claim when delivery throws after a possible send", async () => {
+  const { run, count } = await reminderFixture();
+  hooks.send.mockRejectedValueOnce(new Error("delivery unknown"));
+  await expect(run()).rejects.toThrow("delivery unknown");
+  expect(await count()).toBe(1);
+  expect(await run()).toMatchObject({ sent: 0 });
+  expect(hooks.send).toHaveBeenCalledOnce();
+});
+
+it("rolls back invitation acceptance when the final status write fails", async () => {
+  const id = randomUUID();
+  const email = `${id}@example.test`;
+  cleanup(async () => {
+    await db.club.delete({ where: { id } });
+    await db.user.deleteMany({ where: { email } });
+    await db.user.delete({ where: { id } });
+  });
+  await db.user.create({ data: { id, email: `operator-${email}` } });
+  await db.club.create({ data: { id, name: "Invite Club", slug: id } });
+  const clock = { now: () => new Date() };
+  const invite = await issueStaffInvitation(db, clock, {
+    actor: { kind: "platform" },
+    actorUserId: id,
+    clubId: id,
+    email,
+    role: "STAFF",
+    acceptUrlForToken: (token) => `https://app.test/invite/${token}`,
+  });
+  const input = {
+    rawToken: invite.rawToken,
+    password: "fixture-password",
+    hashPassword: async () => "fixture-hash",
+  };
+  const failing = db.$extends({
+    query: {
+      staffInvitation: {
+        async update({ args, query }) {
+          await query(args);
+          throw new Error("injected invitation status failure");
+        },
+      },
+    },
+  });
+  await expect(acceptStaffInvitation(failing, clock, input)).rejects.toThrow(
+    "injected invitation status failure"
+  );
+  expect(await db.user.findUnique({ where: { email } })).toBeNull();
+  expect(await db.membership.count({ where: { clubId: id } })).toBe(0);
+  expect(
+    await db.staffInvitation.findUnique({ where: { id: invite.invitationId } })
+  ).toMatchObject({ status: "PENDING" });
+
+  const accepted = await acceptStaffInvitation(db, clock, input);
+  expect(accepted.createdUser).toBe(true);
+  expect(
+    await db.membership.findUnique({ where: { id: accepted.membershipId } })
+  ).toMatchObject({ clubId: id, userId: accepted.userId, role: "STAFF" });
+  await expect(acceptStaffInvitation(db, clock, input)).rejects.toMatchObject({
+    code: "INVITE_USED",
+  });
+});
+
+it("characterizes overlapping questionnaire initialization and reuses the live version", async () => {
+  const id = randomUUID();
+  cleanup(async () => {
+    await db.club.delete({ where: { id } });
+  });
+  await db.club.create({
+    data: {
+      id,
+      slug: id,
+      name: "Fixture Club",
+      teams: { create: { id, name: "Fixture Team" } },
+    },
+  });
+
+  const { pending } = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE "CheckInQuestionnaire" IN SHARE MODE`;
+    const calls = Promise.allSettled([
+      ensureLiveQuestionnaireVersion(db, id),
+      ensureLiveQuestionnaireVersion(db, id),
+    ]);
+    await vi.waitFor(async () => {
+      const locks = await tx.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting
+        FROM pg_locks
+        WHERE relation = '"CheckInQuestionnaire"'::regclass
+          AND mode = 'RowExclusiveLock' AND NOT granted
+      `;
+      expect(locks).toEqual([{ waiting: 2 }]);
+    });
+    return { pending: calls };
+  });
+  const results = await pending;
+  const stored = await db.checkInQuestionnaire.findUniqueOrThrow({
+    where: { teamId: id },
+    include: { versions: { include: { items: true } } },
+  });
+  expect(stored.versions).toMatchObject([
+    { id: stored.liveVersionId, number: 1, presetCode: "long" },
+  ]);
+  expect(stored.versions[0]?.items.length).toBeGreaterThan(0);
+  expect(results).toEqual(
+    expect.arrayContaining([
+      { status: "fulfilled", value: stored.liveVersionId },
+      {
+        status: "rejected",
+        reason: expect.objectContaining({
+          code: "P2002",
+          meta: expect.objectContaining({ modelName: "CheckInQuestionnaire" }),
+        }),
+      },
+    ])
+  );
+  expect(await ensureLiveQuestionnaireVersion(db, id, "short")).toBe(
+    stored.liveVersionId
+  );
+  expect(
+    await db.questionnaireVersion.count({
+      where: { questionnaireId: stored.id },
+    })
+  ).toBe(1);
+});
+
+it("rolls back operator club creation if the first invitation fails", async () => {
+  const id = randomUUID();
+  cleanup(async () => {
+    await db.club.deleteMany({ where: { slug: id } });
+    await db.user.delete({ where: { id } });
+  });
+  await db.user.create({ data: { id, email: `operator-${id}@example.test` } });
+  const failing = db.$extends({
+    query: {
+      staffInvitation: {
+        async create({ args, query }) {
+          await query(args);
+          throw new Error("injected first invitation failure");
+        },
+      },
+    },
+  });
+  await expect(
+    createClubWithFirstCoordinator(
+      failing,
+      { now: () => new Date() },
+      {
+        actor: { kind: "platform" },
+        actorUserId: id,
+        name: id,
+        email: `invitee-${id}@example.test`,
+        acceptUrlForToken: (token) => `https://app.test/invite/${token}`,
+      }
+    )
+  ).rejects.toThrow("injected first invitation failure");
+  expect(await db.club.findUnique({ where: { slug: id } })).toBeNull();
+});
+
+it("rolls back a password change if consuming the reset token fails", async () => {
+  const id = randomUUID();
+  const email = `${id}@example.test`;
+  cleanup(async () => {
+    await db.user.delete({ where: { id } });
+  });
+  await db.user.create({
+    data: { id, email, passwordHash: "old-fixture-hash" },
+  });
+  const clock = { now: () => new Date() };
+  const rawToken = randomUUID();
+  await requestPasswordReset(db, clock, {
+    email,
+    createToken: () => rawToken,
+    resetUrlForToken: (token) => `https://app.test/reset-password/${token}`,
+  });
+  const input = {
+    rawToken,
+    password: "fixture-password",
+    hashPassword: async () => "new-fixture-hash",
+  };
+  const failing = db.$extends({
+    query: {
+      passwordResetToken: {
+        async update({ args, query }) {
+          await query(args);
+          throw new Error("injected reset token failure");
+        },
+      },
+    },
+  });
+  await expect(completePasswordReset(failing, clock, input)).rejects.toThrow(
+    "injected reset token failure"
+  );
+  expect(await db.user.findUniqueOrThrow({ where: { id } })).toMatchObject({
+    passwordHash: "old-fixture-hash",
+  });
+  await expect(completePasswordReset(db, clock, input)).resolves.toEqual({
+    userId: id,
+  });
+  await expect(completePasswordReset(db, clock, input)).rejects.toMatchObject({
+    code: "RESET_USED",
+  });
+});
+
+it("keeps a last coordinator when a transfer and a demotion overlap", async () => {
+  const { origin, moves } = await transferFixture();
+  const [move, other] = moves;
+  expect.assert(move && other);
+  const demotion = {
+    actor: { kind: "platform" },
+    clubId: origin,
+    membershipId: other.membershipId,
+    role: "STAFF",
+  } as const;
+
+  let ready = 0;
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const racing = db.$extends({
+    query: {
+      membership: {
+        async findMany({ args, query }) {
+          const rows = await query(args);
+          ready += 1;
+          if (ready === 2) {
+            release();
+          }
+          await barrier;
+          return rows;
+        },
+      },
+    },
+  });
+
+  const results = await Promise.allSettled([
+    transferMembership(racing, move),
+    changeMembershipRole(racing, demotion),
+  ]);
+  expect(
+    results.filter((result) => result.status === "fulfilled")
+  ).toHaveLength(1);
+  expect(
+    await db.membership.count({
+      where: { clubId: origin, role: "COORDINATOR" },
+    })
+  ).toBe(1);
+  const retry =
+    results[0]?.status === "rejected"
+      ? transferMembership(db, move)
+      : changeMembershipRole(db, demotion);
+  await expect(retry).rejects.toMatchObject({ code: "LAST_COORDINATOR" });
+});

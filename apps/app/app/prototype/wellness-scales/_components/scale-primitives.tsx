@@ -7,4 +7,4 @@ export {
   ScaleSlider,
   ScaleStars,
   ScaleThermometer,
-} from "@/features/wellness/components/wellness-scales";
+} from "@/features/wellness/components/wellness-scales/scale-primitives";

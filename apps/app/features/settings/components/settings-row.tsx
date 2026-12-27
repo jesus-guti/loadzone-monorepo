@@ -7,7 +7,6 @@ type SettingsRowProperties = {
   readonly children: ReactNode;
 };
 
-/** Linear-style row: label + control, separated by a hairline (JES-59). */
 export function SettingsRow({
   label,
   htmlFor,

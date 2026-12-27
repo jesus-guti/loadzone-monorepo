@@ -62,7 +62,14 @@ export function ExportWellnessCsvDialog({
         toast.error(result.error);
         return;
       }
-      downloadCsvFile(result.filename, result.csv);
+      for (const file of result.files) {
+        downloadCsvFile(file.filename, file.csv);
+      }
+      if (result.files.length > 1) {
+        toast.info(
+          `El rango incluye ${result.files.length} versiones del cuestionario: se descarga un CSV por versión.`
+        );
+      }
       setIsOpen(false);
     });
   };

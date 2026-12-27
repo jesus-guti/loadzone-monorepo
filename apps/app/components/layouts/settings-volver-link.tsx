@@ -6,21 +6,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@repo/design-system/components/sidebar";
+import { useIsHydrated } from "@repo/design-system/hooks/use-mobile";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import {
-  DEFAULT_VOLVER_MEMORY,
-  readVolverMemory,
-  type VolverMemory,
-} from "@/lib/settings-volver";
+import { DEFAULT_VOLVER_MEMORY, readVolverMemory } from "@/lib/settings-volver";
 
 export function SettingsVolverLink() {
-  const [memory, setMemory] = useState<VolverMemory>(DEFAULT_VOLVER_MEMORY);
-
-  useEffect(() => {
-    setMemory(readVolverMemory());
-  }, []);
-
+  const memory = useIsHydrated() ? readVolverMemory() : DEFAULT_VOLVER_MEMORY;
   const label = `Volver a ${memory.label}`;
 
   return (

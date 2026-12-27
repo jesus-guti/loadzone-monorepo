@@ -1,71 +1,14 @@
-import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import type { WellnessColumn } from "@/lib/wellness-columns";
 import type { WellnessLimits } from "@/lib/wellness-limits";
+import { WellnessResult } from "./team-wellness-comparison-metrics";
 import {
+  columnValue,
   getLatestEntry,
-  toneForLowerIsBetter,
-  wellnessValueClass,
+  resultLabel,
 } from "./team-wellness-workspace.utils";
-import {
-  clampScaleLevel,
-  EmptyScale,
-  EnergyScale,
-  RecoveryScale,
-  rpeTrafficTone,
-  SleepQualityScale,
-  SorenessScale,
-} from "./wellness-scales";
-
-function formatSleepHours(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function SleepHoursNumber({
-  value,
-  alertAtOrBelow,
-}: {
-  readonly value: number | null;
-  readonly alertAtOrBelow: number | null;
-}): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="Sueño sin datos" />;
-  }
-
-  const tone = toneForLowerIsBetter(value, alertAtOrBelow);
-
-  return (
-    <p
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-    >
-      {formatSleepHours(value)}
-    </p>
-  );
-}
-
-function RpeNumber({ value }: { readonly value: number | null }): ReactElement {
-  if (value === null) {
-    return <EmptyScale label="RPE sin datos" />;
-  }
-
-  const level = clampScaleLevel(value, 0, 10);
-  const tone = rpeTrafficTone(level);
-
-  return (
-    <p
-      className={cn(
-        "font-semibold text-sm tabular-nums",
-        wellnessValueClass(tone)
-      )}
-    >
-      {level}
-    </p>
-  );
-}
 
 type MetricCellProperties = {
   readonly label: string;
@@ -82,12 +25,14 @@ function MetricCell({ label, children }: MetricCellProperties): ReactElement {
 }
 
 type TeamWellnessComparisonListProperties = {
+  readonly columns: readonly WellnessColumn[];
   readonly players: TeamWellnessPlayer[];
   readonly wellnessLimits?: WellnessLimits | null;
 };
 
 export function TeamWellnessComparisonList({
   players,
+  columns,
   wellnessLimits,
 }: TeamWellnessComparisonListProperties) {
   return (
@@ -107,42 +52,19 @@ export function TeamWellnessComparisonList({
               {player.name}
             </Link>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <MetricCell label="Recuperación">
-                <RecoveryScale
-                  alertAtOrBelow={wellnessLimits?.recovery ?? null}
-                  size="sm"
-                  value={entry?.recovery ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Energía">
-                <EnergyScale
-                  alertAtOrBelow={wellnessLimits?.energy ?? null}
-                  size="sm"
-                  value={entry?.energy ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Agujetas">
-                <SorenessScale
-                  alertAtOrAbove={wellnessLimits?.soreness ?? null}
-                  size="sm"
-                  value={entry?.soreness ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Sueño">
-                <SleepHoursNumber
-                  alertAtOrBelow={wellnessLimits?.sleepHours ?? null}
-                  value={entry?.sleepHours ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="Calidad">
-                <SleepQualityScale
-                  size="sm"
-                  value={entry?.sleepQuality ?? null}
-                />
-              </MetricCell>
-              <MetricCell label="RPE">
-                <RpeNumber value={entry?.rpe ?? null} />
-              </MetricCell>
+              {columns.map((column) => (
+                <MetricCell
+                  key={column.key}
+                  label={resultLabel(column, columns)}
+                >
+                  <WellnessResult
+                    column={column}
+                    limits={wellnessLimits}
+                    value={columnValue(entry, column)}
+                    view="list"
+                  />
+                </MetricCell>
+              ))}
             </div>
           </li>
         );

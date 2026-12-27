@@ -17,14 +17,12 @@ export function FormSection({
   return (
     <section className={cn("space-y-4", className)}>
       <header className="space-y-1">
-        <h3 className="font-semibold text-base text-text-primary">{title}</h3>
+        <h3 className="font-medium text-sm text-text-primary">{title}</h3>
         {description ? (
           <p className="text-text-secondary text-xs">{description}</p>
         ) : null}
       </header>
-      <div className="border border-border-secondary bg-bg-primary p-4 md:p-5">
-        <div className="space-y-5">{children}</div>
-      </div>
+      <div className="space-y-4">{children}</div>
     </section>
   );
 }

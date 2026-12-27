@@ -3,7 +3,7 @@
  *
  * Prerequisites:
  *   1. Seed test data: pnpm tsx apps/player/e2e/helpers/seed-test-data.ts --output apps/player/e2e/seed-context.json
- *   2. Set DATABASE_URL, or E2E_PLAYER_URL/E2E_STAFF_URL
+ *   2. Set E2E_PLAYER_URL and E2E_STAFF_URL for the local fixture apps
  *
  * Tests:
  *   - Staff app is reachable
@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Locator, test } from "@playwright/test";
+import { requireFixtureUrl } from "../../../../scripts/e2e/fixture-url";
 
 // ── Types ───────────────────────────────────────────────────────────
 
@@ -63,15 +64,7 @@ try {
 
 // ── Constants ───────────────────────────────────────────────────────
 
-const STAFF_URL =
-  process.env.E2E_STAFF_URL ||
-  process.env.NEXT_PUBLIC_APP_URL ||
-  "https://app.loadzone.app";
-
-const PLAYER_URL =
-  process.env.E2E_PLAYER_URL ||
-  process.env.NEXT_PUBLIC_PLAYER_URL ||
-  "https://player.loadzone.app";
+const STAFF_URL = requireFixtureUrl("E2E_STAFF_URL");
 
 // ── Tests ───────────────────────────────────────────────────────────
 
@@ -92,7 +85,7 @@ test.describe("Player check-in E2E", () => {
   for (const player of ctx.players) {
     test(`Player "${player.name}" page loads`, async ({ page }) => {
       test.setTimeout(30_000);
-      const response = await page.goto(`${PLAYER_URL}/${player.token}`, {
+      const response = await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
 
@@ -119,7 +112,7 @@ test.describe("Player check-in E2E", () => {
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${PLAYER_URL}/${player.token}`, {
+    await page.goto(`/${encodeURIComponent(player.token)}`, {
       waitUntil: "networkidle",
     });
 
@@ -166,7 +159,7 @@ test.describe("Player check-in E2E", () => {
     test(`"${player.name}" submits pre-session form`, async ({ page }) => {
       test.setTimeout(45_000);
 
-      await page.goto(`${PLAYER_URL}/${player.token}`, {
+      await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
       // Wait for form to fully render
@@ -251,7 +244,7 @@ test.describe("Player check-in E2E", () => {
     test(`"${player.name}" submits post-session form`, async ({ page }) => {
       test.setTimeout(45_000);
 
-      await page.goto(`${PLAYER_URL}/${player.token}`, {
+      await page.goto(`/${encodeURIComponent(player.token)}`, {
         waitUntil: "networkidle",
       });
       await page.waitForTimeout(1000);

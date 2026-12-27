@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { getCsrfToken } from "next-auth/react";
-import { type FormEvent, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   parseRememberMeValue,
   REMEMBER_ME_COOKIE_MAX_AGE_SECONDS,
@@ -20,11 +25,10 @@ type SignInProps = {
   readonly legalLinks?: SignInLegalLinks;
 };
 
-type SignInState = {
-  rememberMe: boolean;
-  error: string | null;
-  showPassword: boolean;
-};
+function subscribeLocation(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
 
 function getCookieValue(name: string): string | undefined {
   const cookie = document.cookie
@@ -42,95 +46,99 @@ function getCookieAttributes(maxAge: number): string {
 }
 
 function loadRememberedEmail(): string {
-  const stored = window.localStorage.getItem(REMEMBERED_EMAIL_STORAGE_KEY);
-
-  return typeof stored === "string" ? stored.trim() : "";
+  try {
+    return (
+      window.localStorage.getItem(REMEMBERED_EMAIL_STORAGE_KEY)?.trim() ?? ""
+    );
+  } catch {
+    return "";
+  }
 }
 
 function persistRememberedSignInState(
   email: string,
   rememberMe: boolean
-): void {
-  if (rememberMe) {
-    window.localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, email);
-    // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
-    document.cookie = `${REMEMBER_ME_COOKIE_NAME}=true; ${getCookieAttributes(REMEMBER_ME_COOKIE_MAX_AGE_SECONDS)}`;
-
-    return;
-  }
-
-  window.localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+): boolean {
+  const maxAge = rememberMe ? REMEMBER_ME_COOKIE_MAX_AGE_SECONDS : 0;
   // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers
-  document.cookie = `${REMEMBER_ME_COOKIE_NAME}=; ${getCookieAttributes(0)}`;
+  document.cookie = `${REMEMBER_ME_COOKIE_NAME}=${rememberMe ? "true" : ""}; ${getCookieAttributes(maxAge)}`;
+  try {
+    if (rememberMe) {
+      window.localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, email);
+    } else {
+      window.localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const SignIn = ({ legalLinks }: SignInProps) => {
-  const [csrfToken, setCsrfToken] = useState("");
-  const [state, setState] = useState<SignInState>({
-    rememberMe: false,
-    error: null,
-    showPassword: false,
-  });
+  const search = useSyncExternalStore(
+    subscribeLocation,
+    () => window.location.search,
+    () => null
+  );
+  const params = new URLSearchParams(search ?? "");
+  const joinedClub = params.get("joined")?.trim();
+  const invitedEmail = params.get("email")?.trim();
+  const [rememberChoice, setRememberChoice] = useState<boolean>();
+  const rememberMe =
+    rememberChoice ??
+    (search !== null &&
+      parseRememberMeValue(getCookieValue(REMEMBER_ME_COOKIE_NAME)));
+  const [showPassword, setShowPassword] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const error = failed
+    ? "No se pudo iniciar sesión. Vuelve a intentarlo."
+    : params.get("error") && "Credenciales no válidas.";
 
   useEffect(() => {
-    void getCsrfToken().then((token) => {
-      if (token) {
-        setCsrfToken(token);
-      }
-    });
-
-    const signInError = new URLSearchParams(window.location.search).get(
-      "error"
-    );
-
-    if (signInError) {
-      setState((currentState) => ({
-        ...currentState,
-        error: "Credenciales no válidas.",
-      }));
+    const email = document.getElementById("email");
+    if (
+      search !== null &&
+      email instanceof HTMLInputElement &&
+      !email.value.trim()
+    ) {
+      email.value = invitedEmail || loadRememberedEmail();
     }
+  }, [invitedEmail, search]);
 
-    try {
-      setState((currentState) => ({
-        ...currentState,
-        rememberMe: parseRememberMeValue(
-          getCookieValue(REMEMBER_ME_COOKIE_NAME)
-        ),
-      }));
-
-      const emailInput = document.getElementById("email");
-
-      if (
-        emailInput instanceof HTMLInputElement &&
-        emailInput.value.trim() === ""
-      ) {
-        const rememberedEmail = loadRememberedEmail();
-
-        if (rememberedEmail) {
-          emailInput.value = rememberedEmail;
-        }
-      }
-    } catch {
-      // Ignore storage access errors and fall back to browser autofill only.
-    }
-  }, []);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const form = event.currentTarget;
     const emailInput = form.elements.namedItem("email");
+    const csrfInput = form.elements.namedItem("csrfToken");
 
-    if (!(emailInput instanceof HTMLInputElement)) {
-      event.preventDefault();
+    if (
+      !(
+        emailInput instanceof HTMLInputElement &&
+        csrfInput instanceof HTMLInputElement
+      )
+    ) {
       return;
     }
 
     const normalizedEmail = emailInput.value.trim().toLowerCase();
     emailInput.value = normalizedEmail;
 
+    setPending(true);
+    setFailed(false);
     try {
-      persistRememberedSignInState(normalizedEmail, state.rememberMe);
+      const token = await getCsrfToken();
+      if (!token) {
+        setFailed(true);
+        return;
+      }
+      csrfInput.value = token;
+      persistRememberedSignInState(normalizedEmail, rememberMe);
+      form.submit();
     } catch {
-      // Ignore storage access errors and continue with sign-in.
+      setFailed(true);
+    } finally {
+      setPending(false);
     }
   }
 
@@ -146,6 +154,12 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
         Iniciar sesión
       </h1>
 
+      {joinedClub ? (
+        <output className="mt-6 block rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-primary">
+          Ya formas parte de {joinedClub}. Entra con tu contraseña.
+        </output>
+      ) : null}
+
       <form
         action="/api/auth/callback/credentials"
         autoComplete="on"
@@ -153,18 +167,18 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
         method="post"
         onSubmit={handleSubmit}
       >
-        <input name="csrfToken" type="hidden" value={csrfToken} />
+        <input name="csrfToken" type="hidden" />
         <input name="callbackUrl" type="hidden" value="/" />
         <input
           name="rememberMe"
           type="hidden"
-          value={state.rememberMe ? "true" : "false"}
+          value={rememberMe ? "true" : "false"}
         />
 
         <div className="space-y-2">
           <label
             className={
-              state.error ? "text-danger text-sm" : "text-sm text-text-primary"
+              error ? "text-danger text-sm" : "text-sm text-text-primary"
             }
             htmlFor="email"
           >
@@ -183,8 +197,10 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
             spellCheck={false}
             type="email"
           />
-          {state.error ? (
-            <p className="text-danger text-sm">{state.error}</p>
+          {error ? (
+            <p className="text-danger text-sm" role="alert">
+              {error}
+            </p>
           ) : null}
         </div>
 
@@ -200,22 +216,17 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
               name="password"
               placeholder="Contraseña"
               required
-              type={state.showPassword ? "text" : "password"}
+              type={showPassword ? "text" : "password"}
             />
             <button
               aria-label={
-                state.showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
               }
               className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border-secondary text-text-secondary"
-              onClick={() =>
-                setState((currentState) => ({
-                  ...currentState,
-                  showPassword: !currentState.showPassword,
-                }))
-              }
+              onClick={() => setShowPassword((shown) => !shown)}
               type="button"
             >
-              <PasswordVisibilityIcon hidden={!state.showPassword} />
+              <PasswordVisibilityIcon hidden={!showPassword} />
             </button>
           </div>
         </div>
@@ -228,14 +239,9 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
         <label className="flex items-center gap-3 text-sm text-text-primary">
           <input
-            checked={state.rememberMe}
+            checked={rememberMe}
             className="size-4 border-border-secondary"
-            onChange={(event) =>
-              setState((currentState) => ({
-                ...currentState,
-                rememberMe: event.target.checked,
-              }))
-            }
+            onChange={(event) => setRememberChoice(event.target.checked)}
             type="checkbox"
           />
           Recordarme en este dispositivo
@@ -243,7 +249,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
         <button
           className="h-12 w-full rounded-md bg-text-primary font-semibold text-bg-primary text-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={!csrfToken}
+          disabled={pending}
           type="submit"
         >
           Iniciar sesión
@@ -263,8 +269,7 @@ export const SignIn = ({ legalLinks }: SignInProps) => {
 
 function PasswordVisibilityIcon({ hidden }: { readonly hidden: boolean }) {
   return (
-    // biome-ignore lint/a11y/noSvgWithoutTitle: decorative icon hidden from assistive tech; the parent button carries the label
-    <svg aria-hidden className="size-5" fill="none" viewBox="0 0 24 24">
+    <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24">
       <path
         d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
         stroke="currentColor"
