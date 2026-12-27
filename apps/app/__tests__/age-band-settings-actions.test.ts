@@ -80,7 +80,10 @@ vi.mock("@repo/storage", () => ({
 import { renderToStaticMarkup } from "react-dom/server";
 import { MinutesBanner } from "@/features/minutes/minutes-banner";
 import { updateClubAgeBandPolicy } from "@/features/settings/actions/club-age-band-policy";
-import { updateTeamTimezone } from "@/features/settings/actions/settings-field-actions";
+import {
+  updateTeamReminderMinutes,
+  updateTeamTimezone,
+} from "@/features/settings/actions/settings-field-actions";
 import {
   createTeamFromSettings,
   updateTeamSettings,
@@ -413,5 +416,33 @@ describe("team timezone boundaries", () => {
       where: { id: "team-1" },
       data: { timezone: "Europe/Madrid" },
     });
+  });
+});
+
+describe("team reminder fields", () => {
+  beforeEach(() => {
+    stubs.getCurrentStaffContext.mockResolvedValue(staffFixture());
+  });
+
+  it.each([
+    "preSessionReminderMinutes",
+    "postSessionReminderMinutes",
+  ] as const)("stores %s on the active team", async (field) => {
+    expect(await updateTeamReminderMinutes({ field, value: 40 })).toEqual({
+      success: true,
+    });
+    expect(stubs.teamUpdate).toHaveBeenCalledWith({
+      where: { id: "team-1" },
+      data: { [field]: 40 },
+    });
+  });
+
+  it("rejects an unrecognized reminder field", async () => {
+    expect(
+      await Reflect.apply(updateTeamReminderMinutes, undefined, [
+        { field: "customReminderMinutes", value: 40 },
+      ])
+    ).toEqual({ success: false, error: "Recordatorio no válido" });
+    expect(stubs.teamUpdate).not.toHaveBeenCalled();
   });
 });

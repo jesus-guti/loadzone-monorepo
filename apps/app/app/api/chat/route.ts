@@ -1,11 +1,6 @@
 import { streamText } from "@repo/ai";
 import { models } from "@repo/ai/lib/models";
-import {
-  analyzeTeamWellness,
-  detectAnomalies,
-  getPlayerRiskProfile,
-} from "@repo/ai/tools";
-import { database } from "@repo/database";
+import { createTools } from "@repo/ai/tools";
 import {
   convertToModelMessages,
   type InferUITools,
@@ -24,18 +19,7 @@ export async function POST(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const team = await database.team.findUnique({
-    where: { id: staffContext.activeTeam.id },
-    select: {
-      id: true,
-      name: true,
-    },
-  });
-
-  if (!team) {
-    return new Response("Team not found", { status: 404 });
-  }
-  const activeSeason = staffContext.activeSeason;
+  const { activeTeam, activeSeason } = staffContext;
 
   let body: unknown;
   try {
@@ -48,7 +32,10 @@ export async function POST(request: Request) {
     return new Response("Invalid payload", { status: 400 });
   }
 
-  const tools = { analyzeTeamWellness, getPlayerRiskProfile, detectAnomalies };
+  const tools = createTools({
+    teamId: activeTeam.id,
+    seasonId: activeSeason?.id ?? null,
+  });
   const messages = await safeValidateUIMessages<
     UIMessage<unknown, never, InferUITools<typeof tools>>
   >({
@@ -68,13 +55,12 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: models.chat,
-    system: `Eres un asistente de análisis deportivo para el equipo "${team.name}".
+    system: `Eres un asistente de análisis deportivo para el equipo "${activeTeam.name}".
 Tu rol es ayudar al cuerpo técnico a entender el estado de bienestar y rendimiento de sus jugadores.
 
 Contexto:
-- Equipo: ${team.name}
-- Team ID: ${team.id}
-- Temporada activa: ${activeSeason?.name ?? "Sin temporada activa"} (ID: ${activeSeason?.id ?? "N/A"})
+- Equipo: ${activeTeam.name}
+- Temporada activa: ${activeSeason?.name ?? "Sin temporada activa"}
 
 Reglas:
 - Responde siempre en español
