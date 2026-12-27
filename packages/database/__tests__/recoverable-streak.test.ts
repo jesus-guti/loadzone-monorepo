@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  civilDaysBetween,
   classifyExpectedDay,
   computeRecoverableStreak,
   eachCivilDayInclusive,
@@ -19,6 +20,14 @@ describe("toCivilDateString", () => {
     expect(
       toCivilDateString(new Date("2026-01-15T00:00:00.000Z"), "Europe/Madrid")
     ).toBe("2026-01-15");
+  });
+});
+
+describe("civilDaysBetween", () => {
+  it("counts whole civil days, including across clock changes", () => {
+    expect(civilDaysBetween("2026-12-13", "2026-12-19")).toBe(6);
+    expect(civilDaysBetween("2026-03-28", "2026-03-30")).toBe(2);
+    expect(civilDaysBetween("2026-03-29", "2026-03-29")).toBe(0);
   });
 });
 

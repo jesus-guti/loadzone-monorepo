@@ -1,5 +1,7 @@
 /** Calendar and check-in script for the sales demo team. */
 
+import { addCivilDays } from "./recoverable-streak";
+
 export const DEMO_TEAM_NAME = "Primer Equipo Vimenor";
 export const DEMO_SEASON_START = "2026-07-06";
 export const DEMO_PRESEASON_END = "2026-08-22";
@@ -52,21 +54,6 @@ const INJURIES: readonly InjuryWindow[] = [
   { playerIndex: 11, start: "2026-09-02", end: "2026-09-20" },
   { playerIndex: 16, start: "2026-09-15", end: "2026-10-06" },
 ];
-
-export function addCivilDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T12:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-export function civilDateInTimeZone(now: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
 
 function weekday(iso: string): number {
   return new Date(`${iso}T12:00:00.000Z`).getUTCDay();

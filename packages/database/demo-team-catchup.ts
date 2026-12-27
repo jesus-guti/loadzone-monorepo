@@ -1,11 +1,11 @@
 import {
-  civilDateInTimeZone,
   DEMO_TEAM_NAME,
   DEMO_TIMEZONE,
   type ScriptedDemoSession,
   scriptDemoSeason,
 } from "./demo-team-plan";
 import type { PrismaClient } from "./generated/client";
+import { toCivilDateString } from "./recoverable-streak";
 
 type DemoCatchUpClient = {
   team: Pick<PrismaClient["team"], "findFirst">;
@@ -162,7 +162,7 @@ export async function catchUpDemoTeam(
     throw new DemoTeamCatchUpError("El equipo de demo no tiene temporada.");
   }
 
-  const through = civilDateInTimeZone(input.now, DEMO_TIMEZONE);
+  const through = toCivilDateString(input.now, DEMO_TIMEZONE);
   const players = await db.player.findMany({
     where: { teamId: team.id, isArchived: false },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -177,7 +177,7 @@ export async function catchUpDemoTeam(
   const sessionIdByDate = new Map<string, string>();
   for (const session of existingSessions) {
     sessionIdByDate.set(
-      civilDateInTimeZone(session.startsAt, DEMO_TIMEZONE),
+      toCivilDateString(session.startsAt, DEMO_TIMEZONE),
       session.id
     );
   }

@@ -67,6 +67,15 @@ export function addCivilDays(isoDate: string, days: number): string {
   return cursor.toISOString().slice(0, 10);
 }
 
+const MS_PER_CIVIL_DAY = 86_400_000;
+
+export function civilDaysBetween(earlier: string, later: string): number {
+  const ms =
+    civilDateToUtcMidnight(later).getTime() -
+    civilDateToUtcMidnight(earlier).getTime();
+  return Math.round(ms / MS_PER_CIVIL_DAY);
+}
+
 export function isLifesaverSessionDate(isoDate: string): boolean {
   return (
     compareCivilDates(isoDate, STREAK_RULES_START) >= 0 &&

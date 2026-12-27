@@ -4,7 +4,10 @@
  */
 
 import type { TeamSessionStatus } from "@repo/database";
-import { toCivilDateString } from "@repo/database/recoverable-streak";
+import {
+  addCivilDays,
+  toCivilDateString,
+} from "@repo/database/recoverable-streak";
 
 export const RACHA_WEEKDAY_LETTERS = [
   "L",
@@ -49,12 +52,6 @@ export type ProjectRachaWeekResult = {
 export function mondayBasedIndexFromCivilIso(civilIso: string): number {
   const utcMidnight = new Date(`${civilIso}T00:00:00.000Z`);
   return (utcMidnight.getUTCDay() + 6) % 7;
-}
-
-export function addCivilDays(civilIso: string, days: number): string {
-  const cursor = new Date(`${civilIso}T00:00:00.000Z`);
-  cursor.setUTCDate(cursor.getUTCDate() + days);
-  return cursor.toISOString().slice(0, 10);
 }
 
 export function mondayOfCivilWeek(civilIso: string): string {
