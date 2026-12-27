@@ -2,13 +2,11 @@
 
 import { database } from "@repo/database";
 import { BODY_REGION_IDS } from "@repo/database/body-region-catalog";
-import { parseBodyRegionIds } from "@repo/database/create-injury";
 import { syncPlayerStatusFromInjuries } from "@repo/database/injury-status";
 import {
   injuryNotDeletedWhere,
   softDeleteInjuryRecord,
 } from "@repo/database/injury-visibility";
-import { promotePainAlertToInjury } from "@repo/database/promote-pain-alert";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   civilDateToUtcMidnight,
@@ -18,7 +16,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
-import { optionalFormEntry } from "@/lib/optional-form-entry";
 
 export type InjuryActionResult = {
   success: boolean;
@@ -438,80 +435,6 @@ export async function deleteInjury(
     return { success: true, injuryId: existing.id };
   } catch {
     return { success: false, error: "No se pudo eliminar la lesión." };
-  }
-}
-
-const promotePainAlertSchema = z.object({
-  painAlertId: z.string().min(1),
-  startDate: z.string().optional(),
-});
-
-function collectRegionIds(formData: FormData): string[] {
-  return formData
-    .getAll("regionIds")
-    .filter((value): value is string => typeof value === "string");
-}
-
-/**
- * Promote open Pain Alert → Injury via shared create path with prefill.
- * Staff must select ≥1 BodyRegion. Does not emit Care Alerts (JES-47 HITL C).
- */
-export async function promotePainAlert(
-  _prev: InjuryActionResult,
-  formData: FormData
-): Promise<InjuryActionResult> {
-  try {
-    const staffContext = await getCurrentStaffContext();
-    if (!staffContext?.activeTeam) {
-      return { success: false, error: "Equipo no encontrado" };
-    }
-
-    const parsed = promotePainAlertSchema.safeParse({
-      painAlertId: formData.get("painAlertId"),
-      startDate: optionalFormEntry(formData.get("startDate")),
-    });
-
-    if (!parsed.success) {
-      return { success: false, error: "Datos no válidos." };
-    }
-
-    const regionIds = parseBodyRegionIds(collectRegionIds(formData));
-    if (regionIds.length === 0) {
-      return {
-        success: false,
-        error: "Selecciona al menos una zona corporal.",
-      };
-    }
-
-    // Care Alert: never on promote / staff Injury (JES-47 HITL C).
-    const result = await promotePainAlertToInjury(database, {
-      painAlertId: parsed.data.painAlertId,
-      teamId: staffContext.activeTeam.id,
-      regionIds,
-      startDate: parsed.data.startDate,
-      createdByUserId: staffContext.user.id,
-      timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
-    });
-
-    const alert = await database.painAlert.findUnique({
-      where: { id: result.painAlertId },
-      select: { playerId: true },
-    });
-
-    if (alert) {
-      await recomputeAndPersistPlayerStreak(alert.playerId);
-      revalidateInjuryPaths(alert.playerId);
-    } else {
-      revalidatePath("/injuries");
-    }
-
-    return { success: true, injuryId: result.injuryId };
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo promover el aviso a lesión.";
-    return { success: false, error: message };
   }
 }
 

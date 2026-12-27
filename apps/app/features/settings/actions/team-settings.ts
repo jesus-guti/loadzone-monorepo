@@ -7,10 +7,12 @@ import {
   tryDeleteOrgPwaIcons,
   tryPublishOrgPwaIcons,
 } from "@repo/storage/pwa-icon-publish";
+import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { actionFailure } from "@/lib/action-failure";
 import {
   ACTIVE_TEAM_COOKIE_NAME,
   getCurrentStaffContext,
@@ -284,27 +286,13 @@ export async function updateClubBranding(
 ): Promise<ClubBrandingResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext) {
-      return {
-        success: false,
-        error: "No tienes permisos para editar el club.",
-      };
-    }
-
-    if (!(staffContext.canCreateTeam && staffContext.club)) {
-      return {
-        success: false,
-        error: "No tienes permisos para editar el club.",
-      };
+    if (!(staffContext?.canCreateTeam && staffContext.club)) {
+      throw new UserFacingError("No tienes permisos para editar el club.");
     }
 
     const file = formData.get("file");
-    if (!(file instanceof File)) {
-      return { success: false, error: "Selecciona una imagen válida." };
-    }
-
-    if (file.size === 0) {
-      return { success: false, error: "Selecciona una imagen válida." };
+    if (!(file instanceof File) || file.size === 0) {
+      throw new UserFacingError("Selecciona una imagen válida.");
     }
 
     const logoBytes = Buffer.from(await file.arrayBuffer());
@@ -318,7 +306,7 @@ export async function updateClubBranding(
     });
 
     if (!currentClub) {
-      return { success: false, error: "Club no encontrado." };
+      throw new UserFacingError("Club no encontrado.");
     }
 
     const imageUpload = await uploadImage({
@@ -353,31 +341,19 @@ export async function updateClubBranding(
       logoUrl: imageUpload.url,
     };
   } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar el logo del club.",
-    };
+    return actionFailure(
+      error,
+      "updateClubBranding",
+      "No se pudo actualizar el logo del club."
+    );
   }
 }
 
 export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!staffContext) {
-      return {
-        success: false,
-        error: "No tienes permisos para editar el club.",
-      };
-    }
-
-    if (!(staffContext.canCreateTeam && staffContext.club)) {
-      return {
-        success: false,
-        error: "No tienes permisos para editar el club.",
-      };
+    if (!(staffContext?.canCreateTeam && staffContext.club)) {
+      throw new UserFacingError("No tienes permisos para editar el club.");
     }
 
     const currentClub = await database.club.findUnique({
@@ -389,7 +365,7 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
     });
 
     if (!currentClub) {
-      return { success: false, error: "Club no encontrado." };
+      throw new UserFacingError("Club no encontrado.");
     }
 
     if (currentClub.logoUrl) {
@@ -421,12 +397,10 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
       logoUrl: null,
     };
   } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo quitar el logo del club.",
-    };
+    return actionFailure(
+      error,
+      "clearClubBrandingLogo",
+      "No se pudo quitar el logo del club."
+    );
   }
 }

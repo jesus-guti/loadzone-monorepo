@@ -1,3 +1,5 @@
+import { UserFacingError } from "@repo/user-facing-error";
+
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
@@ -155,23 +157,25 @@ export { IMAGE_ACCEPT, IMAGE_MAX_BYTES, IMAGE_TRANSPORT_MAX_BYTES };
 /** Rejects formats the upload pipeline cannot store. Does not read bytes. */
 export function assertImageTypeSupported(file: File): void {
   if (isLikelyHeicFile(file)) {
-    throw new Error(
+    throw new UserFacingError(
       "HEIC no está soportado en el navegador. Convierte la foto a JPG o PNG y vuelve a subirla."
     );
   }
 
   if (!(file.type && ALLOWED_IMAGE_TYPES.has(file.type))) {
-    throw new Error("Formato no permitido. Usa JPG, PNG, WebP o AVIF.");
+    throw new UserFacingError(
+      "Formato no permitido. Usa JPG, PNG, WebP o AVIF."
+    );
   }
 }
 
 export async function validateImageFile(file: File): Promise<void> {
   if (!file || file.size === 0) {
-    throw new Error("Selecciona una imagen válida.");
+    throw new UserFacingError("Selecciona una imagen válida.");
   }
 
   if (file.size > IMAGE_MAX_BYTES) {
-    throw new Error("La imagen no puede superar 2 MB.");
+    throw new UserFacingError("La imagen no puede superar 2 MB.");
   }
 
   assertImageTypeSupported(file);
@@ -179,13 +183,13 @@ export async function validateImageFile(file: File): Promise<void> {
   const header = new Uint8Array(await file.slice(0, 32).arrayBuffer());
 
   if (isExplicitHeicBrand(header)) {
-    throw new Error(
+    throw new UserFacingError(
       "Parece un archivo HEIC/HEIF. Convierte la foto a JPG o PNG y vuelve a subirla."
     );
   }
 
   if (!matchesMagicForMime(header, file.type)) {
-    throw new Error(
+    throw new UserFacingError(
       "El archivo no coincide con el formato indicado. Usa una imagen JPG, PNG, WebP o AVIF real."
     );
   }

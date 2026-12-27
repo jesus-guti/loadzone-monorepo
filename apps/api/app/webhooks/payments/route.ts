@@ -45,17 +45,19 @@ export const POST = async (request: Request): Promise<Response> => {
         await handleSubscriptionScheduleCanceled(event.data.object);
         break;
       }
-      default: {
-        // Unhandled event type
-      }
+      default:
+        break;
     }
 
     return NextResponse.json({ result: event, ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "something went wrong";
-    console.error("Stripe webhook error:", message);
-
-    return NextResponse.json({ message, ok: false }, { status: 500 });
+    console.error(
+      "Stripe webhook error:",
+      error instanceof Error ? error.stack : typeof error
+    );
+    return NextResponse.json(
+      { message: "No se pudo procesar el evento de pago.", ok: false },
+      { status: 500 }
+    );
   }
 };

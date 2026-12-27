@@ -3,8 +3,10 @@
 import { currentUser } from "@repo/auth/server";
 import { database } from "@repo/database";
 import { buildObjectKey, uploadImage } from "@repo/storage";
+import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { actionFailure } from "@/lib/action-failure";
 
 type ProfileActionResult = {
   success: boolean;
@@ -27,7 +29,7 @@ export async function updateCurrentUserProfile(
   try {
     const authenticatedUser = await currentUser();
     if (!authenticatedUser) {
-      return { success: false, error: "No autorizado." };
+      throw new UserFacingError("No autorizado.");
     }
 
     const parsed = profileSchema.safeParse({
@@ -35,10 +37,9 @@ export async function updateCurrentUserProfile(
     });
 
     if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? "Datos no válidos.",
-      };
+      throw new UserFacingError(
+        parsed.error.issues[0]?.message ?? "Datos no válidos."
+      );
     }
 
     const file = formData.get("file");
@@ -53,7 +54,7 @@ export async function updateCurrentUserProfile(
     });
 
     if (!currentDatabaseUser) {
-      return { success: false, error: "Usuario no encontrado." };
+      throw new UserFacingError("Usuario no encontrado.");
     }
 
     let nextImage = currentDatabaseUser.image;
@@ -95,12 +96,10 @@ export async function updateCurrentUserProfile(
       name: updatedUser.name,
     };
   } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar el perfil.",
-    };
+    return actionFailure(
+      error,
+      "updateCurrentUserProfile",
+      "No se pudo actualizar el perfil."
+    );
   }
 }

@@ -184,6 +184,9 @@ importers:
       '@repo/streak-cromo':
         specifier: workspace:*
         version: link:../../packages/streak-cromo
+      '@repo/user-facing-error':
+        specifier: workspace:*
+        version: link:../../packages/user-facing-error
       '@sentry/nextjs':
         specifier: ^10.29.0
         version: 10.29.0(@opentelemetry/context-async-hooks@2.2.0(@opentelemetry/api@1.9.0))(@opentelemetry/core@2.2.0(@opentelemetry/api@1.9.0))(@opentelemetry/sdk-trace-base@2.2.0(@opentelemetry/api@1.9.0))(next@16.0.10(@babel/core@7.28.5)(@opentelemetry/api@1.9.0)(@playwright/test@1.61.1)(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(react@19.2.1)(webpack@5.98.0(esbuild@0.27.1))
@@ -862,6 +865,9 @@ importers:
 
   packages/storage:
     dependencies:
+      '@repo/user-facing-error':
+        specifier: workspace:*
+        version: link:../user-facing-error
       '@t3-oss/env-nextjs':
         specifier: ^0.13.8
         version: 0.13.8(arktype@2.1.29)(typescript@5.9.3)(valibot@1.2.0(typescript@5.9.3))(zod@4.1.13)
@@ -923,6 +929,8 @@ importers:
         version: 4.0.15(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(jiti@2.6.1)(jsdom@27.2.0(bufferutil@4.0.9)(postcss@8.5.6))(lightningcss@1.30.2)(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.1)
 
   packages/typescript-config: {}
+
+  packages/user-facing-error: {}
 
 packages:
 

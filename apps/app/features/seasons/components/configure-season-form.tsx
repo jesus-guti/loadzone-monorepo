@@ -5,15 +5,9 @@ import { Label } from "@repo/design-system/components/label";
 import { toast } from "@repo/design-system/components/sonner";
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactElement } from "react";
-import {
-  useActionState,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { DatePicker } from "@/components/date-picker";
-import { createSeason, createSeasonFromShell } from "../actions/season-actions";
+import { createSeason } from "../actions/season-actions";
 import {
   addWeeksToCivilDate,
   canShiftOfficialEnd,
@@ -85,20 +79,18 @@ export function ConfigureSeasonForm({
   const [cycle, setCycle] = useState<SeasonCycleDates>(() =>
     defaultSeasonCycle(currentStartYear())
   );
-  const [isPendingShell, startTransition] = useTransition();
-  const [pageState, pageAction, isPendingPage] = useActionState(createSeason, {
+  const [state, submitSeason, isPending] = useActionState(createSeason, {
     success: false,
   });
 
   useEffect(() => {
-    if (pageState.error) {
-      toast.error(pageState.error);
+    if (state.error) {
+      toast.error(state.error);
     }
-  }, [pageState]);
+  }, [state]);
 
   const officialStart = officialStartDate(cycle.preSeasonEnd) ?? "";
   const rangeError = seasonRangeError(cycle);
-  const isPending = variant === "page" ? isPendingPage : isPendingShell;
   const years = useMemo(() => startYearOptions(), []);
   const span = cycleMonthSpan(cycle);
   const preWeeks = roundedWeeks(cycle.startDate, cycle.preSeasonEnd);
@@ -274,24 +266,8 @@ export function ConfigureSeasonForm({
     </div>
   );
 
-  if (variant === "page") {
-    return (
-      <form action={pageAction} className="space-y-4">
-        {hiddenFields}
-        {body}
-      </form>
-    );
-  }
-
   return (
-    <form
-      action={(formData) => {
-        startTransition(async () => {
-          await createSeasonFromShell(formData);
-        });
-      }}
-      className="space-y-4"
-    >
+    <form action={submitSeason} className="space-y-4">
       {hiddenFields}
       {body}
     </form>
