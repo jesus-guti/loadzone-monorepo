@@ -18,36 +18,73 @@ const SUGGESTIONS = [
 ];
 
 export function AnalysisChat() {
-  const { messages, sendMessage, status } = useChat({
+  const [input, setInput] = useState("");
+  const [sendFailed, setSendFailed] = useState(false);
+  const submittedDraft = useRef<string | null>(null);
+  const { messages, regenerate, sendMessage, status } = useChat({
+    onFinish({ isAbort, isDisconnect, isError }) {
+      const draft = submittedDraft.current;
+      if (draft !== null && !isAbort && !isDisconnect && !isError) {
+        setInput((current) => (current === draft ? "" : current));
+        submittedDraft.current = null;
+      }
+    },
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
-  const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isLoading = status === "streaming" || status === "submitted";
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (messages.length > 0 && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (input.trim()) {
-      sendMessage({ text: input });
-      setInput("");
+  async function submitPrompt(
+    text: string,
+    draft: string | null,
+    messageId?: string
+  ) {
+    submittedDraft.current = draft;
+    setSendFailed(false);
+    try {
+      await sendMessage({ text, messageId });
+    } catch {
+      setInput((current) => current || text);
+      setSendFailed(true);
     }
-  };
+  }
+
+  async function retryResponse() {
+    setSendFailed(false);
+    try {
+      await regenerate();
+    } catch {
+      setSendFailed(true);
+    }
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (isLoading || !input.trim()) {
+      return;
+    }
+    const failedMessage =
+      status === "error" && submittedDraft.current !== null
+        ? [...messages].reverse().find((message) => message.role === "user")
+        : undefined;
+    return submitPrompt(input, input, failedMessage?.id);
+  }
 
   return (
-    <div className="flex flex-1 flex-col  border border-border-secondary bg-bg-primary">
+    <div className="flex flex-1 flex-col border border-border-secondary bg-bg-primary">
       <div className="flex-1 overflow-y-auto" ref={scrollRef}>
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-6 p-8">
             <div className="flex flex-col items-center gap-2 text-center">
               <CpuIcon className="h-12 w-12 text-text-tertiary" />
-              <h3 className="text-lg font-semibold text-text-primary">
+              <h3 className="font-semibold text-lg text-text-primary">
                 Asistente de análisis
               </h3>
               <p className="max-w-sm text-sm text-text-secondary">
@@ -59,8 +96,9 @@ export function AnalysisChat() {
               {SUGGESTIONS.map((suggestion) => (
                 <Button
                   className="text-xs"
+                  disabled={isLoading}
                   key={suggestion}
-                  onClick={() => sendMessage({ text: suggestion })}
+                  onClick={() => submitPrompt(suggestion, null)}
                   size="sm"
                   variant="outline"
                 >
@@ -78,7 +116,24 @@ export function AnalysisChat() {
         )}
       </div>
 
-      <div className="border-t border-border-secondary p-4">
+      <div className="border-border-secondary border-t p-4">
+        {sendFailed || status === "error" ? (
+          <div className="mb-2 flex items-center gap-2">
+            <p className="text-danger text-sm" role="alert">
+              No se pudo completar la consulta. Vuelve a intentarlo.
+            </p>
+            {status === "error" ? (
+              <Button
+                onClick={retryResponse}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Reintentar
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <form className="flex gap-2" onSubmit={handleSubmit}>
           <Input
             className="flex-1"
@@ -88,6 +143,7 @@ export function AnalysisChat() {
             value={input}
           />
           <Button
+            aria-label="Enviar mensaje"
             disabled={isLoading || !input.trim()}
             size="icon"
             type="submit"

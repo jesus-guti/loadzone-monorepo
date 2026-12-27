@@ -6,12 +6,16 @@ const stubs = vi.hoisted(() => ({
   subscribePush: vi.fn(),
 }));
 
+const tx = vi.hoisted(() => ({
+  player: {
+    findUnique: stubs.findUnique,
+    update: stubs.playerUpdate,
+  },
+}));
+
 vi.mock("@repo/database", () => ({
   database: {
-    player: {
-      findUnique: stubs.findUnique,
-      update: stubs.playerUpdate,
-    },
+    $transaction: (callback: (client: typeof tx) => unknown) => callback(tx),
   },
 }));
 
@@ -73,6 +77,7 @@ describe("POST /api/push/subscribe consent gate", () => {
     const response = await POST(subscribeRequest(validBody));
     expect(response.status).toBe(200);
     expect(stubs.subscribePush).toHaveBeenCalledWith(
+      tx,
       expect.objectContaining({ playerId: "player-1" })
     );
   });

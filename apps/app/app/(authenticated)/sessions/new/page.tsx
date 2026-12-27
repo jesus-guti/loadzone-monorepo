@@ -1,26 +1,30 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
-import { Header } from "@/components/layouts/header";
+import { newSessionHref, parseTestKind } from "@/features/physical-tests/url";
 import { SessionForm } from "@/features/sessions";
+import { parseYmd } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { formatYmd } from "@/lib/wall-clock";
 
 export const metadata: Metadata = {
   title: "Nueva sesión | LoadZone",
 };
 
 type PageProps = {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; test?: string | string[] }>;
 };
 
-function pad(value: number): string {
-  return `${value}`.padStart(2, "0");
-}
+const DEFAULT_START_HOUR = 18;
 
-function toYmd(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate()
-  )}`;
+/** Today, or tomorrow once today's default start has passed. */
+function defaultDay(): Date {
+  const start = new Date();
+  start.setHours(DEFAULT_START_HOUR, 0, 0, 0);
+  if (start.getTime() < Date.now()) {
+    start.setDate(start.getDate() + 1);
+  }
+  return start;
 }
 
 const NewSessionPage = async ({
@@ -31,30 +35,18 @@ const NewSessionPage = async ({
     notFound();
   }
 
-  const params = await searchParams;
-  const baseDate = params.date ? new Date(`${params.date}T18:00:00`) : null;
-  const start =
-    baseDate && !Number.isNaN(baseDate.getTime())
-      ? baseDate
-      : (() => {
-          const future = new Date();
-          future.setHours(18, 0, 0, 0);
-          if (future.getTime() < Date.now()) {
-            future.setDate(future.getDate() + 1);
-          }
-          return future;
-        })();
+  const { date, test } = await searchParams;
+  const plannedTest = parseTestKind(test);
+  if (!(date && parseYmd(date))) {
+    redirect(newSessionHref(plannedTest, formatYmd(defaultDay())));
+  }
 
   return (
-    <>
-      <Header page="Nueva sesión" pages={["LoadZone", "Sesiones"]} />
-      <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-        <SessionForm
-          date={toYmd(start)}
-          defaultTime={`${pad(start.getHours())}:${pad(start.getMinutes())}`}
-        />
-      </div>
-    </>
+    <SessionForm
+      date={date}
+      defaultTests={plannedTest ? [plannedTest] : []}
+      defaultTime={`${DEFAULT_START_HOUR}:00`}
+    />
   );
 };
 

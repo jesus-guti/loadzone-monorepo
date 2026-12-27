@@ -231,7 +231,7 @@ export function WellnessAutosavePilot() {
       >
         <FieldGroup className="gap-6">
           <section className="space-y-3">
-            <h3 className="text-sm font-medium text-text-primary">
+            <h3 className="font-medium text-sm text-text-primary">
               Formularios
             </h3>
 
@@ -317,7 +317,7 @@ export function WellnessAutosavePilot() {
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-sm font-medium text-text-primary">
+            <h3 className="font-medium text-sm text-text-primary">
               Umbrales / recordatorio
             </h3>
 
@@ -415,8 +415,8 @@ export function WellnessAutosavePilot() {
           </section>
         </FieldGroup>
 
-        <div className="mt-6 space-y-2 rounded-md border border-border-secondary bg-bg-secondary p-3 font-mono text-xs text-text-secondary">
-          <p className="font-sans text-sm font-medium text-text-primary">
+        <div className="mt-6 space-y-2 rounded-md border border-border-secondary bg-bg-secondary p-3 font-mono text-text-secondary text-xs">
+          <p className="font-medium font-sans text-sm text-text-primary">
             Estado (prototype skill)
           </p>
           <pre className="overflow-x-auto whitespace-pre-wrap">
@@ -431,7 +431,7 @@ export function WellnessAutosavePilot() {
               2
             )}
           </pre>
-          <p className="font-sans text-xs text-text-tertiary">
+          <p className="font-sans text-text-tertiary text-xs">
             Stub: valor &quot;99&quot; falla (toast + discrete revert / text
             keep). Vacío en umbrales es válido.
           </p>

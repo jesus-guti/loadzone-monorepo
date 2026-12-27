@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useIsHydrated } from "@repo/design-system/hooks/use-mobile";
+import { useCallback, useState } from "react";
 import type { RecommendedSetupPanelChrome } from "@/lib/recommended-setup";
 import {
-  parsePrimerosPasosChrome,
   primerosPasosChromeKey,
+  readPrimerosPasosChrome,
   writePrimerosPasosChrome,
 } from "../lib/chrome-storage";
 
@@ -22,22 +23,23 @@ export function usePrimerosPasosChrome(
   userId: string,
   clubId: string
 ): UsePrimerosPasosChromeResult {
-  const [chrome, setChromeState] =
-    useState<RecommendedSetupPanelChrome>("expanded");
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    const key = primerosPasosChromeKey(userId, clubId);
-    setChromeState(parsePrimerosPasosChrome(window.localStorage.getItem(key)));
-    setHydrated(true);
-  }, [userId, clubId]);
+  const hydrated = useIsHydrated();
+  const key = primerosPasosChromeKey(userId, clubId);
+  const [edit, setEdit] = useState<{
+    key: string;
+    value: RecommendedSetupPanelChrome;
+  }>();
+  const stored = hydrated
+    ? readPrimerosPasosChrome(userId, clubId)
+    : "expanded";
+  const chrome = edit?.key === key ? edit.value : stored;
 
   const setChrome = useCallback(
     (next: RecommendedSetupPanelChrome): void => {
-      setChromeState(next);
+      setEdit({ key, value: next });
       writePrimerosPasosChrome(userId, clubId, next);
     },
-    [userId, clubId]
+    [key, userId, clubId]
   );
 
   return { chrome, setChrome, hydrated };

@@ -15,7 +15,7 @@ type QuoteAuthLayoutProps = {
 
 const QuoteAuthLayout = ({ children }: QuoteAuthLayoutProps) => (
   <div className="container relative grid h-dvh flex-col items-center justify-center lg:max-w-none lg:grid-cols-2 lg:px-0">
-    <div className="relative hidden h-full flex-col border-r border-border-secondary bg-bg-secondary p-10 lg:flex">
+    <div className="relative hidden h-full flex-col border-border-secondary border-r bg-bg-secondary p-10 lg:flex">
       <div className="relative z-20 flex items-center text-lg">
         <Wordmark />
       </div>

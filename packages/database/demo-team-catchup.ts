@@ -7,6 +7,15 @@ import {
 } from "./demo-team-plan";
 import type { PrismaClient } from "./generated/client";
 
+type DemoCatchUpClient = {
+  team: Pick<PrismaClient["team"], "findFirst">;
+  player: Pick<PrismaClient["player"], "findMany">;
+  teamSession: Pick<PrismaClient["teamSession"], "findMany" | "create">;
+  dailyEntry: Pick<PrismaClient["dailyEntry"], "findMany" | "createMany">;
+  sessionAttendance: Pick<PrismaClient["sessionAttendance"], "createMany">;
+  season: Pick<PrismaClient["season"], "update">;
+};
+
 export type DemoCatchUpResult = {
   readonly createdSessions: number;
   readonly createdEntries: number;
@@ -48,7 +57,7 @@ type DemoAttendanceInsert = {
 };
 
 async function ensureDemoSession(
-  db: PrismaClient,
+  db: DemoCatchUpClient,
   team: { id: string; clubId: string },
   session: ScriptedDemoSession,
   sessionIdByDate: Map<string, string>
@@ -128,7 +137,7 @@ function collectMissingRows(input: {
 }
 
 export async function catchUpDemoTeam(
-  db: PrismaClient,
+  db: DemoCatchUpClient,
   input: { readonly clubId: string; readonly now: Date }
 ): Promise<DemoCatchUpResult> {
   const team = await db.team.findFirst({

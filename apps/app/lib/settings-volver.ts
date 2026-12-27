@@ -46,7 +46,7 @@ export function labelForOperationalPath(pathname: string): string {
     return "Wellness";
   }
 
-  const segment = pathname.split("/").filter(Boolean)[0];
+  const segment = pathname.split("/").find(Boolean);
   if (!segment) {
     return "Wellness";
   }
@@ -82,23 +82,21 @@ export function readVolverMemory(): VolverMemory {
       return parsed;
     }
   } catch {
-    // Fall through to default.
+    return DEFAULT_VOLVER_MEMORY;
   }
 
   return DEFAULT_VOLVER_MEMORY;
 }
 
-export function writeVolverMemory(memory: VolverMemory): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  if (!isOperationalPath(memory.href)) {
-    return;
+export function writeVolverMemory(memory: VolverMemory): boolean {
+  if (typeof window === "undefined" || !isOperationalPath(memory.href)) {
+    return false;
   }
   try {
     sessionStorage.setItem(VOLVER_STORAGE_KEY, JSON.stringify(memory));
+    return true;
   } catch {
-    // Ignore quota / private mode failures.
+    return false;
   }
 }
 

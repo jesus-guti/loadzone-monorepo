@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "@repo/design-system/components/sonner";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 export type SettingsFieldResult = {
   success: boolean;
@@ -9,6 +9,13 @@ export type SettingsFieldResult = {
 };
 
 const TEXT_DEBOUNCE_MS = 300;
+
+type SaveSettingsField = () => Promise<SettingsFieldResult>;
+
+type PendingSave = {
+  timer: ReturnType<typeof setTimeout>;
+  save: SaveSettingsField;
+};
 
 type UseSettingsAutosaveOptions = {
   readonly teamId: string;
@@ -24,34 +31,29 @@ export function useSettingsAutosave({
   routeKey,
 }: UseSettingsAutosaveOptions) {
   const generationRef = useRef(0);
-  const debounceTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
+  const pendingSaves = useRef(new Map<string, PendingSave>());
 
-  useEffect(() => {
-    generationRef.current += 1;
-    for (const timer of debounceTimers.current.values()) {
-      clearTimeout(timer);
-    }
-    debounceTimers.current.clear();
-  }, [teamId, routeKey]);
-
-  useEffect(
-    () => () => {
-      for (const timer of debounceTimers.current.values()) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: changing team or route invalidates this generation of saves
+  useLayoutEffect(() => {
+    const pending = pendingSaves.current;
+    return () => {
+      generationRef.current += 1;
+      for (const { timer } of pending.values()) {
         clearTimeout(timer);
       }
-      debounceTimers.current.clear();
-    },
-    []
-  );
+      pending.clear();
+    };
+  }, [teamId, routeKey]);
 
-  const runSave = useCallback(
-    async (
-      save: () => Promise<SettingsFieldResult>,
-      generation: number
-    ): Promise<void> => {
-      const result = await save();
+  const saveImmediate = useCallback(
+    async (save: SaveSettingsField): Promise<void> => {
+      const generation = generationRef.current;
+      let result: SettingsFieldResult;
+      try {
+        result = await save();
+      } catch {
+        result = { success: false };
+      }
       if (generation !== generationRef.current) {
         return;
       }
@@ -62,41 +64,32 @@ export function useSettingsAutosave({
     []
   );
 
-  const saveImmediate = useCallback(
-    (save: () => Promise<SettingsFieldResult>): void => {
-      const generation = generationRef.current;
-      void runSave(save, generation);
+  const flushDebounced = useCallback(
+    (fieldKey: string): Promise<void> | undefined => {
+      const pending = pendingSaves.current.get(fieldKey);
+      if (!pending) {
+        return;
+      }
+      clearTimeout(pending.timer);
+      pendingSaves.current.delete(fieldKey);
+      return saveImmediate(pending.save);
     },
-    [runSave]
+    [saveImmediate]
   );
 
   const saveDebounced = useCallback(
-    (fieldKey: string, save: () => Promise<SettingsFieldResult>): void => {
-      const existing = debounceTimers.current.get(fieldKey);
+    (fieldKey: string, save: SaveSettingsField): void => {
+      const existing = pendingSaves.current.get(fieldKey);
       if (existing) {
-        clearTimeout(existing);
+        clearTimeout(existing.timer);
       }
-      const generation = generationRef.current;
-      const timer = setTimeout(() => {
-        debounceTimers.current.delete(fieldKey);
-        void runSave(save, generation);
-      }, TEXT_DEBOUNCE_MS);
-      debounceTimers.current.set(fieldKey, timer);
+      const timer = setTimeout(
+        () => flushDebounced(fieldKey),
+        TEXT_DEBOUNCE_MS
+      );
+      pendingSaves.current.set(fieldKey, { timer, save });
     },
-    [runSave]
-  );
-
-  const flushDebounced = useCallback(
-    (fieldKey: string, save: () => Promise<SettingsFieldResult>): void => {
-      const existing = debounceTimers.current.get(fieldKey);
-      if (existing) {
-        clearTimeout(existing);
-        debounceTimers.current.delete(fieldKey);
-      }
-      const generation = generationRef.current;
-      void runSave(save, generation);
-    },
-    [runSave]
+    [flushDebounced]
   );
 
   return { saveImmediate, saveDebounced, flushDebounced };

@@ -12,7 +12,7 @@ import "server-only";
 import { ensureBaseFormTemplatesWithDb } from "./bootstrap/base-form-templates";
 import { database } from "./client";
 
-export { ensureBaseFormTemplatesWithDb };
+export { ensureBaseFormTemplatesWithDb } from "./bootstrap/base-form-templates";
 
 export async function ensureBaseFormTemplates(): Promise<void> {
   await ensureBaseFormTemplatesWithDb(database);

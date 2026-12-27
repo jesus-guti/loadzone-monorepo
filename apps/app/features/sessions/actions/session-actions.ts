@@ -1,13 +1,20 @@
 "use server";
 
-import type { AttendanceStatus } from "@repo/database";
 import { database } from "@repo/database";
+import {
+  isPhysicalTestKind,
+  type PhysicalTestKind,
+} from "@repo/database/physical-tests";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
+import { sessionOpenHref } from "@/lib/session-href";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
-import { createdSessionHref, sessionOpenHref } from "../session-open";
+import { SESSION_MINUTES_MAX, SESSION_MINUTES_MIN } from "../session-duration";
+import { createdSessionHref } from "../session-open";
 import { type TrainingDayName, trainingDayName } from "../training-day-name";
 
 type ActionResult = {
@@ -20,6 +27,14 @@ type ActionResult = {
 const createSessionSchema = z.object({
   type: z.enum(["TRAINING", "MATCH"]),
   startsAt: z.string().min(1),
+  opponent: z.string().max(80).optional(),
+  plannedMinutes: z.coerce
+    .number()
+    .int()
+    .min(SESSION_MINUTES_MIN)
+    .max(SESSION_MINUTES_MAX)
+    .optional(),
+  physicalTests: z.array(z.custom<PhysicalTestKind>(isPhysicalTestKind)),
 });
 
 const moveSessionSchema = z.object({
@@ -30,14 +45,6 @@ const moveSessionSchema = z.object({
 function toDraftStart(value: string): Date | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function blankToNull(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 async function trainingNameForNewSession(
@@ -69,26 +76,42 @@ export async function createSession(
       return { success: false, error: "Equipo no encontrado" };
     }
 
+    const opponentInput = formData.get("opponent");
     const parsed = createSessionSchema.safeParse({
       type: formData.get("type"),
       startsAt: formData.get("startsAt"),
+      opponent:
+        typeof opponentInput === "string"
+          ? opponentInput.trim() || undefined
+          : undefined,
+      plannedMinutes: formData.get("plannedMinutes") ?? undefined,
+      physicalTests: formData.getAll("physicalTests"),
     });
     const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
     if (!(parsed.success && startsAt)) {
       return { success: false, error: "Elige el tipo y la hora." };
     }
 
-    const draft = buildQuickSessionDraft(parsed.data.type, startsAt);
+    const draft = buildQuickSessionDraft(
+      parsed.data.type,
+      startsAt,
+      parsed.data.type === "TRAINING" ? parsed.data.plannedMinutes : undefined
+    );
     const team = staffContext.activeTeam;
     const named =
       parsed.data.type === "TRAINING"
         ? await trainingNameForNewSession(team.id, team.timezone, startsAt)
         : null;
+    const opponent =
+      parsed.data.type === "MATCH" ? parsed.data.opponent : undefined;
+    const title = opponent
+      ? `${draft.title} vs ${opponent}`
+      : (named?.title ?? draft.title);
     const created = await database.teamSession.create({
       data: {
         clubId: staffContext.club.id,
         teamId: team.id,
-        title: named?.title ?? draft.title,
+        title,
         description: named?.description ?? null,
         type: draft.type,
         visibility: "TEAM_PRIVATE",
@@ -98,11 +121,17 @@ export async function createSession(
         preReminderMinutes: team.preSessionReminderMinutes,
         postReminderMinutes: team.postSessionReminderMinutes,
         createdByMembershipId: staffContext.membershipId,
+        physicalTests: {
+          create: [...new Set(parsed.data.physicalTests)].map((kind) => ({
+            kind,
+          })),
+        },
       },
       select: { id: true },
     });
 
-    revalidatePath("/sessions");
+    revalidatePath("/sessions", "layout");
+    revalidatePath("/tests");
     return {
       success: true,
       sessionId: created.id,
@@ -150,13 +179,17 @@ export async function moveSession(input: {
       },
     });
 
-    revalidatePath("/sessions");
-    revalidatePath(`/sessions/${source.id}`);
+    revalidatePath("/sessions", "layout");
     return { success: true, sessionId: source.id };
   } catch {
     return { success: false, error: "Error al mover la sesión." };
   }
 }
+
+const reminderMinutesSchema = z
+  .string()
+  .pipe(z.coerce.number<string>().int().min(0).max(1440))
+  .nullish();
 
 const updateSessionSchema = z
   .object({
@@ -164,16 +197,17 @@ const updateSessionSchema = z
     title: z.string().min(2).max(100),
     description: z
       .string()
+      .trim()
       .max(280, "La descripción admite 280 caracteres.")
-      .nullable(),
+      .nullish(),
     type: z.enum(["TRAINING", "MATCH", "RECOVERY", "OTHER"]),
     visibility: z.enum(["TEAM_PRIVATE", "CLUB_SHARED"]),
-    location: z.string().max(150).optional(),
-    notes: z.string().max(1000).optional(),
+    location: z.string().max(150).nullish(),
+    notes: z.string().max(1000).nullish(),
     startsAt: z.string().min(1),
     endsAt: z.string().min(1),
-    preReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
-    postReminderMinutes: z.coerce.number().int().min(0).max(1440).optional(),
+    preReminderMinutes: reminderMinutesSchema,
+    postReminderMinutes: reminderMinutesSchema,
     scope: z.enum(["instance", "futureAndCurrent"]).default("instance"),
   })
   .refine(
@@ -201,13 +235,13 @@ export async function updateSession(
       description: blankToNull(formData.get("description")),
       type: formData.get("type"),
       visibility: formData.get("visibility"),
-      location: formData.get("location") || undefined,
-      notes: formData.get("notes") || undefined,
+      location: blankToNull(formData.get("location")),
+      notes: blankToNull(formData.get("notes")),
       startsAt: formData.get("startsAt"),
       endsAt: formData.get("endsAt"),
-      preReminderMinutes: formData.get("preReminderMinutes") || undefined,
-      postReminderMinutes: formData.get("postReminderMinutes") || undefined,
-      scope: formData.get("scope") || undefined,
+      preReminderMinutes: blankToNull(formData.get("preReminderMinutes")),
+      postReminderMinutes: blankToNull(formData.get("postReminderMinutes")),
+      scope: optionalFormEntry(formData.get("scope")),
     });
 
     if (!parsed.success) {
@@ -284,8 +318,7 @@ export async function updateSession(
       });
     }
 
-    revalidatePath("/sessions");
-    revalidatePath(`/sessions/${session.id}`);
+    revalidatePath("/sessions", "layout");
     return {
       success: true,
       sessionId: session.id,
@@ -328,7 +361,7 @@ export async function deleteSession(
     await database.teamSession.delete({ where: { id: session.id } });
   }
 
-  revalidatePath("/sessions");
+  revalidatePath("/sessions", "layout");
 }
 
 export async function cancelSession(sessionId: string): Promise<void> {
@@ -354,92 +387,110 @@ export async function cancelSession(sessionId: string): Promise<void> {
     data: { status: "CANCELLED" },
   });
 
-  revalidatePath("/sessions");
+  revalidatePath("/sessions", "layout");
   revalidatePath(`/sessions/${session.id}`);
 }
 
-const attendanceEntrySchema = z.object({
-  playerId: z.string().min(1),
-  status: z.enum(["PENDING", "PRESENT", "ABSENT", "LATE", "EXCUSED"]),
-  minutesPlayed: z.number().int().min(0).max(240).nullable().optional(),
-  startedMinute: z.number().int().min(0).max(240).nullable().optional(),
-  notes: z.string().max(500).nullable().optional(),
-});
-
-const setAttendanceSchema = z.object({
+const trainingRecordSchema = z.object({
   sessionId: z.string().min(1),
-  entries: z.array(attendanceEntrySchema),
+  sharedMinutes: z
+    .number()
+    .int()
+    .min(SESSION_MINUTES_MIN)
+    .max(SESSION_MINUTES_MAX)
+    .nullable(),
+  players: z.array(
+    z.object({
+      playerId: z.string().min(1),
+      status: z.enum(["PENDING", "PRESENT", "ABSENT", "LATE", "EXCUSED"]),
+      minutesPlayed: z
+        .number()
+        .int()
+        .min(0)
+        .max(SESSION_MINUTES_MAX)
+        .nullable(),
+    })
+  ),
 });
 
-export async function setAttendance(input: {
-  sessionId: string;
-  entries: Array<{
-    playerId: string;
-    status: AttendanceStatus;
-    minutesPlayed?: number | null;
-    startedMinute?: number | null;
-    notes?: string | null;
-  }>;
-}): Promise<ActionResult> {
+/** Team minutes, attendance and per-player exceptions of a non-match session. A null team value leaves the stored one alone. */
+export async function saveTrainingRecord(
+  input: z.infer<typeof trainingRecordSchema>
+): Promise<ActionResult> {
   try {
     const staffContext = await getCurrentStaffContext();
-    if (!(staffContext?.activeTeam && staffContext.club)) {
-      return { success: false, error: "Equipo no encontrado" };
+    if (!staffContext) {
+      return { success: false, error: "No autorizado" };
     }
 
-    const parsed = setAttendanceSchema.safeParse(input);
+    const parsed = trainingRecordSchema.safeParse(input);
     if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? "Datos no válidos",
-      };
+      return { success: false, error: "Datos no válidos" };
     }
+    const { sessionId, sharedMinutes, players } = parsed.data;
 
     const session = await database.teamSession.findFirst({
       where: {
-        id: parsed.data.sessionId,
-        teamId: staffContext.activeTeam.id,
+        id: sessionId,
+        teamId: { in: staffContext.teams.map((team) => team.id) },
+      },
+      select: { id: true, teamId: true, type: true, status: true },
+    });
+    if (!session || session.status === "CANCELLED") {
+      return { success: false, error: "Sesión no encontrada." };
+    }
+    if (session.type === "MATCH") {
+      return { success: false, error: "Un partido no usa minutos de equipo." };
+    }
+
+    const ids = new Set(players.map((player) => player.playerId));
+    if (ids.size !== players.length) {
+      return { success: false, error: "Un jugador no puede repetirse" };
+    }
+    const roster = await database.player.findMany({
+      where: {
+        teamId: session.teamId,
+        isArchived: false,
+        id: { in: [...ids] },
       },
       select: { id: true },
     });
-
-    if (!session) {
-      return { success: false, error: "Sesión no encontrada." };
+    if (roster.length !== ids.size) {
+      return { success: false, error: "Hay jugadores que no son del equipo" };
     }
 
-    const now = new Date();
-    await database.$transaction(
-      parsed.data.entries.map((entry) =>
+    const markedAt = new Date();
+    await database.$transaction([
+      ...(sharedMinutes === null
+        ? []
+        : [
+            database.teamSession.update({
+              where: { id: session.id },
+              data: { sharedMinutes },
+            }),
+          ]),
+      ...players.map(({ playerId, status, minutesPlayed }) =>
         database.sessionAttendance.upsert({
           where: {
-            teamSessionId_playerId: {
-              teamSessionId: session.id,
-              playerId: entry.playerId,
-            },
+            teamSessionId_playerId: { teamSessionId: session.id, playerId },
           },
           create: {
             teamSessionId: session.id,
-            playerId: entry.playerId,
-            status: entry.status,
-            minutesPlayed: entry.minutesPlayed ?? null,
-            startedMinute: entry.startedMinute ?? null,
-            notes: entry.notes ?? null,
-            markedAt: now,
+            playerId,
+            status,
+            minutesPlayed,
+            markedAt,
           },
-          update: {
-            status: entry.status,
-            minutesPlayed: entry.minutesPlayed ?? null,
-            startedMinute: entry.startedMinute ?? null,
-            notes: entry.notes ?? null,
-            markedAt: now,
-          },
+          update: { status, minutesPlayed, markedAt },
         })
-      )
-    );
+      ),
+    ]);
 
-    revalidatePath(`/sessions/${session.id}`);
+    revalidatePath("/");
+    revalidatePath("/sessions", "layout");
     return { success: true, sessionId: session.id };
-  } catch {
-    return { success: false, error: "Error al guardar asistencia." };
+  } catch (cause) {
+    console.error("saveTrainingRecord", cause);
+    return { success: false, error: "No se pudo guardar la sesión." };
   }
 }

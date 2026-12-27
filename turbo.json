@@ -25,11 +25,12 @@
     "@repo/database#typecheck": {
       "dependsOn": ["build", "^build"]
     },
-    "@repo/storage#typecheck": {
-      "dependsOn": ["^build", "@repo/database#build"]
-    },
     "test": {
       "dependsOn": ["^test", "^build"]
+    },
+    "app#test": {
+      "dependsOn": ["^test", "^build"],
+      "cache": false
     },
     "@repo/database#test": {
       "dependsOn": ["^test", "build"]

@@ -1,0 +1,29 @@
+{
+  "name": "@repo/streak-cromo",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./index.ts",
+    "./model": "./model.ts",
+    "./fonts": "./fonts.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "test": "NODE_ENV=test vitest run"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@repo/database": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "next": "16.0.10",
+    "react": "19.2.1"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
+  }
+}

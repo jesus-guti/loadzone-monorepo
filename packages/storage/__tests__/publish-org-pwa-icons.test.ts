@@ -74,6 +74,21 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
     ).toBe(true);
   });
 
+  it("attempts every icon and reports failed deletions together", async () => {
+    const { deleteOrgPwaIcons } = await import("../pwa-icon-publish");
+    const unavailable = new Error("unavailable");
+    delMock.mockRejectedValueOnce(unavailable);
+    await expect(deleteOrgPwaIcons("club", "club_abc")).rejects.toMatchObject({
+      errors: [unavailable],
+    });
+    expect(delMock.mock.calls.map(([path]) => path.split("/").at(-1))).toEqual([
+      "180.png",
+      "192.png",
+      "512.png",
+      "512-maskable.png",
+    ]);
+  });
+
   it("deletes Team public objects under the HMAC path", async () => {
     const { deleteOrgPwaIcons } = await import("../pwa-icon-publish");
     const { pwaIconOpaqueHash } = await import("../pwa-icon-paths");

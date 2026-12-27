@@ -7,6 +7,7 @@ import {
   resolvePwaIconUrls,
 } from "../pwa-icon-paths";
 
+const MASKABLE_512_PATTERN = /512-maskable\.png$/;
 const SECRET = "test-pwa-secret";
 const BASE = "https://example.public.blob.vercel-storage.com";
 
@@ -74,7 +75,7 @@ describe("resolvePwaIconUrls cascade", () => {
 
     expect(resolved.source).toBe("club");
     expect(resolved.urls.appleTouch).toContain("/pwa-icons/c/");
-    expect(resolved.urls.icon512Maskable).toMatch(/512-maskable\.png$/);
+    expect(resolved.urls.icon512Maskable).toMatch(MASKABLE_512_PATTERN);
   });
 
   it("falls back to LoadZone static paths when no org logo is set", () => {

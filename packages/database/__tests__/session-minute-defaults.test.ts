@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -46,7 +46,9 @@ function sourceFiles(dir: string): string[] {
     }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      found.push(...sourceFiles(full));
+      if (!existsSync(path.join(full, ".git"))) {
+        found.push(...sourceFiles(full));
+      }
       continue;
     }
     if (

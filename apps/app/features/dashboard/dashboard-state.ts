@@ -92,7 +92,7 @@ export function resolvePlayerPane(
     return { status: "missing" };
   }
 
-  const index = players.findIndex((player) => player.id === playerId);
+  const index = players.findIndex((candidate) => candidate.id === playerId);
   const player = players[index];
   if (index < 0 || player === undefined) {
     return { status: "missing" };

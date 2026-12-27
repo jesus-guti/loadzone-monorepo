@@ -1,9 +1,5 @@
 import { database } from "@repo/database";
-import {
-  listClubAccess,
-  type StaffIdentityClient,
-  staffCanInvite,
-} from "@repo/database/staff-identity";
+import { listClubAccess, staffCanInvite } from "@repo/database/staff-identity";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClubMembersSection } from "@/features/settings/components/club-members-section";
@@ -33,15 +29,12 @@ export default async function UsuariosSettingsPage() {
     );
   }
 
-  const access = await listClubAccess(
-    database as unknown as StaffIdentityClient,
-    {
-      actor: isPlatform
-        ? { kind: "platform" }
-        : { kind: "coordinator", userId: staffContext.user.id },
-      clubId: staffContext.club.id,
-    }
-  );
+  const access = await listClubAccess(database, {
+    actor: isPlatform
+      ? { kind: "platform" }
+      : { kind: "coordinator", userId: staffContext.user.id },
+    clubId: staffContext.club.id,
+  });
 
   const pendingInvites = access.pendingInvites.flatMap((row) => {
     if (row.role !== "COORDINATOR" && row.role !== "STAFF") {

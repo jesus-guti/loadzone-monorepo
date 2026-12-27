@@ -9,10 +9,14 @@ export function nextFocusStepIndex(
   const nextUnanswered = hasValues.findIndex(
     (hasValue, index) => index > fromIndex && !hasValue
   );
-  if (nextUnanswered !== -1) return nextUnanswered;
+  if (nextUnanswered !== -1) {
+    return nextUnanswered;
+  }
 
   const firstUnanswered = hasValues.findIndex((hasValue) => !hasValue);
-  if (firstUnanswered !== -1) return firstUnanswered;
+  if (firstUnanswered !== -1) {
+    return firstUnanswered;
+  }
 
   return hasValues.length;
 }

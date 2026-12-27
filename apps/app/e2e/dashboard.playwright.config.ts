@@ -1,12 +1,11 @@
-import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const repoRoot = resolve(__dirname, "../../..");
+import { requireFixtureUrl } from "../../../scripts/e2e/fixture-url";
 
 export default defineConfig({
   testDir: ".",
   testMatch: "dashboard.spec.ts",
-  outputDir: "/tmp/dashboard-playwright",
+  outputDir: "test-results/dashboard",
   fullyParallel: false,
   workers: 1,
   forbidOnly: true,
@@ -14,17 +13,10 @@ export default defineConfig({
   timeout: 120_000,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3199",
+    baseURL: requireFixtureUrl("E2E_STAFF_URL"),
     trace: "off",
     screenshot: "off",
     video: "off",
-  },
-  webServer: {
-    command: "bash apps/app/e2e/start-dashboard-server.sh",
-    cwd: repoRoot,
-    port: 3199,
-    reuseExistingServer: false,
-    timeout: 180_000,
   },
   projects: [
     {

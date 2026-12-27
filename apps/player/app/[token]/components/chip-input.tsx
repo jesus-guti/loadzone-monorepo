@@ -35,7 +35,9 @@ export function ChipInput({
 
   function handleSelect(next: number) {
     onChange(next);
-    if (navigator.vibrate) navigator.vibrate(8);
+    if (navigator.vibrate) {
+      navigator.vibrate(8);
+    }
   }
 
   return (
@@ -48,7 +50,7 @@ export function ChipInput({
           return (
             <button
               className={cn(
-                "flex min-h-12 items-center gap-1.5 rounded-full px-5 text-base font-semibold transition-all active:scale-[0.96]",
+                "flex min-h-12 items-center gap-1.5 rounded-full px-5 font-semibold text-base transition-all active:scale-[0.96]",
                 isSelected
                   ? "bg-brand text-brand-foreground ring-2 ring-brand/40"
                   : "bg-bg-primary text-text-primary hover:bg-bg-tertiary"
@@ -72,24 +74,28 @@ export function ChipInput({
             : "bg-bg-primary hover:bg-bg-tertiary"
         )}
       >
-        <span className="text-xs font-medium uppercase tracking-wider text-text-tertiary">
+        <span className="font-medium text-text-tertiary text-xs uppercase tracking-wider">
           {customPlaceholder}
         </span>
         <input
-          className="h-12 w-full bg-transparent text-right text-base font-semibold text-text-primary placeholder:text-text-tertiary focus:outline-none"
+          className="h-12 w-full bg-transparent text-right font-semibold text-base text-text-primary placeholder:text-text-tertiary focus:outline-none"
           inputMode="decimal"
           max={max}
           min={min}
           onChange={(event) => {
             const raw = event.target.value;
-            if (raw === "") return;
+            if (raw === "") {
+              return;
+            }
             const parsed = Number(raw);
-            if (!Number.isNaN(parsed)) onChange(parsed);
+            if (!Number.isNaN(parsed)) {
+              onChange(parsed);
+            }
           }}
           placeholder="—"
           step={step}
           type="number"
-          value={isCustom && value !== null ? String(value) : ""}
+          value={isCustom ? String(value) : ""}
         />
       </div>
     </div>

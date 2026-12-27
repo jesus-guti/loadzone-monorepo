@@ -15,12 +15,16 @@ const face: PlayerChip = {
   initials: "AG",
 };
 
+const noop = (): void => {
+  /* intentionally empty */
+};
+
 function renderPitch(imageUrl: string | null): void {
   render(
     <Pitch
       chip={() => ({ ...face, imageUrl })}
       formation="F_4_3_3"
-      onSlot={() => {}}
+      onSlot={noop}
       selectedId={null}
       slots={toSlots(["p1"], new Set(["p1"]))}
     />
@@ -46,6 +50,24 @@ describe("Pitch", () => {
     });
     expect(button.querySelector("img")).toBeNull();
     expect(button.textContent).toContain("AG");
+  });
+
+  it("replaces a broken remote portrait with initials and keeps the slot name", () => {
+    renderPitch("https://example.test/ana.jpg");
+    const button = screen.getByRole("button", {
+      name: "Puesto 1, Ana G., 95'",
+    });
+    const portrait = button.querySelector("img");
+    if (!portrait) {
+      throw new Error("Missing portrait");
+    }
+    expect(portrait.alt).toBe("");
+    fireEvent.error(portrait);
+    expect(button.querySelector("img")).toBeNull();
+    expect(button.textContent).toContain("AG");
+    expect(screen.getByRole("button", { name: "Puesto 1, Ana G., 95'" })).toBe(
+      button
+    );
   });
 
   it("draws eleven posts for every formation and still chooses a post", () => {

@@ -58,7 +58,7 @@ export function CreatePlayerForm() {
           max={new Date().toISOString().slice(0, 10)}
           name="dateOfBirth"
         />
-        <p className="text-xs text-text-secondary">Opcional.</p>
+        <p className="text-text-secondary text-xs">Opcional.</p>
       </div>
 
       <div className="space-y-2">
@@ -79,7 +79,7 @@ export function CreatePlayerForm() {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-text-secondary">
+        <p className="text-text-secondary text-xs">
           Opcional. Aparece en el cromo de racha.
         </p>
       </div>
@@ -95,7 +95,7 @@ export function CreatePlayerForm() {
           placeholder="Ej: 10"
           type="number"
         />
-        <p className="text-xs text-text-secondary">
+        <p className="text-text-secondary text-xs">
           Opcional. Vacío no muestra el sello en el cromo de racha.
         </p>
       </div>

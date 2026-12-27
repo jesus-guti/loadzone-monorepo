@@ -5,14 +5,21 @@ import { parseAgeBandPolicyFromFormData } from "@/features/settings/lib/age-band
 import { parseReminderConsentPolicyFromFormData } from "@/features/settings/lib/reminder-consent-policy-form";
 import type { StaffContext } from "@/lib/auth-context";
 
+const CONTIGUOUS_ERROR = /contiguos/i;
+const TEAM_NOT_FOUND_ERROR = /Equipo no encontrado/;
+const PERMISSIONS_ERROR = /permisos/;
+
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
+  pathname: vi.fn(() => "/"),
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),
   ensureBaseFormTemplates: vi.fn(),
   teamUpdate: vi.fn(),
+  teamCreate: vi.fn(),
+  teamSessionFindMany: vi.fn(),
   formAssignmentDeleteMany: vi.fn(),
   formAssignmentCreateMany: vi.fn(),
   clubUpdate: vi.fn(),
@@ -23,8 +30,11 @@ vi.mock("next/cache", () => ({
   revalidatePath: stubs.revalidatePath,
 }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn() }) }));
+
 vi.mock("next/navigation", () => ({
   redirect: stubs.redirect,
+  usePathname: stubs.pathname,
 }));
 
 vi.mock("@/lib/auth-context", () => ({
@@ -44,6 +54,13 @@ vi.mock("@repo/database", () => {
     Prisma,
     database: {
       $transaction: stubs.transaction,
+      team: {
+        update: stubs.teamUpdate,
+        create: stubs.teamCreate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      teamSession: { findMany: stubs.teamSessionFindMany },
+      formTemplate: { findUnique: vi.fn().mockResolvedValue(null) },
       club: {
         update: stubs.clubUpdate,
       },
@@ -60,8 +77,14 @@ vi.mock("@repo/storage", () => ({
   uploadImage: vi.fn(),
 }));
 
+import { renderToStaticMarkup } from "react-dom/server";
+import { MinutesBanner } from "@/features/minutes/minutes-banner";
 import { updateClubAgeBandPolicy } from "@/features/settings/actions/club-age-band-policy";
-import { updateTeamSettings } from "@/features/settings/actions/team-settings";
+import { updateTeamTimezone } from "@/features/settings/actions/settings-field-actions";
+import {
+  createTeamFromSettings,
+  updateTeamSettings,
+} from "@/features/settings/actions/team-settings";
 
 function staffFixture(overrides?: Partial<StaffContext>): StaffContext {
   return {
@@ -170,7 +193,7 @@ describe("parseAgeBandPolicyFromFormData", () => {
     const result = parseAgeBandPolicyFromFormData(fd);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error).toMatch(/contiguos/i);
+      expect(result.error).toMatch(CONTIGUOUS_ERROR);
     }
   });
 });
@@ -179,7 +202,7 @@ describe("updateTeamSettings Age Band auth + persistence", () => {
   it("rejects when there is no active team", async () => {
     stubs.getCurrentStaffContext.mockResolvedValue(null);
     await expect(updateTeamSettings(baseTeamForm())).rejects.toThrow(
-      /Equipo no encontrado/
+      TEAM_NOT_FOUND_ERROR
     );
   });
 
@@ -226,7 +249,7 @@ describe("updateTeamSettings Age Band auth + persistence", () => {
     fd.set("age_assistedMaxAgeExclusive", "20");
     fd.set("age_guidedMaxAgeExclusive", "10");
 
-    await expect(updateTeamSettings(fd)).rejects.toThrow(/contiguos/i);
+    await expect(updateTeamSettings(fd)).rejects.toThrow(CONTIGUOUS_ERROR);
     expect(stubs.teamUpdate).not.toHaveBeenCalled();
   });
 
@@ -273,7 +296,7 @@ describe("updateClubAgeBandPolicy auth", () => {
       staffFixture({ canCreateTeam: false })
     );
     await expect(updateClubAgeBandPolicy(baseTeamForm())).rejects.toThrow(
-      /permisos/
+      PERMISSIONS_ERROR
     );
     expect(stubs.clubUpdate).not.toHaveBeenCalled();
   });
@@ -293,5 +316,102 @@ describe("updateClubAgeBandPolicy auth", () => {
         }),
       })
     );
+  });
+});
+
+describe("team timezone boundaries", () => {
+  beforeEach(() => {
+    stubs.getCurrentStaffContext.mockResolvedValue(staffFixture());
+    stubs.teamCreate.mockResolvedValue({ id: "created-team" });
+    stubs.teamSessionFindMany.mockResolvedValue([]);
+  });
+
+  it.each([
+    "Europe/Mad",
+    "Invalid/Zone",
+    "   ",
+  ])("rejects %j without changing the last valid zone or ensuring templates", async (timezone) => {
+    const form = baseTeamForm();
+    form.set("name", "New team");
+    form.set("timezone", timezone);
+
+    expect(await updateTeamTimezone(timezone)).toEqual({
+      success: false,
+      error: "Zona horaria no válida",
+    });
+    await expect(updateTeamSettings(form)).rejects.toThrow(
+      "Zona horaria no válida"
+    );
+    await expect(createTeamFromSettings(form)).rejects.toThrow(
+      "Zona horaria no válida"
+    );
+    expect(stubs.teamUpdate).not.toHaveBeenCalled();
+    expect(stubs.teamCreate).not.toHaveBeenCalled();
+    expect(stubs.ensureBaseFormTemplates).not.toHaveBeenCalled();
+  });
+
+  it("stores the trimmed zone through each settings action", async () => {
+    const form = baseTeamForm();
+    form.set("name", "New team");
+    form.set("timezone", "  Atlantic/Canary  ");
+
+    expect(await updateTeamTimezone("  Atlantic/Canary  ")).toEqual({
+      success: true,
+    });
+    await expect(updateTeamSettings(form)).rejects.toThrow("NEXT_REDIRECT");
+    await expect(createTeamFromSettings(form)).rejects.toThrow("NEXT_REDIRECT");
+    const zoneWrite = expect.objectContaining({
+      data: expect.objectContaining({ timezone: "Atlantic/Canary" }),
+    });
+    expect(stubs.teamUpdate).toHaveBeenNthCalledWith(1, zoneWrite);
+    expect(stubs.teamUpdate).toHaveBeenNthCalledWith(2, zoneWrite);
+    expect(stubs.teamCreate).toHaveBeenCalledWith(zoneWrite);
+  });
+
+  it("shows a pending session for the current day in a valid team zone", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-01-15T20:30:00Z"));
+      stubs.teamSessionFindMany.mockResolvedValue([
+        {
+          id: "session-1",
+          title: "Training",
+          type: "TRAINING",
+          status: "SCHEDULED",
+          startsAt: new Date("2026-01-15T18:00:00Z"),
+          sharedMinutes: null,
+          lineup: null,
+        },
+      ]);
+
+      const html = renderToStaticMarkup(await MinutesBanner());
+      expect(html).toContain('href="/sessions/session-1"');
+      expect(html).toContain("Training");
+
+      stubs.pathname.mockReturnValueOnce("/sessions/session-1");
+      expect(renderToStaticMarkup(await MinutesBanner())).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("renders a repair link for a stored malformed zone and accepts the repair", async () => {
+    const staff = staffFixture();
+    stubs.getCurrentStaffContext.mockResolvedValue({
+      ...staff,
+      activeTeam: { ...staff.activeTeam, timezone: "Europe/Mad" },
+    });
+
+    const html = renderToStaticMarkup(await MinutesBanner());
+    expect(html).toContain('href="/settings/equipo"');
+    expect(html).toContain("zona horaria");
+    expect(stubs.teamSessionFindMany).not.toHaveBeenCalled();
+    expect(await updateTeamTimezone("Europe/Madrid")).toEqual({
+      success: true,
+    });
+    expect(stubs.teamUpdate).toHaveBeenCalledWith({
+      where: { id: "team-1" },
+      data: { timezone: "Europe/Madrid" },
+    });
   });
 });

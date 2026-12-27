@@ -71,12 +71,14 @@ export function playerIdFromDragId(id: unknown): string | null {
   return playerId.length > 0 ? playerId : null;
 }
 
+const DIGITS_RE = /^\d+$/;
+
 export function slotIndexFromDropId(id: unknown): number | null {
   if (typeof id !== "string" || !id.startsWith(SLOT_DROP_PREFIX)) {
     return null;
   }
   const raw = id.slice(SLOT_DROP_PREFIX.length);
-  if (!/^\d+$/.test(raw)) {
+  if (!DIGITS_RE.test(raw)) {
     return null;
   }
   const index = Number(raw);
@@ -111,19 +113,23 @@ function PlayerDisc(props: {
     <span
       className={cn(
         "inline-flex size-11 shrink-0 rounded-full",
-        props.selected && "ring-4 ring-brand"
+        props.selected ? "ring-4 ring-brand" : null
       )}
     >
       <span
         aria-hidden="true"
         className="flex size-full items-center justify-center overflow-hidden rounded-full border border-border-secondary bg-bg-primary font-semibold text-text-primary text-xs"
       >
-        {showPhoto && imageUrl ? (
+        {showPhoto ? (
+          // biome-ignore lint/performance/noImgElement: player photo is an arbitrary remote URL, not a configured next/image host
+          // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError only swaps in the fallback
           <img
             alt=""
             className="size-full object-cover"
+            height={44}
             onError={() => setFailedUrl(imageUrl)}
             src={imageUrl}
+            width={44}
           />
         ) : (
           props.initials
@@ -165,10 +171,12 @@ export function PlayerBubble(props: {
       <span
         className={cn(
           "inline-block h-4 max-w-full truncate px-1 text-center text-text-secondary text-xs",
-          chip && chip.detail.length > 0 && "rounded-sm bg-bg-primary/90"
+          chip !== null && chip.detail.length > 0
+            ? "rounded-sm bg-bg-primary/90"
+            : null
         )}
       >
-        {chip && chip.detail.length > 0 ? chip.detail : "\u00a0"}
+        {chip !== null && chip.detail.length > 0 ? chip.detail : "\u00a0"}
       </span>
     </span>
   );
@@ -206,7 +214,7 @@ function slotClass(dragging: boolean, dropActive: boolean): string {
   return cn(
     slotButtonClass,
     dragging && "opacity-40",
-    dropActive && "outline-2 outline-offset-2 outline-brand"
+    dropActive && "outline-2 outline-brand outline-offset-2"
   );
 }
 
@@ -229,9 +237,9 @@ function PitchSlotButton(props: {
       aria-label={props.label}
       aria-pressed={props.pressed}
       className={slotClass(props.dragging, props.dropActive)}
-      data-drag-source={props.dragging ? "true" : undefined}
-      data-drop-active={props.dropActive ? "true" : undefined}
-      data-lineup-draggable={props.draggable ? "true" : undefined}
+      {...(props.dragging ? { "data-drag-source": "true" } : {})}
+      {...(props.dropActive ? { "data-drop-active": "true" } : {})}
+      {...(props.draggable ? { "data-lineup-draggable": "true" } : {})}
       onClick={props.onPress}
     >
       {props.children}
@@ -313,7 +321,7 @@ export function Pitch(props: PitchProps): ReactElement {
               const onPress = (): void => {
                 props.onSlot(index);
               };
-              if (drag && playerId) {
+              if (playerId !== null && drag) {
                 return (
                   <DragPitchSlot
                     index={index}

@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { TokenPersistence } from "../app/[token]/components/token-persistence";
+import {
+  clearPlayerToken,
+  getPlayerToken,
+  savePlayerToken,
+} from "../app/lib/token-storage";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  clearPlayerToken();
+});
+
+it("persists and clears the cookie when local storage is blocked", () => {
+  const blocked = () => {
+    throw new DOMException("Blocked", "SecurityError");
+  };
+  vi.stubGlobal("localStorage", {
+    getItem: blocked,
+    setItem: blocked,
+    removeItem: blocked,
+  });
+  savePlayerToken("abc+123");
+  expect(getPlayerToken()).toBe("abc+123");
+  clearPlayerToken();
+  expect(getPlayerToken()).toBeNull();
+});
+
+it("only sends the latest mounted token to a late service worker", async () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal("navigator", {
+    serviceWorker: { ready: Promise.resolve({ active: { postMessage } }) },
+  });
+  const view = render(<TokenPersistence token="first" />);
+  view.rerender(<TokenPersistence token="latest" />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(postMessage.mock.calls).toEqual([
+    [{ type: "SET_TOKEN", token: "latest" }],
+  ]);
+});
+
+it("retains the browser token when worker messaging fails", async () => {
+  vi.stubGlobal("navigator", {
+    serviceWorker: { ready: Promise.reject(new Error("not available")) },
+  });
+  render(<TokenPersistence token="online" />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(getPlayerToken()).toBe("online");
+});

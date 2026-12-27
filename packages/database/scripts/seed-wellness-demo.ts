@@ -300,8 +300,7 @@ async function main(): Promise<void> {
     type: "TRAINING" | "MATCH";
   }[] = [];
 
-  for (let i = 0; i < planned.length; i += 1) {
-    const p = planned[i];
+  for (const p of planned) {
     const startsAt = localDateTime(p.day, p.hourStart, p.minuteStart);
     const endsAt = localDateTime(p.day, p.hourEnd, p.minuteEnd);
     const isPast = endsAt.getTime() < Date.now();

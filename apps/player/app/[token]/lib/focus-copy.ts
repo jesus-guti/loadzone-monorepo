@@ -1,6 +1,6 @@
-import { type AgeBand, DEFAULT_AGE_BAND } from "./age-band";
+import type { AgeBand } from "./age-band";
 
-export { DEFAULT_AGE_BAND, type AgeBand };
+export { type AgeBand, DEFAULT_AGE_BAND } from "./age-band";
 
 /**
  * Thin adaptive overlay for known mappingKeys.
@@ -44,7 +44,9 @@ export function resolveQuestionLabel(
   band: AgeBand,
   fallbackLabel: string
 ): string {
-  if (!mappingKey) return fallbackLabel;
+  if (!mappingKey) {
+    return fallbackLabel;
+  }
   return QUESTION_PROMPTS[mappingKey]?.[band] ?? fallbackLabel;
 }
 
@@ -64,8 +66,12 @@ export function isCareRelevantAnswer(
   mappingKey: string,
   value: number | null
 ): boolean {
-  if (value === null) return false;
-  if (mappingKey === "soreness") return value >= 4;
+  if (value === null) {
+    return false;
+  }
+  if (mappingKey === "soreness") {
+    return value >= 4;
+  }
   return false;
 }
 
@@ -82,11 +88,9 @@ export const FOCUS_COPY = {
   } as Record<AgeBand, string>,
   assistedPresence: "Un adulto puede acompañarte.",
   careSilentNote: "El club puede enterarse.",
-  streakCalm: (n: number): string => `${n} días`,
   /** Header pill → Racha sheet (Age Band–agnostic chrome). */
   streakSheetTitle: "Racha",
   streakSheetOpenLabel: "Ver racha",
-  streakCromoSelectLabel: "Acercar cromo",
   streakHero: (n: number): string => `Racha de ${n} días`,
   /**
    * Racha sheet week banner — same Monday–Sunday Team Session week as the row.
@@ -102,7 +106,6 @@ export const FOCUS_COPY = {
     return `${sessionCount} sesiones esta semana`;
   },
   /** Calm restart after an unexcused miss — no guilt framing. */
-  streakRestart: "Empezamos de nuevo.",
   stepOf: (current: number, total: number): string => `${current}/${total}`,
   save: "Guardar",
   saving: "Guardando…",

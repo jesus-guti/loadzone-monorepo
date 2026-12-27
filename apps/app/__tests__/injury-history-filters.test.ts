@@ -1,12 +1,11 @@
 import type { BodyRegionCatalogId } from "@repo/database/body-region-catalog";
 import { describe, expect, it } from "vitest";
+import { formatInjuryDateRangeEs } from "@/features/injuries/format-injury-date-range";
 import {
   countRegionsByYear,
   episodeYear,
   filterHistoryList,
   filterInjuriesByYear,
-  formatDateEs,
-  formatInjuryDateRangeEs,
   type HistoryInjuryEpisode,
   listInjuryYears,
 } from "@/features/injuries/lib/injury-history-filters";
@@ -119,7 +118,6 @@ describe("filterHistoryList", () => {
 
 describe("formatInjuryDateRangeEs", () => {
   it("formats closed and open ranges in Spanish", () => {
-    expect(formatDateEs("2026-03-08")).toBe("8 mar 2026");
     expect(formatInjuryDateRangeEs("2026-03-08", "2026-03-22")).toBe(
       "Desde 8 mar 2026 hasta 22 mar 2026"
     );

@@ -9,6 +9,7 @@ import {
 } from "@repo/design-system/components/tabs";
 import { useMemo, useState } from "react";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
+import { defaultColumns, type WellnessColumn } from "@/lib/wellness-columns";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import { TeamWellnessComparisonList } from "./team-wellness-comparison-list";
 import { TeamWellnessComparisonTable } from "./team-wellness-comparison-table";
@@ -20,6 +21,7 @@ import {
 } from "./team-wellness-workspace.utils";
 
 type TeamWellnessWorkspaceProperties = {
+  readonly columns?: readonly WellnessColumn[];
   readonly players: TeamWellnessPlayer[];
   readonly wellnessLimits?: WellnessLimits | null;
 };
@@ -32,6 +34,7 @@ function isWellnessViewMode(value: string): value is WellnessViewMode {
 
 export function TeamWellnessWorkspace({
   players,
+  columns = defaultColumns,
   wellnessLimits,
 }: TeamWellnessWorkspaceProperties) {
   const [viewMode, setViewMode] = useState<WellnessViewMode>("cards");
@@ -83,6 +86,7 @@ export function TeamWellnessWorkspace({
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {orderedPlayers.map((player) => (
               <TeamWellnessPlayerCard
+                columns={columns}
                 key={player.id}
                 player={player}
                 wellnessLimits={wellnessLimits}
@@ -94,12 +98,14 @@ export function TeamWellnessWorkspace({
         <TabsContent className="mt-0 outline-none" value="list">
           <div className="md:hidden">
             <TeamWellnessComparisonList
+              columns={columns}
               players={orderedPlayers}
               wellnessLimits={wellnessLimits}
             />
           </div>
           <div className="hidden md:block">
             <TeamWellnessComparisonTable
+              columns={columns}
               players={orderedPlayers}
               wellnessLimits={wellnessLimits}
             />

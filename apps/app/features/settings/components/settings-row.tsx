@@ -7,7 +7,6 @@ type SettingsRowProperties = {
   readonly children: ReactNode;
 };
 
-/** Linear-style row: label + control, separated by a hairline (JES-59). */
 export function SettingsRow({
   label,
   htmlFor,
@@ -24,7 +23,7 @@ export function SettingsRow({
           {label}
         </label>
         {description ? (
-          <p className="mt-0.5 text-xs text-text-secondary">{description}</p>
+          <p className="mt-0.5 text-text-secondary text-xs">{description}</p>
         ) : null}
       </div>
       <div className="min-w-0 flex-1 sm:max-w-[18rem]">{children}</div>

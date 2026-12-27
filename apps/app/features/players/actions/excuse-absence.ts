@@ -9,6 +9,7 @@ import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
 
 type ActionResult = {
   success: boolean;
@@ -18,7 +19,7 @@ type ActionResult = {
 const excuseSchema = z.object({
   playerId: z.string().min(1),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  reason: z.string().max(200).optional(),
+  reason: z.string().max(200).nullish(),
 });
 
 export async function markExcusedAbsence(
@@ -34,7 +35,7 @@ export async function markExcusedAbsence(
     const parsed = excuseSchema.safeParse({
       playerId: formData.get("playerId"),
       date: formData.get("date"),
-      reason: formData.get("reason") || undefined,
+      reason: blankToNull(formData.get("reason")),
     });
 
     if (!parsed.success) {

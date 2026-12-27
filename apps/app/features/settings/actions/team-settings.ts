@@ -15,6 +15,9 @@ import {
   ACTIVE_TEAM_COOKIE_NAME,
   getCurrentStaffContext,
 } from "@/lib/auth-context";
+import { blankToNull } from "@/lib/blank-to-null";
+import { optionalFormEntry } from "@/lib/optional-form-entry";
+import { teamTimezoneSchema } from "@/lib/team-timezone";
 import {
   DEFAULT_NEW_TEAM_WELLNESS_LIMITS,
   parseWellnessLimits,
@@ -23,8 +26,8 @@ import { parseAgeBandPolicyFromFormData } from "../lib/age-band-policy-form";
 import { parseReminderConsentPolicyFromFormData } from "../lib/reminder-consent-policy-form";
 
 const settingsSchema = z.object({
-  category: z.string().max(100).optional(),
-  timezone: z.string().min(2).max(100),
+  category: z.string().max(100).nullish(),
+  timezone: teamTimezoneSchema,
   preSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
   postSessionReminderMinutes: z.coerce.number().int().min(0).max(1440),
   preFormTemplateId: z.string().optional(),
@@ -41,7 +44,7 @@ const createTeamSchema = z.object({
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(100),
   category: z.string().max(100).optional(),
-  timezone: z.string().min(2).max(100),
+  timezone: teamTimezoneSchema,
 });
 
 type ClubBrandingResult = {
@@ -57,17 +60,19 @@ function readCheckbox(formData: FormData, key: string): boolean {
 
 function getTeamSettingsFormPayload(formData: FormData) {
   return {
-    category: formData.get("category") || undefined,
+    category: blankToNull(formData.get("category")),
     timezone: formData.get("timezone"),
     preSessionReminderMinutes: formData.get("preSessionReminderMinutes"),
     postSessionReminderMinutes: formData.get("postSessionReminderMinutes"),
-    preFormTemplateId: formData.get("preFormTemplateId") || undefined,
-    postFormTemplateId: formData.get("postFormTemplateId") || undefined,
-    wellness_recovery: formData.get("wellness_recovery") || undefined,
-    wellness_energy: formData.get("wellness_energy") || undefined,
-    wellness_soreness: formData.get("wellness_soreness") || undefined,
-    wellness_sleepHours: formData.get("wellness_sleepHours") || undefined,
-    wellness_sleepQuality: formData.get("wellness_sleepQuality") || undefined,
+    preFormTemplateId: formData.get("preFormTemplateId") ?? undefined,
+    postFormTemplateId: formData.get("postFormTemplateId") ?? undefined,
+    wellness_recovery: optionalFormEntry(formData.get("wellness_recovery")),
+    wellness_energy: optionalFormEntry(formData.get("wellness_energy")),
+    wellness_soreness: optionalFormEntry(formData.get("wellness_soreness")),
+    wellness_sleepHours: optionalFormEntry(formData.get("wellness_sleepHours")),
+    wellness_sleepQuality: optionalFormEntry(
+      formData.get("wellness_sleepQuality")
+    ),
   };
 }
 
@@ -77,8 +82,6 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
     throw new Error("Equipo no encontrado");
   }
   const activeTeamId = staffContext.activeTeam.id;
-
-  await ensureBaseFormTemplates();
 
   const parsed = settingsSchema.safeParse(getTeamSettingsFormPayload(formData));
 
@@ -116,14 +119,13 @@ export async function updateTeamSettings(formData: FormData): Promise<void> {
     throw new Error("Límites de wellness no válidos");
   }
 
+  await ensureBaseFormTemplates();
+
   await database.$transaction(async (transaction) => {
     await transaction.team.update({
       where: { id: activeTeamId },
       data: {
-        category:
-          parsed.data.category && parsed.data.category.length > 0
-            ? parsed.data.category
-            : null,
+        category: parsed.data.category,
         timezone: parsed.data.timezone,
         preSessionReminderMinutes: parsed.data.preSessionReminderMinutes,
         postSessionReminderMinutes: parsed.data.postSessionReminderMinutes,
@@ -182,17 +184,17 @@ export async function createTeamFromSettings(
   }
   const clubId = staffContext.club.id;
 
-  await ensureBaseFormTemplates();
-
   const parsed = createTeamSchema.safeParse({
     name: formData.get("name"),
-    category: formData.get("category") || undefined,
+    category: formData.get("category") ?? undefined,
     timezone: formData.get("timezone"),
   });
 
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Datos no válidos");
   }
+
+  await ensureBaseFormTemplates();
 
   const [existingTeams, preTemplate, postTemplate] = await Promise.all([
     database.team.findMany({
@@ -393,8 +395,11 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
     if (currentClub.logoUrl) {
       try {
         await deleteObject(currentClub.logoUrl);
-      } catch {
-        // Ignore blob cleanup errors so we can still clear the DB pointer.
+      } catch (error) {
+        console.error(
+          "Could not delete the previous club logo blob. Clearing the club reference.",
+          error
+        );
       }
     }
 

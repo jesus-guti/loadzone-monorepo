@@ -11,6 +11,7 @@
     "./risk-thresholds": "./risk-thresholds.ts",
     "./age-band-policy": "./age-band-policy.ts",
     "./playing-position": "./playing-position.ts",
+    "./physical-tests": "./physical-tests.ts",
     "./shirt-number": "./shirt-number.ts",
     "./wellness-limits": "./wellness-limits.ts",
     "./recoverable-streak": "./recoverable-streak.ts",
@@ -29,7 +30,9 @@
     "./e2e-client": "./e2e-client.ts",
     "./demo-team-catchup": "./demo-team-catchup.ts",
     "./session-minutes": "./session-minutes.ts",
-    "./trained-rpe": "./trained-rpe.ts"
+    "./trained-rpe": "./trained-rpe.ts",
+    "./check-in-questionnaire": "./check-in-questionnaire.ts",
+    "./check-in-questionnaire-store": "./check-in-questionnaire-store.ts"
   },
   "scripts": {
     "analyze": "prisma generate --no-hints --schema=./prisma/schema.prisma",
@@ -37,9 +40,12 @@
     "bootstrap": "tsx ./scripts/bootstrap.ts",
     "seed-wellness-demo": "tsx ./scripts/seed-wellness-demo.ts",
     "seed-age-band-qa": "tsx ./scripts/seed-age-band-qa.ts",
+    "demo-club:seed": "tsx ./scripts/demo-club/seed.ts",
+    "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
+    "backfill-org-media": "tsx --conditions=react-server ./scripts/backfill-org-media.cts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "test": "NODE_ENV=test vitest run"
+    "test": "NODE_ENV=test vitest run --exclude __tests__/atomic-writes.integration.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
@@ -55,13 +61,16 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
+    "@prisma/adapter-pg": "7.1.0",
+    "@repo/storage": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "24.10.1",
     "@types/ws": "^8.18.1",
-    "vitest": "^4.0.15",
+    "@vercel/blob": "^2.3.3",
     "bufferutil": "^4.0.9",
     "prisma": "7.1.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
   }
 }

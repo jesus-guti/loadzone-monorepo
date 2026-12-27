@@ -21,17 +21,13 @@ import {
   TabsTrigger,
 } from "@repo/design-system/components/tabs";
 import { cn } from "@repo/design-system/lib/utils";
+import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
 import { toFocusAgeBand } from "../lib/age-band";
+import type { PlayerFormTemplate } from "../lib/check-in-types";
 import {
   FOCUS_COPY,
   shouldShowAssistedPresence,
@@ -48,24 +44,8 @@ import { PostSessionForm } from "./post-session-form";
 import { PreSessionForm } from "./pre-session-form";
 import { PushPrompt } from "./push-prompt";
 import { RachaSheet } from "./racha-sheet";
-import { StreakCromo } from "./streak-cromo";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
-
-type PlayerFormTemplate = {
-  readonly id: string;
-  readonly name: string;
-  readonly questions: Array<{
-    readonly id: string;
-    readonly key: string;
-    readonly label: string;
-    readonly type: "SCALE" | "NUMBER" | "BOOLEAN" | "TEXT" | "SINGLE_SELECT";
-    readonly mappingKey: string | null;
-    readonly minValue: number | null;
-    readonly maxValue: number | null;
-    readonly step: number | null;
-  }>;
-};
 
 type SessionPageProperties = {
   readonly token: string;
@@ -77,6 +57,7 @@ type SessionPageProperties = {
   /** Other non-archived teammates’ Recoverable Streaks (this Player excluded). */
   readonly teammateStreaks: readonly number[];
   readonly apiUrl: string;
+  readonly vapidPublicKey: string | undefined;
   readonly selectedDate: string;
   readonly selectedEntry: {
     preFilledAt: Date | null;
@@ -88,6 +69,8 @@ type SessionPageProperties = {
     type: string;
     startsAt: string;
     endsAt: string;
+    /** Names of the planned Physical Tests, or null when there are none. */
+    tests: string | null;
   } | null;
   readonly preTemplate: PlayerFormTemplate | null;
   readonly postTemplate: PlayerFormTemplate | null;
@@ -125,12 +108,18 @@ function formatShortDate(value: Date): string {
   }).format(value);
 }
 
-function resolveInitialTab(
-  preCompleted: boolean,
-  postCompleted: boolean
-): string {
-  return preCompleted && !postCompleted ? "post" : "pre";
-}
+type SessionDayState = {
+  date: string;
+  activeTab?: string;
+  editing?: "pre" | "post";
+  preSaved?: boolean;
+  postSaved?: boolean;
+  serverStreak: number;
+  streakCount?: number;
+  streakRestarted?: boolean;
+  showDateEdit?: boolean;
+  careTriggered?: boolean;
+};
 
 export function SessionPage({
   token,
@@ -141,7 +130,8 @@ export function SessionPage({
   shirtNumber,
   teammateStreaks,
   apiUrl,
-  selectedDate,
+  vapidPublicKey,
+  selectedDate: date,
   selectedEntry,
   selectedSession,
   preTemplate,
@@ -158,49 +148,41 @@ export function SessionPage({
   showStreakApology,
 }: SessionPageProperties) {
   const focusAgeBand = toFocusAgeBand(ageBand);
-  const todayIso = todayCivil;
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
-  const [date, setDate] = useState<string>(selectedDate);
-  const [showDateEdit, setShowDateEdit] = useState(false);
-  const [preCompleted, setPreCompleted] = useState(
-    !!selectedEntry?.preFilledAt
-  );
-  const [postCompleted, setPostCompleted] = useState(
-    !!selectedEntry?.postFilledAt
-  );
-  const [activeTab, setActiveTab] = useState<string>(
-    resolveInitialTab(
-      !!selectedEntry?.preFilledAt,
-      !!selectedEntry?.postFilledAt
-    )
-  );
-  const [editingPre, setEditingPre] = useState(false);
-  const [editingPost, setEditingPost] = useState(false);
-  const [streakCount, setStreakCount] = useState(currentStreak);
-  const [streakRestarted, setStreakRestarted] = useState(false);
+  const [day, setDay] = useState<SessionDayState>({
+    date,
+    serverStreak: currentStreak,
+  });
   const [painAlertOpen, setPainAlertOpen] = useState(false);
-  const [apologyVisible, setApologyVisible] = useState(showStreakApology);
-  const [careTriggered, setCareTriggered] = useState(false);
+  const [apologyDismissed, setApologyDismissed] = useState(false);
 
-  useEffect(() => {
-    const nextPreCompleted = !!selectedEntry?.preFilledAt;
-    const nextPostCompleted = !!selectedEntry?.postFilledAt;
+  if (day.date !== date) {
+    setDay({ date, serverStreak: currentStreak });
+  } else if (day.serverStreak !== currentStreak) {
+    setDay({ ...day, serverStreak: currentStreak, streakCount: undefined });
+  }
 
-    setDate(selectedDate);
-    setPreCompleted(nextPreCompleted);
-    setPostCompleted(nextPostCompleted);
-    setActiveTab(resolveInitialTab(nextPreCompleted, nextPostCompleted));
-    setEditingPre(false);
-    setEditingPost(false);
-    setStreakCount(currentStreak);
-    setStreakRestarted(false);
-    setShowDateEdit(false);
-    setCareTriggered(false);
-  }, [selectedDate, selectedEntry, currentStreak]);
+  const updateDay = useCallback(
+    (changes: Partial<Omit<SessionDayState, "date" | "serverStreak">>) => {
+      setDay((previous) =>
+        previous.date === date ? { ...previous, ...changes } : previous
+      );
+    },
+    [date]
+  );
 
-  const isTodaySelected = date === todayIso;
+  const preCompleted = day.preSaved || Boolean(selectedEntry?.preFilledAt);
+  const postCompleted = day.postSaved || Boolean(selectedEntry?.postFilledAt);
+  const activeTab =
+    day.activeTab ?? (preCompleted && !postCompleted ? "post" : "pre");
+  const editingPre = day.editing === "pre";
+  const editingPost = day.editing === "post";
+  const streakCount = day.streakCount ?? currentStreak;
+  const streakRestarted = day.streakRestarted ?? false;
+  const apologyVisible = showStreakApology && !apologyDismissed;
+  const isTodaySelected = date === todayCivil;
 
   const handlePreComplete = useCallback(
     (result?: {
@@ -208,66 +190,66 @@ export function SessionPage({
       currentStreak?: number;
       restarted?: boolean;
     }) => {
-      setPreCompleted(true);
-      setEditingPre(false);
-      setActiveTab("post");
-      if (result?.careTriggered) {
-        setCareTriggered(true);
-      }
-      if (typeof result?.currentStreak === "number") {
-        setStreakCount(result.currentStreak);
-        setStreakRestarted(Boolean(result.restarted));
-      }
+      updateDay({
+        preSaved: true,
+        editing: undefined,
+        activeTab: "post",
+        ...(result?.careTriggered ? { careTriggered: true } : {}),
+        ...(typeof result?.currentStreak === "number"
+          ? {
+              streakCount: result.currentStreak,
+              streakRestarted: Boolean(result.restarted),
+            }
+          : {}),
+      });
       startTransition(() => {
         router.refresh();
       });
     },
-    [router]
+    [router, updateDay]
   );
 
   const handlePostComplete = useCallback(
     (result?: { currentStreak?: number; restarted?: boolean }) => {
-      setPostCompleted(true);
-      setEditingPost(false);
-      if (typeof result?.currentStreak === "number") {
-        setStreakCount(result.currentStreak);
-        setStreakRestarted(Boolean(result.restarted));
-      }
+      updateDay({
+        postSaved: true,
+        editing: undefined,
+        ...(typeof result?.currentStreak === "number"
+          ? {
+              streakCount: result.currentStreak,
+              streakRestarted: Boolean(result.restarted),
+            }
+          : {}),
+      });
       startTransition(() => {
         router.refresh();
       });
     },
-    [router]
+    [router, updateDay]
   );
 
-  const handleDateChange = useCallback(
-    (nextDate: string) => {
-      setDate(nextDate);
-      startTransition(() => {
-        router.replace(
-          nextDate === todayIso ? pathname : `${pathname}?date=${nextDate}`
-        );
-      });
-    },
-    [pathname, router, todayIso]
-  );
+  const handleDateChange = (nextDate: string) => {
+    updateDay({ showDateEdit: false });
+    startTransition(() => {
+      router.replace(
+        nextDate === todayCivil ? pathname : `${pathname}?date=${nextDate}`
+      );
+    });
+  };
 
-  const handleEditPre = useCallback(() => {
-    setEditingPre(true);
-    setEditingPost(false);
-    setActiveTab("pre");
-  }, []);
+  const handleEditPre = () => updateDay({ editing: "pre", activeTab: "pre" });
+  const handleEditPost = () =>
+    updateDay({ editing: "post", activeTab: "post" });
 
-  const handleEditPost = useCallback(() => {
-    setEditingPost(true);
-    setEditingPre(false);
-    setActiveTab("post");
-  }, []);
-
-  const firstName = useMemo(() => playerName.split(" ")[0], [playerName]);
+  const firstName = playerName.split(" ")[0];
   const allDone = preCompleted && postCompleted;
   const showCelebration = allDone && !editingPre && !editingPost;
-  const showCareNote = shouldShowCareSilentNote(focusAgeBand, careTriggered);
+  const showPreDone = preCompleted && !editingPre;
+  const showPostDone = postCompleted && !editingPost;
+  const showCareNote = shouldShowCareSilentNote(
+    focusAgeBand,
+    day.careTriggered ?? false
+  );
   const reserveFixedSaveClearance = shouldReserveFixedSaveClearance({
     showCelebration,
     activeTab,
@@ -293,31 +275,28 @@ export function SessionPage({
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h1 className="truncate text-[1.75rem] font-bold leading-tight tracking-tight text-text-primary">
+            <h1 className="truncate font-bold text-[1.75rem] text-text-primary leading-tight tracking-tight">
               Hola, {firstName}
             </h1>
             <button
               aria-label="Cambiar fecha"
-              className="flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
-              onClick={() => setShowDateEdit((previous) => !previous)}
+              className="flex min-h-12 items-center gap-1.5 font-medium text-text-secondary text-xs transition hover:text-text-primary"
+              onClick={() => updateDay({ showDateEdit: !day.showDateEdit })}
               type="button"
             >
               <CalendarBlankIcon className="h-3.5 w-3.5" weight="fill" />
               <span className="capitalize">
-                {date === todayIso
+                {isTodaySelected
                   ? `Hoy · ${formatShortDate(new Date())}`
                   : formatShortDate(new Date(`${date}T00:00:00`))}
               </span>
             </button>
-            {showDateEdit ? (
+            {day.showDateEdit ? (
               <DatePicker
                 className="mt-1"
                 disabled={isPending}
-                max={todayIso}
-                onChange={(nextDate) => {
-                  setShowDateEdit(false);
-                  handleDateChange(nextDate);
-                }}
+                max={todayCivil}
+                onChange={handleDateChange}
                 triggerClassName="min-h-12 rounded-lg"
                 value={date}
               />
@@ -347,9 +326,14 @@ export function SessionPage({
             <Button
               className="min-h-12"
               onClick={() => {
-                setApologyVisible(false);
-                startTransition(() => {
-                  void acknowledgeStreakApology(token);
+                setApologyDismissed(true);
+                startTransition(async () => {
+                  try {
+                    const { ok } = await acknowledgeStreakApology(token);
+                    setApologyDismissed(ok);
+                  } catch {
+                    setApologyDismissed(false);
+                  }
                 });
               }}
               type="button"
@@ -372,10 +356,10 @@ export function SessionPage({
         {selectedSession ? (
           <div className="flex items-center justify-between rounded-2xl bg-bg-secondary px-4 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-text-primary">
+              <p className="truncate font-semibold text-sm text-text-primary">
                 {selectedSession.title}
               </p>
-              <p className="text-xs text-text-secondary">
+              <p className="text-text-secondary text-xs">
                 {new Date(selectedSession.startsAt).toLocaleTimeString(
                   "es-ES",
                   {
@@ -389,8 +373,13 @@ export function SessionPage({
                   minute: "2-digit",
                 })}
               </p>
+              {selectedSession.tests ? (
+                <p className="text-text-secondary text-xs">
+                  Tests: {selectedSession.tests}
+                </p>
+              ) : null}
             </div>
-            <span className="rounded-full bg-bg-primary px-2 py-0.5 text-xs font-medium text-text-secondary">
+            <span className="rounded-full bg-bg-primary px-2 py-0.5 font-medium text-text-secondary text-xs">
               {selectedSession.type}
             </span>
           </div>
@@ -400,7 +389,7 @@ export function SessionPage({
       {showCelebration ? (
         <div className="space-y-6">
           <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
-            <h2 className="text-3xl font-semibold tracking-tight text-text-primary">
+            <h2 className="font-semibold text-3xl text-text-primary tracking-tight">
               {FOCUS_COPY.completionTitle[focusAgeBand]}
             </h2>
             <p className="text-base text-text-secondary">
@@ -430,7 +419,7 @@ export function SessionPage({
             ) : null}
             <div className="mt-2 flex w-full flex-col gap-2">
               <Button
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                className="h-12 min-h-12 rounded-full font-semibold text-sm"
                 onClick={handleEditPre}
                 type="button"
                 variant="secondary"
@@ -438,7 +427,7 @@ export function SessionPage({
                 {FOCUS_COPY.editPre}
               </Button>
               <Button
-                className="h-12 min-h-12 rounded-full text-sm font-semibold"
+                className="h-12 min-h-12 rounded-full font-semibold text-sm"
                 onClick={handleEditPost}
                 type="button"
                 variant="secondary"
@@ -454,13 +443,14 @@ export function SessionPage({
               canSubscribe={pushConsent.canSubscribe}
               token={token}
               uiMode={pushConsent.uiMode}
+              vapidPublicKey={vapidPublicKey}
             />
           ) : null}
         </div>
       ) : (
         <Tabs
-          className="flex-1 w-full min-w-0 space-y-4"
-          onValueChange={setActiveTab}
+          className="w-full min-w-0 flex-1 space-y-4"
+          onValueChange={(tab) => updateDay({ activeTab: tab })}
           value={activeTab}
         >
           <TabsList
@@ -469,7 +459,7 @@ export function SessionPage({
           >
             <TabsTrigger
               className={cn(
-                "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
+                "h-10 min-h-10 gap-1.5 rounded-full font-semibold text-sm"
               )}
               value="pre"
             >
@@ -480,7 +470,7 @@ export function SessionPage({
             </TabsTrigger>
             <TabsTrigger
               className={cn(
-                "h-10 min-h-10 gap-1.5 rounded-full text-sm font-semibold"
+                "h-10 min-h-10 gap-1.5 rounded-full font-semibold text-sm"
               )}
               value="post"
             >
@@ -492,9 +482,9 @@ export function SessionPage({
           </TabsList>
 
           <TabsContent className="mt-0" value="pre">
-            {preCompleted && !editingPre ? (
+            {showPreDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="text-base font-semibold text-text-primary">
+                <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.preDoneTitle}
                 </p>
                 <p className="text-sm text-text-secondary">
@@ -502,7 +492,7 @@ export function SessionPage({
                 </p>
                 <div className="mt-2 flex w-full flex-col gap-2">
                   <Button
-                    className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                    className="h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
                     onClick={handleEditPre}
                     type="button"
                     variant="secondary"
@@ -511,8 +501,8 @@ export function SessionPage({
                   </Button>
                   {postCompleted ? null : (
                     <Button
-                      className="h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
-                      onClick={() => setActiveTab("post")}
+                      className="h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
+                      onClick={() => updateDay({ activeTab: "post" })}
                       type="button"
                     >
                       {FOCUS_COPY.goPost}
@@ -534,16 +524,16 @@ export function SessionPage({
           </TabsContent>
 
           <TabsContent className="mt-0" value="post">
-            {postCompleted && !editingPost ? (
+            {showPostDone ? (
               <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="text-base font-semibold text-text-primary">
+                <p className="font-semibold text-base text-text-primary">
                   {FOCUS_COPY.postDoneTitle}
                 </p>
                 <p className="text-sm text-text-secondary">
                   {FOCUS_COPY.postDoneBody(firstName)}
                 </p>
                 <Button
-                  className="mt-2 h-12 min-h-12 rounded-full px-6 text-sm font-semibold"
+                  className="mt-2 h-12 min-h-12 rounded-full px-6 font-semibold text-sm"
                   onClick={handleEditPost}
                   type="button"
                   variant="secondary"
@@ -571,7 +561,7 @@ export function SessionPage({
           <SheetTrigger
             render={
               <button
-                className="inline-flex min-h-12 items-center gap-1.5 text-xs font-medium text-text-secondary transition hover:text-danger"
+                className="inline-flex min-h-12 items-center gap-1.5 font-medium text-text-secondary text-xs transition hover:text-danger"
                 data-injury-report-trigger
                 type="button"
               >
