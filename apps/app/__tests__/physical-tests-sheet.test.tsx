@@ -11,6 +11,7 @@ import type {
   UpcomingSession,
 } from "@/features/physical-tests/queries";
 import { SquadTestSheet } from "@/features/physical-tests/squad-test-sheet";
+import { TestResultField } from "@/features/physical-tests/test-result-field";
 
 const stubs = vi.hoisted(() => ({ save: vi.fn(), plan: vi.fn() }));
 
@@ -188,6 +189,47 @@ describe("squad test sheet", () => {
     expect(stubs.save).toHaveBeenCalledTimes(3);
     expect(field("Ana").value).toBe("34,0");
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+  });
+
+  it("keeps the draft and offers a retry when applying a blur save throws", async () => {
+    const error = new Error("Could not apply saved attempts");
+    const report = vi.spyOn(console, "error").mockReturnValue(undefined);
+    const onSaved = vi.fn().mockImplementationOnce(() => {
+      throw error;
+    });
+    try {
+      render(
+        <TestResultField
+          date="2026-12-23"
+          kind="CMJ"
+          onSaved={onSaved}
+          playerId="ana"
+          playerName="Ana"
+          previousValue={null}
+          savedAttempts={[]}
+        />
+      );
+
+      type(field("Ana"), "34");
+      await leave(field("Ana"));
+
+      expect(report).toHaveBeenCalledWith(
+        "Could not apply saved physical test result",
+        error
+      );
+      const message = screen.getByText("No se pudo actualizar el resultado.");
+      expect(field("Ana").getAttribute("aria-describedby")).toBe(message.id);
+      expect(field("Ana").value).toBe("34");
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+      });
+
+      expect(onSaved.mock.calls).toEqual([[[34]], [[34]]]);
+      screen.getByText("Guardado");
+    } finally {
+      report.mockRestore();
+    }
   });
 
   it("does not let a slow earlier save mark a newer draft as saved", async () => {
