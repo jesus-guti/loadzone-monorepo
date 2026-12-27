@@ -17,13 +17,6 @@ import {
   toCivilDateString,
 } from "./recoverable-streak";
 
-type RecomputeArgs = {
-  readonly playerId: string;
-  readonly seasonId: string;
-  /** Civil YYYY-MM-DD upper bound (team-local). Defaults to "now" in team TZ. */
-  readonly asOfCivilDate?: string;
-};
-
 export type PersistStreakResult = RecoverableStreakResult & {
   readonly seasonId: string;
   readonly openGraceDate: string | null;
@@ -45,10 +38,10 @@ function playerOnSession(args: {
  * Lazy miss: incomplete "today" is omitted until completed, excused, or a later day closes it.
  */
 export async function recomputeAndPersistPlayerStreak(
-  args: RecomputeArgs
+  playerId: string
 ): Promise<PersistStreakResult | null> {
   const player = await database.player.findUnique({
-    where: { id: args.playerId },
+    where: { id: playerId },
     select: {
       id: true,
       longestStreak: true,
@@ -73,21 +66,16 @@ export async function recomputeAndPersistPlayerStreak(
     return null;
   }
 
-  const season = await database.season.findFirst({
-    where: { id: args.seasonId, teamId: player.teamId },
-    select: { id: true, startDate: true, endDate: true },
-  });
+  const timeZone = player.team.timezone || "Europe/Madrid";
+  const todayCivil = toCivilDateString(new Date(), timeZone);
+  const todayDate = civilDateToUtcMidnight(todayCivil);
+  const season = await findSeasonForTeamOnDate(player.teamId, todayDate);
 
   if (!season) {
     return null;
   }
 
-  const timeZone = player.team.timezone || "Europe/Madrid";
-  const todayCivil = toCivilDateString(new Date(), timeZone);
-  const asOfCivil = args.asOfCivilDate ?? todayCivil;
-
-  const seasonStartCivil = toCivilDateString(season.startDate, timeZone);
-  const seasonEndCivil = toCivilDateString(season.endDate, timeZone);
+  const seasonStartCivil = toCivilDateString(season.startDate, "UTC");
   const continuingSeason =
     player.streakSeasonId === season.id || player.streakSeasonId === null;
   const baseline = continuingSeason
@@ -98,11 +86,7 @@ export async function recomputeAndPersistPlayerStreak(
     compareCivilDates(seasonStartCivil, STREAK_RULES_START) > 0
       ? seasonStartCivil
       : STREAK_RULES_START;
-  let windowEnd = asOfCivil;
-  if (compareCivilDates(windowEnd, seasonEndCivil) > 0) {
-    windowEnd = seasonEndCivil;
-  }
-  if (compareCivilDates(windowStart, windowEnd) > 0) {
+  if (compareCivilDates(windowStart, todayCivil) > 0) {
     const empty = computeRecoverableStreak({
       expectedDays: [],
       longestStreak: player.longestStreak,
@@ -121,9 +105,7 @@ export async function recomputeAndPersistPlayerStreak(
   }
 
   const rangeStart = civilDateToUtcMidnight(windowStart);
-  const rangeEndExclusive = new Date(
-    civilDateToUtcMidnight(windowEnd).getTime() + 24 * 60 * 60 * 1000
-  );
+  const rangeEndExclusive = new Date(todayDate.getTime() + 24 * 60 * 60 * 1000);
 
   // Session startsAt is absolute; widen fetch slightly then filter by team civil day.
   const sessions = await database.teamSession.findMany({
@@ -180,7 +162,7 @@ export async function recomputeAndPersistPlayerStreak(
     const civil = toCivilDateString(session.startsAt, timeZone);
     if (
       compareCivilDates(civil, windowStart) < 0 ||
-      compareCivilDates(civil, windowEnd) > 0
+      compareCivilDates(civil, todayCivil) > 0
     ) {
       continue;
     }
@@ -215,8 +197,8 @@ export async function recomputeAndPersistPlayerStreak(
     where: {
       playerId: player.id,
       date: {
-        gte: civilDateToUtcMidnight(windowStart),
-        lte: civilDateToUtcMidnight(windowEnd),
+        gte: rangeStart,
+        lte: todayDate,
       },
     },
     select: {
@@ -234,8 +216,8 @@ export async function recomputeAndPersistPlayerStreak(
     where: {
       playerId: player.id,
       date: {
-        gte: civilDateToUtcMidnight(windowStart),
-        lte: civilDateToUtcMidnight(windowEnd),
+        gte: rangeStart,
+        lte: todayDate,
       },
     },
     select: { date: true },
@@ -314,18 +296,14 @@ export async function recomputeAndPersistPlayerStreak(
   return { ...result, seasonId: season.id, openGraceDate };
 }
 
-export async function findActiveSeasonIdForTeam(
-  teamId: string,
-  at: Date
-): Promise<string | null> {
-  const season = await database.season.findFirst({
+export function findSeasonForTeamOnDate(teamId: string, date: Date) {
+  return database.season.findFirst({
     where: {
       teamId,
-      startDate: { lte: at },
-      endDate: { gte: at },
+      startDate: { lte: date },
+      endDate: { gte: date },
     },
     orderBy: { startDate: "desc" },
-    select: { id: true },
+    select: { id: true, startDate: true },
   });
-  return season?.id ?? null;
 }

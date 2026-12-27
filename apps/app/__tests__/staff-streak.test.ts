@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { reopenInjury } from "@/features/injuries/actions/injury-actions";
-import { markExcusedAbsence } from "@/features/players/actions/excuse-absence";
+import {
+  markExcusedAbsence,
+  unmarkExcusedAbsence,
+} from "@/features/players/actions/excuse-absence";
 
 const db = vi.hoisted(() => ({
   selectedSeason: "current",
@@ -12,7 +15,7 @@ const db = vi.hoisted(() => ({
     count: vi.fn(),
     findMany: vi.fn(),
   },
-  excusedAbsence: { upsert: vi.fn(), findMany: vi.fn() },
+  excusedAbsence: { deleteMany: vi.fn(), upsert: vi.fn(), findMany: vi.fn() },
   teamSession: { findMany: vi.fn() },
   dailyEntry: { findMany: vi.fn() },
 }));
@@ -77,7 +80,7 @@ function setup(streakBaseline: number, currentStreak: number) {
   return form;
 }
 
-it("resets the pre-rules baseline when staff reopen an injury with next season selected", async () => {
+it("preserves the pre-rules baseline when staff reopen an injury with next season selected", async () => {
   const form = setup(20, 20);
   db.selectedSeason = "future";
   form.set("injuryId", "injury");
@@ -87,13 +90,13 @@ it("resets the pre-rules baseline when staff reopen an injury with next season s
     success: true,
   });
   expect(db.player.update.mock.lastCall?.[0].data).toMatchObject({
-    streakSeasonId: "future",
-    streakBaseline: 0,
-    currentStreak: 0,
+    streakSeasonId: "current",
+    streakBaseline: 20,
+    currentStreak: 20,
   });
 });
 
-it("drops the six completed days after an excused absence", async () => {
+it("keeps the six completed days after an excused absence", async () => {
   const form = setup(2, 8);
   form.set("date", "2026-10-06");
   const dates = [7, 8, 9, 12, 13, 14].map(
@@ -116,17 +119,41 @@ it("drops the six completed days after an excused absence", async () => {
   expect(await markExcusedAbsence({ success: false }, form)).toEqual({
     success: true,
   });
-  expect(db.player.update.mock.lastCall?.[0].data.currentStreak).toBe(2);
+  expect(db.player.update.mock.lastCall?.[0].data.currentStreak).toBe(8);
 });
 
-it("records an absence in the selected season", async () => {
+it("records an absence in the season covering its date", async () => {
   const form = setup(0, 0);
   form.set("date", "2027-10-01");
   expect(await markExcusedAbsence({ success: false }, form)).toEqual({
     success: true,
   });
   expect(db.excusedAbsence.upsert.mock.lastCall?.[0]).toMatchObject({
-    create: { seasonId: "current" },
-    update: { seasonId: "current" },
+    create: { seasonId: "future" },
+    update: { seasonId: "future" },
   });
+});
+
+it("uses the team's first day of a new season when removing an old excuse", async () => {
+  const form = setup(20, 20);
+  vi.setSystemTime(new Date("2027-08-31T22:30Z"));
+  form.set("date", "2026-10-06");
+  expect(await unmarkExcusedAbsence({ success: false }, form)).toEqual({
+    success: true,
+  });
+  expect(db.player.update.mock.lastCall?.[0].data).toMatchObject({
+    streakSeasonId: "future",
+    streakBaseline: 0,
+    currentStreak: 0,
+  });
+});
+
+it("rejects a date between seasons even with a season selected", async () => {
+  const form = setup(2, 8);
+  form.set("date", "2027-07-01");
+  expect(await markExcusedAbsence({ success: false }, form)).toEqual({
+    success: false,
+    error: "Temporada no encontrada.",
+  });
+  expect(db.excusedAbsence.upsert).not.toHaveBeenCalled();
 });
