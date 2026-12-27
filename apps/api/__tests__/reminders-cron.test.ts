@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "../app/cron/reminders/route";
 
 const db = vi.hoisted(() => ({
@@ -319,4 +319,108 @@ it("uses a fixed read budget for 1 or 20 players and opens a second batch at 101
     { sessions: 1, injury: 1, eligibility: 1 },
     { sessions: 1, injury: 2, eligibility: 2 },
   ]);
+});
+
+describe("Madrid session times on a UTC server, wrong until JES-224", () => {
+  it.each([
+    {
+      typed: "2026-07-06 18:00",
+      startsAt: "2026-07-06T18:00:00.000Z",
+      sentAt: "2026-07-06T16:00:00.000Z",
+      typedDay: "2026-07-06",
+      dayAfter: "2026-07-07",
+      reminded: "filled-day-after",
+    },
+    {
+      typed: "2026-07-06 22:30",
+      startsAt: "2026-07-06T22:30:00.000Z",
+      sentAt: "2026-07-07T06:00:00.000Z",
+      typedDay: "2026-07-06",
+      dayAfter: "2026-07-07",
+      reminded: "filled-typed-day",
+    },
+    {
+      typed: "2026-12-07 18:00",
+      startsAt: "2026-12-07T18:00:00.000Z",
+      sentAt: "2026-12-07T16:00:00.000Z",
+      typedDay: "2026-12-07",
+      dayAfter: "2026-12-08",
+      reminded: "filled-day-after",
+    },
+    {
+      typed: "2026-12-07 22:30",
+      startsAt: "2026-12-07T22:30:00.000Z",
+      sentAt: "2026-12-07T20:30:00.000Z",
+      typedDay: "2026-12-07",
+      dayAfter: "2026-12-08",
+      reminded: "filled-day-after",
+    },
+    {
+      typed: "2026-03-29 18:00",
+      startsAt: "2026-03-29T18:00:00.000Z",
+      sentAt: "2026-03-29T16:00:00.000Z",
+      typedDay: "2026-03-29",
+      dayAfter: "2026-03-30",
+      reminded: "filled-day-after",
+    },
+    {
+      typed: "2026-03-29 22:30",
+      startsAt: "2026-03-29T22:30:00.000Z",
+      sentAt: "2026-03-30T06:00:00.000Z",
+      typedDay: "2026-03-29",
+      dayAfter: "2026-03-30",
+      reminded: "filled-typed-day",
+    },
+    {
+      typed: "2026-10-25 18:00",
+      startsAt: "2026-10-25T18:00:00.000Z",
+      sentAt: "2026-10-25T16:00:00.000Z",
+      typedDay: "2026-10-25",
+      dayAfter: "2026-10-26",
+      reminded: "filled-day-after",
+    },
+    {
+      typed: "2026-10-25 22:30",
+      startsAt: "2026-10-25T22:30:00.000Z",
+      sentAt: "2026-10-25T20:30:00.000Z",
+      typedDay: "2026-10-25",
+      dayAfter: "2026-10-26",
+      reminded: "filled-day-after",
+    },
+  ])("sends the two-hour reminder for $typed at $sentAt to $reminded", async ({
+    startsAt,
+    sentAt,
+    typedDay,
+    dayAfter,
+    reminded,
+  }) => {
+    vi.stubEnv("TZ", "UTC");
+    const players = [
+      { id: "filled-typed-day", day: typedDay },
+      { id: "filled-day-after", day: dayAfter },
+    ].map(({ id, day }) => ({
+      ...player,
+      id,
+      entries: [{ date: new Date(day), preFilledAt: now, postFilledAt: null }],
+    }));
+    setPlayers(players);
+    db.teamSession.findMany.mockResolvedValue([
+      {
+        ...session,
+        startsAt: new Date(startsAt),
+        timezone: "Europe/Madrid",
+        preReminderMinutes: 120,
+        postReminderMinutes: null,
+        team: { timezone: "Europe/Madrid", players },
+      },
+    ]);
+
+    vi.setSystemTime(Date.parse(sentAt) - 1);
+    await run();
+    expect(send.mock.calls).toEqual([]);
+
+    vi.setSystemTime(sentAt);
+    await run();
+    expect(send.mock.calls.map(([id]) => id)).toEqual([reminded]);
+  });
 });
