@@ -69,6 +69,8 @@ type SessionPageProperties = {
     type: string;
     startsAt: string;
     endsAt: string;
+    /** Names of the planned Physical Tests, or null when there are none. */
+    tests: string | null;
   } | null;
   readonly preTemplate: PlayerFormTemplate | null;
   readonly postTemplate: PlayerFormTemplate | null;
@@ -371,6 +373,11 @@ export function SessionPage({
                   minute: "2-digit",
                 })}
               </p>
+              {selectedSession.tests ? (
+                <p className="text-text-secondary text-xs">
+                  Tests: {selectedSession.tests}
+                </p>
+              ) : null}
             </div>
             <span className="rounded-full bg-bg-primary px-2 py-0.5 font-medium text-text-secondary text-xs">
               {selectedSession.type}

@@ -7,6 +7,7 @@ import {
   ensureLiveQuestionnaireVersion,
   loadQuestionnaireVersion,
 } from "@repo/database/check-in-questionnaire-store";
+import { testListLabel } from "@repo/database/physical-tests";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   effectiveCurrentStreak,
@@ -283,6 +284,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       type: true,
       startsAt: true,
       endsAt: true,
+      physicalTests: { select: { kind: true } },
     },
   });
   const selectedSession =
@@ -336,6 +338,9 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
               type: selectedSession.type,
               startsAt: selectedSession.startsAt.toISOString(),
               endsAt: selectedSession.endsAt.toISOString(),
+              tests: testListLabel(
+                selectedSession.physicalTests.map((test) => test.kind)
+              ),
             }
           : null
       }

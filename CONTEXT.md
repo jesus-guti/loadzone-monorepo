@@ -239,6 +239,18 @@ _Avoid_: **InjuryReport** as the name of the official period; EMR “case”; tr
 A player-submitted intake signal (aviso) that something hurts — not an official **Injury**. Does not by itself set `INJURED` or exempt wellness; staff may promote it to an **Injury**.
 _Avoid_: Calling a Pain Alert an injury period or “lesión oficial”.
 
+**Physical Test**:
+A fixed field measurement staff take on a **Player**: **CMJ**, 10 m sprint, 20 m sprint, horizontal jump, Course Navette (last completed stage), Yo-Yo IR1 (metres), Cooper (metres in 12 minutes), 30-15 IFT (final speed), Bangsbo sprint test (mean time), RSA (mean time), or body weight. Each has one unit, accepted range, and precision. Staff UI names the area **Tests**.
+_Avoid_: **WellnessMetric** (a player-answered check-in item); team-defined custom tests as if they existed.
+
+**Physical Test result**:
+One to three attempts (jumps and single sprints take up to three, every other test takes one) per **Player**, **Physical Test**, and civil day, recorded by staff. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
+_Avoid_: “Test session” as a stored entity; rankings or good/bad judgement of a value or its change; using the best attempt as the value.
+
+**Planned Physical Test**:
+A **Physical Test** staff mark on a **Session** so everyone knows when it will be taken. It is set from the Session, when creating a training, or from **Tests**. Players see it on that day’s Session. It neither limits nor requires results: those belong to a civil day, not to the Session.
+_Avoid_: Linking **Physical Test results** to a Session; offering it on a match.
+
 **Operational Baseline**:
 The minimum state for a **Team** to use day-to-day wellness meaningfully: an active **Season** plus at least one **Player**. Creating **Club** and the first **Team** happens in hard onboarding before the staff shell. Without this baseline, Wellness is empty of usable day-to-day signal — not “broken,” but not yet a working workspace.
 _Avoid_: Treating club logo, exercises, or sessions as blockers before Wellness can open; conflating hard onboarding (Club + Team) with post-shell setup.
@@ -278,6 +290,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 - A **Session** (Team Session) belongs to a **Team**; Racha week chrome uses all non-cancelled Sessions that civil week, while Recoverable Streak expected days use player-applicable Sessions only.
 - An **Injury** belongs to a **Player** and associates to one or more **BodyRegion**s; a **Team** lists Injuries via its Players (Injury is not Season-scoped).
 - A **Pain Alert** belongs to a **Player** and is triage input for staff; it is not an **Injury** until staff promotes it.
+- A **Player** has many **Physical Test results**, at most one per (**Physical Test**, civil day); they belong to no **Season** and are deleted with the **Player**. A **Session** has many **Planned Physical Tests**, at most one per kind.
 - A **Team** reaches **Operational Baseline** when it has an active **Season** and at least one **Player**; Club + Team creation precedes that via hard onboarding.
 - **Recommended Setup** completion comes from **Club facts**; User×Club stores expanded / minimized / dismissed panel chrome; panel chrome lives in the sidebar footer; reopen from **Settings → Club**.
 

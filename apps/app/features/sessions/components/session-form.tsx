@@ -1,10 +1,15 @@
 "use client";
 
+import {
+  PHYSICAL_TEST_KINDS,
+  type PhysicalTestKind,
+} from "@repo/database/physical-tests";
 import { Button } from "@repo/design-system/components/button";
 import { Input } from "@repo/design-system/components/input";
 import { toast } from "@repo/design-system/components/sonner";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
+import { TestChip } from "@/features/physical-tests/test-chip";
 import { createSession } from "../actions/session-actions";
 import type { QuickSessionType } from "../quick-session";
 import {
@@ -23,6 +28,7 @@ type SessionFormProps = {
   readonly date: string;
   /** Local time as HH:mm. */
   readonly defaultTime: string;
+  readonly defaultTests?: readonly PhysicalTestKind[];
 };
 
 const SESSION_TYPES: ReadonlyArray<{
@@ -33,13 +39,18 @@ const SESSION_TYPES: ReadonlyArray<{
   { value: "MATCH", label: "Partido" },
 ];
 
-export function SessionForm({ date, defaultTime }: SessionFormProps) {
+export function SessionForm({
+  date,
+  defaultTime,
+  defaultTests = [],
+}: SessionFormProps) {
   const router = useRouter();
   const [state, action, isPending] = useActionState(createSession, {
     success: false,
   });
   const [type, setType] = useState<QuickSessionType>("TRAINING");
   const [time, setTime] = useState(defaultTime);
+  const [tests, setTests] = useState(defaultTests);
   const [planned, setPlanned] = useState<number | null>(
     defaultDurationMinutes("TRAINING")
   );
@@ -127,6 +138,36 @@ export function SessionForm({ date, defaultTime }: SessionFormProps) {
             <p className="text-danger text-xs">{SESSION_MINUTES_ERROR}</p>
           ) : null}
         </div>
+      ) : null}
+
+      {type === "TRAINING" ? (
+        <fieldset className="space-y-2">
+          <legend className="font-semibold text-[11px] text-text-tertiary uppercase tracking-[0.14em]">
+            Tests (opcional)
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {PHYSICAL_TEST_KINDS.map((kind) => {
+              const selected = tests.includes(kind);
+              return (
+                <TestChip
+                  key={kind}
+                  kind={kind}
+                  onClick={() =>
+                    setTests(
+                      selected
+                        ? tests.filter((test) => test !== kind)
+                        : [...tests, kind]
+                    )
+                  }
+                  selected={selected}
+                />
+              );
+            })}
+          </div>
+          {tests.map((kind) => (
+            <input key={kind} name="physicalTests" type="hidden" value={kind} />
+          ))}
+        </fieldset>
       ) : null}
 
       <SheetActionBar>

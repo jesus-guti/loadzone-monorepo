@@ -6,6 +6,7 @@ import {
   GearSixIcon,
   HeartIcon,
   SquaresFourIcon,
+  TimerIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
 
@@ -68,6 +69,12 @@ export const operationalNavigation: AdminNavItem[] = [
     icon: UsersIcon,
     label: "Jugadores",
     match: (pathname: string) => matchesPath(pathname, "/players"),
+  },
+  {
+    href: "/tests",
+    icon: TimerIcon,
+    label: "Tests",
+    match: (pathname: string) => matchesPath(pathname, "/tests"),
   },
   {
     href: "/injuries",

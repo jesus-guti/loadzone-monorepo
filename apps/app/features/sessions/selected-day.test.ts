@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatYmd, parseYmd, selectedDay, toWallClock } from "./selected-day";
+import { formatYmd, toWallClock } from "@/lib/wall-clock";
+import { parseYmd, selectedDay } from "./selected-day";
 
 const sessions = [
   { id: "s1", startsAt: new Date(2026, 11, 23, 18, 0).toISOString() },

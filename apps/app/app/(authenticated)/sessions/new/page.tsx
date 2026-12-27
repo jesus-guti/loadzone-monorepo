@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
+import { newSessionHref, parseTestKind } from "@/features/physical-tests/url";
 import { SessionForm } from "@/features/sessions";
-import { formatYmd, parseYmd } from "@/features/sessions/selected-day";
+import { parseYmd } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { formatYmd } from "@/lib/wall-clock";
 
 export const metadata: Metadata = {
   title: "Nueva sesión | LoadZone",
 };
 
 type PageProps = {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; test?: string | string[] }>;
 };
 
 const DEFAULT_START_HOUR = 18;
@@ -33,12 +35,19 @@ const NewSessionPage = async ({
     notFound();
   }
 
-  const { date } = await searchParams;
+  const { date, test } = await searchParams;
+  const plannedTest = parseTestKind(test);
   if (!(date && parseYmd(date))) {
-    redirect(`/sessions/new?date=${formatYmd(defaultDay())}`);
+    redirect(newSessionHref(plannedTest, formatYmd(defaultDay())));
   }
 
-  return <SessionForm date={date} defaultTime={`${DEFAULT_START_HOUR}:00`} />;
+  return (
+    <SessionForm
+      date={date}
+      defaultTests={plannedTest ? [plannedTest] : []}
+      defaultTime={`${DEFAULT_START_HOUR}:00`}
+    />
+  );
 };
 
 export default NewSessionPage;
