@@ -2,7 +2,7 @@
 
 import { database } from "@repo/database";
 import {
-  findActiveSeasonIdForTeam,
+  findSeasonForTeamOnDate,
   recomputeAndPersistPlayerStreak,
 } from "@repo/database/recompute-player-streak";
 import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
@@ -59,11 +59,9 @@ export async function markExcusedAbsence(
     }
 
     const entryDate = civilDateToUtcMidnight(parsed.data.date);
-    const seasonId =
-      staffContext.activeSeason?.id ??
-      (await findActiveSeasonIdForTeam(player.teamId, entryDate));
+    const season = await findSeasonForTeamOnDate(player.teamId, entryDate);
 
-    if (!seasonId) {
+    if (!season) {
       return { success: false, error: "Temporada no encontrada." };
     }
 
@@ -76,23 +74,19 @@ export async function markExcusedAbsence(
       },
       create: {
         playerId: player.id,
-        seasonId,
+        seasonId: season.id,
         date: entryDate,
         reason: parsed.data.reason,
         createdByMembershipId: staffContext.membershipId,
       },
       update: {
-        seasonId,
+        seasonId: season.id,
         reason: parsed.data.reason,
         createdByMembershipId: staffContext.membershipId,
       },
     });
 
-    await recomputeAndPersistPlayerStreak({
-      playerId: player.id,
-      seasonId,
-      asOfCivilDate: parsed.data.date,
-    });
+    await recomputeAndPersistPlayerStreak(player.id);
 
     revalidatePath(`/players/${player.id}`);
     revalidatePath("/players");
@@ -132,7 +126,7 @@ export async function unmarkExcusedAbsence(
         id: parsed.data.playerId,
         teamId: staffContext.activeTeam.id,
       },
-      select: { id: true, teamId: true },
+      select: { id: true },
     });
 
     if (!player) {
@@ -148,17 +142,7 @@ export async function unmarkExcusedAbsence(
       },
     });
 
-    const seasonId =
-      staffContext.activeSeason?.id ??
-      (await findActiveSeasonIdForTeam(player.teamId, entryDate));
-
-    if (seasonId) {
-      await recomputeAndPersistPlayerStreak({
-        playerId: player.id,
-        seasonId,
-        asOfCivilDate: parsed.data.date,
-      });
-    }
+    await recomputeAndPersistPlayerStreak(player.id);
 
     revalidatePath(`/players/${player.id}`);
     revalidatePath("/players");

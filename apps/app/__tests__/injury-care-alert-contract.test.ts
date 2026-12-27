@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
-  findActiveSeasonIdForTeam: vi.fn(),
   recomputeAndPersistPlayerStreak: vi.fn(),
   syncPlayerStatusFromInjuries: vi.fn(),
   evaluateAndEmitCareAlert: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 vi.mock("@repo/database/recompute-player-streak", () => ({
-  findActiveSeasonIdForTeam: stubs.findActiveSeasonIdForTeam,
   recomputeAndPersistPlayerStreak: stubs.recomputeAndPersistPlayerStreak,
 }));
 
@@ -66,7 +64,6 @@ describe("createInjury Care Alert contract", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubs.getCurrentStaffContext.mockResolvedValue(staffFixture());
-    stubs.findActiveSeasonIdForTeam.mockResolvedValue("season_1");
     stubs.recomputeAndPersistPlayerStreak.mockResolvedValue(undefined);
     stubs.syncPlayerStatusFromInjuries.mockResolvedValue("INJURED");
   });

@@ -48,13 +48,15 @@ function checkAllowances(path, baseline) {
   const base = process.env.CLEANUP_BASE ?? "HEAD";
   const git = (...args) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
-  const prior = JSON.parse(git("show", `${base}:${path}`));
+  const prior = git("ls-tree", base, "--", path)
+    ? JSON.parse(git("show", `${base}:${path}`))
+    : undefined;
   for (const [file, counts] of Object.entries(baseline)) {
     for (const [key, count] of Object.entries(counts)) {
       if (
         !Number.isSafeInteger(count) ||
         count < 1 ||
-        count > (prior[file]?.[key] ?? 0)
+        (prior !== undefined && count > (prior[file]?.[key] ?? 0))
       ) {
         throw new Error(
           `Invalid or increased allowance in ${path}: ${file} ${key}`

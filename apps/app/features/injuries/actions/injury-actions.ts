@@ -7,10 +7,7 @@ import {
   injuryNotDeletedWhere,
   softDeleteInjuryRecord,
 } from "@repo/database/injury-visibility";
-import {
-  findActiveSeasonIdForTeam,
-  recomputeAndPersistPlayerStreak,
-} from "@repo/database/recompute-player-streak";
+import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import {
   civilDateToUtcMidnight,
   compareCivilDates,
@@ -89,24 +86,6 @@ function optionalDetail(value: string | undefined): string | null | undefined {
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-async function recomputeStreakAfterInjury(
-  playerId: string,
-  teamId: string,
-  timeZone: string,
-  seasonId: string | null | undefined
-): Promise<void> {
-  const resolvedSeasonId =
-    seasonId ?? (await findActiveSeasonIdForTeam(teamId, new Date()));
-  if (!resolvedSeasonId) {
-    return;
-  }
-  await recomputeAndPersistPlayerStreak({
-    playerId,
-    seasonId: resolvedSeasonId,
-  });
-  void timeZone;
 }
 
 function revalidateInjuryPaths(playerId: string): void {
@@ -201,12 +180,7 @@ export async function createInjury(
       : await database.injury.create(injuryArgs);
 
     await syncPlayerStatusFromInjuries(database, player.id, { timeZone });
-    await recomputeStreakAfterInjury(
-      player.id,
-      teamId,
-      timeZone,
-      staffContext.activeSeason?.id
-    );
+    await recomputeAndPersistPlayerStreak(player.id);
     revalidateInjuryPaths(player.id);
 
     return { success: true, injuryId: injury.id };
@@ -288,12 +262,7 @@ export async function updateInjury(
     await syncPlayerStatusFromInjuries(database, existing.playerId, {
       timeZone,
     });
-    await recomputeStreakAfterInjury(
-      existing.playerId,
-      teamId,
-      timeZone,
-      staffContext.activeSeason?.id
-    );
+    await recomputeAndPersistPlayerStreak(existing.playerId);
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
@@ -356,12 +325,7 @@ export async function closeInjury(
     await syncPlayerStatusFromInjuries(database, existing.playerId, {
       timeZone,
     });
-    await recomputeStreakAfterInjury(
-      existing.playerId,
-      teamId,
-      timeZone,
-      staffContext.activeSeason?.id
-    );
+    await recomputeAndPersistPlayerStreak(existing.playerId);
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
@@ -414,12 +378,7 @@ export async function reopenInjury(
     await syncPlayerStatusFromInjuries(database, existing.playerId, {
       timeZone,
     });
-    await recomputeStreakAfterInjury(
-      existing.playerId,
-      teamId,
-      timeZone,
-      staffContext.activeSeason?.id
-    );
+    await recomputeAndPersistPlayerStreak(existing.playerId);
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };
@@ -470,12 +429,7 @@ export async function deleteInjury(
     await syncPlayerStatusFromInjuries(database, existing.playerId, {
       timeZone,
     });
-    await recomputeStreakAfterInjury(
-      existing.playerId,
-      teamId,
-      timeZone,
-      staffContext.activeSeason?.id
-    );
+    await recomputeAndPersistPlayerStreak(existing.playerId);
     revalidateInjuryPaths(existing.playerId);
 
     return { success: true, injuryId: existing.id };

@@ -330,7 +330,9 @@ async function saveCheckIn(
   );
 
   await persistSubmission(parsed, { physioAlert });
-  const streak = await maybePersistStreak(parsed).catch(() => {
+  const streak = await recomputeAndPersistPlayerStreak(
+    parsed.ctx.playerId
+  ).catch(() => {
     console.error("Check-in saved but streak calculation failed");
     return null;
   });
@@ -381,22 +383,4 @@ export async function savePostSession(
   } catch {
     return { success: false, error: "Error al guardar. Inténtalo de nuevo." };
   }
-}
-
-async function maybePersistStreak(
-  parsedSubmission: ParsedSubmission
-): Promise<{ currentStreak: number; restarted: boolean } | null> {
-  const result = await recomputeAndPersistPlayerStreak({
-    playerId: parsedSubmission.ctx.playerId,
-    seasonId: parsedSubmission.ctx.seasonId,
-  });
-
-  if (!result) {
-    return null;
-  }
-
-  return {
-    currentStreak: result.currentStreak,
-    restarted: result.restarted,
-  };
 }

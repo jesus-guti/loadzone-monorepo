@@ -36,6 +36,23 @@ jobs:
           # Prisma generate only parses this URL. It does not open a connection.
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/loadzone_ci
 
+  check-deep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/cleanup/ratchet.test.mjs
+      - run: pnpm check:deep
+        env:
+          CLEANUP_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
   db-atomic:
     runs-on: ubuntu-latest
     services:
