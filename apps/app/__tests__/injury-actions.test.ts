@@ -20,7 +20,6 @@ const stubs = vi.hoisted(() => ({
   painAlertUpdateMany: vi.fn(),
   painAlertFindFirst: vi.fn(),
   syncPlayerStatusFromInjuries: vi.fn(),
-  findActiveSeasonIdForTeam: vi.fn(),
   recomputeAndPersistPlayerStreak: vi.fn(),
   transaction: vi.fn(),
 }));
@@ -43,7 +42,6 @@ vi.mock("@repo/database/injury-status", () => ({
 }));
 
 vi.mock("@repo/database/recompute-player-streak", () => ({
-  findActiveSeasonIdForTeam: stubs.findActiveSeasonIdForTeam,
   recomputeAndPersistPlayerStreak: stubs.recomputeAndPersistPlayerStreak,
 }));
 
@@ -161,7 +159,6 @@ describe("injury actions (JES-51)", () => {
     stubs.playerFindFirst.mockResolvedValue({ id: "player-1" });
     stubs.injuryCreate.mockResolvedValue({ id: "inj-1" });
     stubs.syncPlayerStatusFromInjuries.mockResolvedValue("INJURED");
-    stubs.findActiveSeasonIdForTeam.mockResolvedValue("season-1");
     stubs.recomputeAndPersistPlayerStreak.mockResolvedValue(undefined);
     stubs.transaction.mockImplementation(async (operation) =>
       typeof operation === "function" ? operation(promotionClient) : []

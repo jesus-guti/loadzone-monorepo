@@ -166,15 +166,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
               logoUrl: true,
             },
           },
-          seasons: {
-            where: {
-              startDate: { lte: new Date() },
-              endDate: { gte: new Date() },
-            },
-            orderBy: { startDate: "desc" },
-            take: 1,
-            select: { id: true },
-          },
         },
       },
     },
@@ -209,18 +200,13 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       player.reminderConsentState as PlayerReminderConsentState,
     hasActiveSubscription: subscriptionCount > 0,
   });
-  const activeSeasonId = player.team.seasons[0]?.id ?? null;
   const timeZone = player.team.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), timeZone);
-  const streakWrite = activeSeasonId
-    ? await recomputeAndPersistPlayerStreak({
-        playerId: player.id,
-        seasonId: activeSeasonId,
-      })
-    : null;
+  const streakWrite = await recomputeAndPersistPlayerStreak(player.id);
+  const activeSeasonId = streakWrite?.seasonId ?? null;
   const displayStreak = effectiveCurrentStreak({
     currentStreak: streakWrite?.currentStreak ?? player.currentStreak,
-    streakSeasonId: streakWrite ? activeSeasonId : player.streakSeasonId,
+    streakSeasonId: streakWrite?.seasonId ?? player.streakSeasonId,
     activeSeasonId,
   });
   const openGraceDate = streakWrite?.openGraceDate ?? null;

@@ -5,7 +5,6 @@ const stubs = vi.hoisted(() => ({
   getCurrentStaffContext: vi.fn(),
   revalidatePath: vi.fn(),
   promotePainAlertToInjury: vi.fn(),
-  findActiveSeasonIdForTeam: vi.fn(),
   recomputeAndPersistPlayerStreak: vi.fn(),
   syncPlayerStatusFromInjuries: vi.fn(),
   evaluateAndEmitCareAlert: vi.fn(),
@@ -32,7 +31,6 @@ vi.mock("@repo/database/promote-pain-alert", async (importOriginal) => {
 });
 
 vi.mock("@repo/database/recompute-player-streak", () => ({
-  findActiveSeasonIdForTeam: stubs.findActiveSeasonIdForTeam,
   recomputeAndPersistPlayerStreak: stubs.recomputeAndPersistPlayerStreak,
 }));
 
@@ -82,7 +80,6 @@ describe("createInjury / promotePainAlert Care Alert contract (JES-54)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubs.getCurrentStaffContext.mockResolvedValue(staffFixture());
-    stubs.findActiveSeasonIdForTeam.mockResolvedValue("season_1");
     stubs.recomputeAndPersistPlayerStreak.mockResolvedValue(undefined);
     stubs.syncPlayerStatusFromInjuries.mockResolvedValue("INJURED");
   });
