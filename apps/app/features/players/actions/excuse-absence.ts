@@ -59,7 +59,11 @@ export async function markExcusedAbsence(
     }
 
     const entryDate = civilDateToUtcMidnight(parsed.data.date);
-    const season = await findSeasonForTeamOnDate(player.teamId, entryDate);
+    const season = await findSeasonForTeamOnDate(
+      database,
+      player.teamId,
+      entryDate
+    );
 
     if (!season) {
       return { success: false, error: "Temporada no encontrada." };
@@ -86,7 +90,7 @@ export async function markExcusedAbsence(
       },
     });
 
-    await recomputeAndPersistPlayerStreak(player.id);
+    await recomputeAndPersistPlayerStreak(database, player.id);
 
     revalidatePath(`/players/${player.id}`);
     revalidatePath("/players");
@@ -142,7 +146,7 @@ export async function unmarkExcusedAbsence(
       },
     });
 
-    await recomputeAndPersistPlayerStreak(player.id);
+    await recomputeAndPersistPlayerStreak(database, player.id);
 
     revalidatePath(`/players/${player.id}`);
     revalidatePath("/players");
