@@ -42,9 +42,6 @@
   "apps/app/features/injuries/lib/team-injuries-list.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 461ce4234affab0e": 1
   },
-  "apps/app/features/sessions/components/attendance-form.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion 4234df07e5708662": 2
-  },
   "apps/app/features/sessions/components/edit-session-form.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion 1e81920fa47b0f4d": 1,
     "@typescript-eslint/no-unsafe-type-assertion 7d1250fde83be605": 1

@@ -3,9 +3,19 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+const env = {
+  DATABASE_URL: "postgresql://knip@127.0.0.1:5432/unused",
+  ...process.env,
+};
+execFileSync("pnpm", ["--filter", "@repo/database", "build"], {
+  env,
+  stdio: "inherit",
+});
+
 const output = mkdtempSync(join(tmpdir(), "loadzone-cleanup-"));
 console.log("Analysis reports", output);
 const knip = spawnSync("knip", ["--no-progress", "--reporter", "json"], {
+  env,
   encoding: "utf8",
   stdio: ["ignore", "pipe", "inherit"],
   maxBuffer: 32 * 1024 * 1024,
