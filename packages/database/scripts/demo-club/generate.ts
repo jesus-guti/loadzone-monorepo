@@ -4,18 +4,14 @@
  * the same plan. The CLI writes the plan; tests read it.
  */
 import type { BodyRegionCatalogId } from "../../body-region-catalog";
-import {
-  addCivilDays,
-  civilDateInTimeZone,
-  DEMO_TIMEZONE,
-  mulberry32,
-} from "../../demo-team-plan";
+import { DEMO_TIMEZONE, mulberry32 } from "../../demo-team-plan";
 import type {
   AttendanceStatus,
   Formation,
   InjurySeverity,
   PlayingPosition,
 } from "../../generated/client";
+import { addCivilDays, toCivilDateString } from "../../recoverable-streak";
 import {
   FULL_MATCH_LENGTH_DEFAULT,
   SHARED_SESSION_MINUTES_DEFAULT,
@@ -768,7 +764,7 @@ function buildSession(input: {
 export function generateDemoClub(input: DemoPlanInput): DemoClubPlan {
   const rand = mulberry32(input.seed ?? DEMO_GENERATOR_SEED);
   const weeks = input.weeks ?? DEMO_WEEKS;
-  const today = civilDateInTimeZone(input.now, DEMO_TIMEZONE);
+  const today = toCivilDateString(input.now, DEMO_TIMEZONE);
   const injuries = buildInjuries(today);
 
   const sessions: DemoSession[] = [];
