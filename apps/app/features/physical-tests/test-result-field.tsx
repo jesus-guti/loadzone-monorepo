@@ -176,7 +176,12 @@ export function TestResultField({
       inFlight.current = null;
     }
     if (error === null) {
-      onSaved(attempts);
+      try {
+        onSaved(attempts);
+      } catch (cause) {
+        console.error("Could not apply saved physical test result", cause);
+        error = "No se pudo actualizar el resultado.";
+      }
     }
     // Something newer has been typed: this answer says nothing about it.
     if (draftRef.current !== typed) {
@@ -192,8 +197,10 @@ export function TestResultField({
     setSave({ status: "saved" });
   };
 
-  const handleBlur = (event: FocusEvent<HTMLInputElement>): void => {
-    commit(boxes.current?.contains(event.relatedTarget) ?? false);
+  const handleBlur = async (
+    event: FocusEvent<HTMLInputElement>
+  ): Promise<void> => {
+    await commit(boxes.current?.contains(event.relatedTarget) ?? false);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
