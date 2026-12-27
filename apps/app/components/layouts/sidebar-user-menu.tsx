@@ -22,25 +22,18 @@ import {
   SidebarMenuItem,
 } from "@repo/design-system/components/sidebar";
 import { useState } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import { useAppShell } from "./app-shell-context";
 import { EditProfileDialog } from "./edit-profile-dialog";
-
-const WHITESPACE_PATTERN = /\s+/;
 
 function getInitials(
   name: string | null | undefined,
   email: string | null
 ): string {
-  if (name && name.trim().length > 0) {
-    return name
-      .trim()
-      .split(WHITESPACE_PATTERN)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("");
-  }
-
-  return email?.slice(0, 2).toUpperCase() ?? "U";
+  const letters = name ? nameInitials(name) : "";
+  return letters.length > 0
+    ? letters
+    : (email?.slice(0, 2).toUpperCase() ?? "U");
 }
 
 function membershipRoleLabel(

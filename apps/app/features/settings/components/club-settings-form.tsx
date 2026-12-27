@@ -17,6 +17,7 @@ import {
 import { IMAGE_ACCEPT } from "@repo/storage/image-validation";
 import { useRef, useState, useTransition } from "react";
 import { useFieldDraft } from "@/components/use-field-draft";
+import { nameInitials } from "@/lib/name-initials";
 import {
   clearClubBrandingLogo,
   updateClubBranding,
@@ -32,17 +33,6 @@ type ClubSettingsFormProps = {
   readonly clubName: string;
   readonly clubLogoUrl: string | null;
 };
-
-const WHITESPACE_PATTERN = /\s+/;
-
-function getInitials(value: string): string {
-  return value
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function ClubSettingsForm({
   userId,
@@ -136,7 +126,7 @@ export function ClubSettingsForm({
                   />
                 ) : null}
                 <AvatarFallback className="rounded-2xl bg-bg-secondary font-semibold text-sm text-text-primary">
-                  {getInitials(clubName)}
+                  {nameInitials(clubName)}
                 </AvatarFallback>
               </Avatar>
               {canEdit ? (

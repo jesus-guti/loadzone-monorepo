@@ -6,6 +6,7 @@ import {
 } from "@repo/design-system/components/avatar";
 import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
+import { nameInitials } from "@/lib/name-initials";
 import type { TeamWellnessPlayer } from "@/lib/team-wellness";
 import type { WellnessLimits } from "@/lib/wellness-limits";
 import {
@@ -17,7 +18,6 @@ import {
 import {
   averageProgressPercent,
   formatAverage,
-  getInitials,
   listPendingPlayers,
   type TeamWellnessWorkspaceSummary,
   toneAlertDensity,
@@ -106,7 +106,7 @@ function PendingPlayerBubble({ player }: PendingPlayerBubbleProperties) {
           />
         ) : null}
         <AvatarFallback className="bg-bg-secondary font-semibold text-[10px] text-text-primary">
-          {getInitials(player.name)}
+          {nameInitials(player.name)}
         </AvatarFallback>
       </Avatar>
       <span className="sr-only">{player.name}</span>

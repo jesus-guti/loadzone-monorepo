@@ -16,6 +16,7 @@ import {
 } from "@repo/design-system/components/combobox";
 import type { ReactElement } from "react";
 import { useMemo } from "react";
+import { nameInitials } from "@/lib/name-initials";
 import type { DashboardPlayer } from "./dashboard-state";
 
 type PlayerSwitcherProps = {
@@ -40,17 +41,9 @@ function isDashboardPlayer(value: unknown): value is DashboardPlayer {
   );
 }
 
-const WHITESPACE_RE = /\s+/;
-
 export function playerInitials(name: string): string {
-  const initials = name
-    .trim()
-    .split(WHITESPACE_RE)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-
-  return initials.length > 0 ? initials : "?";
+  const letters = nameInitials(name);
+  return letters.length > 0 ? letters : "?";
 }
 
 export function PlayerFace({
