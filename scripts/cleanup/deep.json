@@ -70,13 +70,6 @@
     "@typescript-eslint/no-unsafe-type-assertion 9c9a1714756ac340": 1,
     "@typescript-eslint/no-unsafe-type-assertion a9e74e6e243c357f": 1
   },
-  "packages/ai/tools/detect-anomalies.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion d5bda00f2385ddeb": 1,
-    "@typescript-eslint/no-unsafe-type-assertion eafd2ad7748f9f8b": 1
-  },
-  "packages/ai/tools/player-risk.ts": {
-    "@typescript-eslint/no-unsafe-type-assertion cdad9345000e6a8f": 1
-  },
   "packages/auth/server.ts": {
     "@typescript-eslint/no-unsafe-type-assertion 1c8de0c982c7080f": 1,
     "@typescript-eslint/no-unsafe-type-assertion 97a2bab700bd3d8f": 1

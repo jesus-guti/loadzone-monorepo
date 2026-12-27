@@ -78,8 +78,45 @@ const rules = {
     },
   },
   G03: { pattern: "$E instanceof Error ? $E.message : $F" },
+  "tool-scope": {
+    kind: "pair",
+    has: {
+      field: "key",
+      regex: "^['\"]?(teamId|clubId|seasonId|playerId)['\"]?$",
+    },
+    inside: {
+      stopBy: "end",
+      kind: "pair",
+      has: { field: "key", regex: "^['\"]?inputSchema['\"]?$" },
+      inside: { stopBy: "end", pattern: "tool($$$)" },
+    },
+  },
+  "prisma-column": {
+    kind: "computed_property_name",
+    inside: {
+      stopBy: "end",
+      kind: "pair",
+      has: { field: "key", regex: "^['\"]?(data|where|create|update)['\"]?$" },
+      inside: {
+        stopBy: "end",
+        pattern: "$CLIENT.$MODEL.$METHOD($$$)",
+      },
+    },
+  },
+};
+const constraints = {
+  "prisma-column": {
+    METHOD: {
+      regex:
+        "^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany)$",
+    },
+  },
 };
 const messages = {
+  "tool-scope":
+    "Bind team and season to the staff session and look up player references within that team.",
+  "prisma-column":
+    "Validate the field against a fixed list and name Prisma columns explicitly.",
   F04: "Distinguish missing, cleared and supplied fields. For nullable updates write null on clear, omit only a missing key and preserve numeric zero.",
   F09: "Await or return this promise, or handle rejection explicitly. Restore pending state in finally and retain the user's input for retry.",
   F11: "Use an inferred Prisma selection or a validated value. Narrow unknown at the boundary and remove the assertion, including any intermediate cast.",
@@ -95,6 +132,7 @@ const config = ["TypeScript", "Tsx", "JavaScript"]
           id: `${id}-${language}`,
           language,
           rule,
+          constraints: constraints[id],
           message: messages[id],
           severity: "error",
         })
@@ -127,7 +165,7 @@ if (!Array.isArray(matches) || (scan.status === 1 && matches.length === 0)) {
   throw new Error("Incomplete ast-grep scan");
 }
 for (const { file, ruleId, range, message } of matches) {
-  const [id] = ruleId.split("-");
+  const id = ruleId.slice(0, ruleId.lastIndexOf("-"));
   if (id === "G03" && !isServerBoundary(file)) {
     continue;
   }

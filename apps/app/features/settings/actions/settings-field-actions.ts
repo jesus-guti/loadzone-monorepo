@@ -5,6 +5,7 @@ import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { FORMATIONS, type Formation } from "@/features/minutes/derive";
+import { actionFailure } from "@/lib/action-failure";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { teamTimezoneSchema } from "@/lib/team-timezone";
 import { parseWellnessLimits } from "@/lib/wellness-limits";
@@ -60,6 +61,10 @@ function revalidateClub(): void {
 }
 
 const categorySchema = z.string().max(100);
+const reminderFieldSchema = z.enum([
+  "preSessionReminderMinutes",
+  "postSessionReminderMinutes",
+]);
 const reminderMinutesSchema = z.coerce.number().int().min(0).max(1440);
 const optionalTemplateIdSchema = z.string().optional();
 const formationSchema = z.enum(FORMATIONS);
@@ -136,7 +141,7 @@ export async function updateTeamDefaultFormation(
 }
 
 export async function updateTeamReminderMinutes(input: {
-  field: "preSessionReminderMinutes" | "postSessionReminderMinutes";
+  field: z.infer<typeof reminderFieldSchema>;
   value: number;
 }): Promise<SettingsFieldResult> {
   try {
@@ -144,18 +149,29 @@ export async function updateTeamReminderMinutes(input: {
     if (!staffContext) {
       return fail("Equipo no encontrado");
     }
+    const field = reminderFieldSchema.safeParse(input.field);
+    if (!field.success) {
+      return fail("Recordatorio no válido");
+    }
     const parsed = reminderMinutesSchema.safeParse(input.value);
     if (!parsed.success) {
       return fail("Minutos no válidos");
     }
     await database.team.update({
       where: { id: staffContext.activeTeam.id },
-      data: { [input.field]: parsed.data },
+      data:
+        field.data === "preSessionReminderMinutes"
+          ? { preSessionReminderMinutes: parsed.data }
+          : { postSessionReminderMinutes: parsed.data },
     });
     revalidateWellness();
     return ok();
-  } catch {
-    return fail("No se pudo guardar el recordatorio.");
+  } catch (error) {
+    return actionFailure(
+      error,
+      "Team reminder update failed",
+      "No se pudo guardar el recordatorio."
+    );
   }
 }
 

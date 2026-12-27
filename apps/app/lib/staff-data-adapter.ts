@@ -81,10 +81,10 @@ async function loadClubAndTeams(input: {
       select: { id: true, name: true, logoUrl: true, ageBandPolicy: true },
     }),
     database.team.findMany({
-      where:
-        input.teamIds === null
-          ? { clubId: input.clubId }
-          : { id: { in: input.teamIds } },
+      where: {
+        clubId: input.clubId,
+        id: input.teamIds === null ? undefined : { in: input.teamIds },
+      },
       select: teamListSelect,
       orderBy: { name: "asc" },
     }),

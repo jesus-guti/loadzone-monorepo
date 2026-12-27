@@ -167,6 +167,17 @@ async function parseSubmission(
     return { ok: false, error: "Jugador o temporada no encontrados." };
   }
 
+  const teamSessionId = parsed.data.teamSessionId || undefined;
+  if (teamSessionId) {
+    const session = await database.teamSession.findUnique({
+      where: { id: teamSessionId, teamId: ctx.teamId },
+      select: { id: true },
+    });
+    if (!session) {
+      return { ok: false, error: "Sesión no encontrada." };
+    }
+  }
+
   const owner = await database.questionnaireVersion.findFirst({
     where: {
       id: parsed.data.versionId,
@@ -225,10 +236,7 @@ async function parseSubmission(
       entryDate,
       form: expectedForm,
       versionId: version.id,
-      teamSessionId:
-        parsed.data.teamSessionId && parsed.data.teamSessionId.length > 0
-          ? parsed.data.teamSessionId
-          : undefined,
+      teamSessionId,
       answers,
       metrics: projectMetrics({
         draft: versionToDraft(version),

@@ -1,22 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/chat/route";
 
-const { streamText } = vi.hoisted(() => ({ streamText: vi.fn() }));
+const { createTools, streamText } = vi.hoisted(() => ({
+  createTools: vi.fn(() => ({})),
+  streamText: vi.fn(),
+}));
 
 vi.mock("@repo/ai", () => ({ streamText }));
 vi.mock("@repo/ai/lib/models", () => ({ models: { chat: "test-model" } }));
-vi.mock("@repo/ai/tools", () => ({
-  analyzeTeamWellness: {},
-  detectAnomalies: {},
-  getPlayerRiskProfile: {},
-}));
-vi.mock("@repo/database", () => ({
-  database: {
-    team: { findUnique: async () => ({ id: "team-1", name: "Team" }) },
-  },
-}));
+vi.mock("@repo/ai/tools", () => ({ createTools }));
 vi.mock("@/lib/auth-context", () => ({
-  getCurrentStaffContext: async () => ({ activeTeam: { id: "team-1" } }),
+  getCurrentStaffContext: async () => ({
+    activeTeam: { id: "team-1", name: "Team" },
+    activeSeason: { id: "season-1", name: "Season" },
+  }),
 }));
 
 function request(body: string) {
@@ -54,6 +51,10 @@ describe("POST /api/chat JSON boundary", () => {
       )
     );
     expect(response.status).toBe(200);
+    expect(createTools).toHaveBeenLastCalledWith({
+      teamId: "team-1",
+      seasonId: "season-1",
+    });
     expect(await response.text()).toBe("mock stream");
     expect(streamText).toHaveBeenCalledWith(
       expect.objectContaining({
