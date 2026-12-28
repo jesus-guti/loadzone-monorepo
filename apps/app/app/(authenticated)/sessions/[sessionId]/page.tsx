@@ -52,6 +52,21 @@ const SessionDetailPage = async ({
       preReminderMinutes: true,
       postReminderMinutes: true,
       physicalTests: { select: { kind: true } },
+      externalLoads: {
+        where: { provider: "catapult" },
+        orderBy: { player: { name: "asc" } },
+        select: {
+          playerId: true,
+          split: true,
+          minutesPlayed: true,
+          distanceM: true,
+          hsrM: true,
+          playerLoad: true,
+          accelerationsOver3: true,
+          hsrZones: true,
+          player: { select: { name: true } },
+        },
+      },
       attendance: {
         select: {
           playerId: true,

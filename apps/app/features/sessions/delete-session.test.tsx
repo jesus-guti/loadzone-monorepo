@@ -23,6 +23,10 @@ const { rows, staff, push, toast } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("./actions/catapult-actions", () => ({
+  previewCatapult: vi.fn(),
+  importCatapult: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@repo/design-system/components/sonner", () => ({ toast }));
 vi.mock("@/features/physical-tests/actions", () => ({
@@ -68,6 +72,8 @@ function renderSession(status: SessionDetailModel["status"]): void {
         seriesId: null,
         preReminderMinutes: null,
         postReminderMinutes: null,
+        sharedMinutes: null,
+        externalLoads: [],
       }}
       tests={{ kinds: [], date: "2026-12-30", today: "2026-12-28" }}
       training={null}

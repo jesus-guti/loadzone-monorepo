@@ -7,6 +7,7 @@
     ".": "./index.ts",
     "./catapult": "./catapult.ts",
     "./match-record": "./match-record.ts",
+    "./__tests__/catapult-fixture": "./__tests__/catapult-fixture.ts",
     "./examples/*.json": "./examples/*.json"
   },
   "scripts": {

@@ -12,6 +12,10 @@ import {
 } from "@/features/physical-tests/session-tests-section";
 import { CancelSessionButton } from "@/features/sessions/components/cancel-session-button";
 import { DeleteSessionButton } from "@/features/sessions/components/delete-session-button";
+import {
+  type ExternalLoadRow,
+  ExternalLoadSection,
+} from "@/features/sessions/components/external-load-section";
 import { PrintButton } from "@/features/sessions/components/print-button";
 import {
   type TrainingRecord,
@@ -62,6 +66,8 @@ export type SessionDetailModel = {
   readonly seriesId: string | null;
   readonly preReminderMinutes: number | null;
   readonly postReminderMinutes: number | null;
+  readonly sharedMinutes: number | null;
+  readonly externalLoads: readonly ExternalLoadRow[];
 };
 
 type SessionDetailBodyProps = {
@@ -157,6 +163,14 @@ export function SessionDetailBody({
       {offersTests ? (
         <SessionTestsSection sessionId={session.id} tests={tests} />
       ) : null}
+      <ExternalLoadSection
+        cancelled={cancelled}
+        key={`external-load:${session.id}`}
+        rows={session.externalLoads}
+        sessionId={session.id}
+        sharedMinutes={session.sharedMinutes}
+        type={session.type}
+      />
       {lineup === null ? null : <MatchLineupEditor {...lineup} />}
       {training === null ? (
         secondary

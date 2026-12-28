@@ -148,6 +148,10 @@ _Avoid_: Typing each player’s match minutes by hand; using the player’s chec
 95 minutes for every match (`FULL_MATCH_LENGTH_DEFAULT` in `packages/database/session-minutes.ts`). Staff do not mark stoppage or extra time. Unused `extraTime` and `stoppage*` columns may remain on **Match lineup**; they do not change this length.
 _Avoid_: A length taken from marked stoppage; extra time; a flat 90.
 
+**External load**:
+The GPS recording of each **Player** on one **Session**, imported by staff from a Catapult One CSV; Catapult is the only provider. Staff confirm which CSV name is which **Player** before anything is stored, and a new import replaces the previous one for that **Session**. Per-minute rates use minutes played or trained (**Minutes played**, or the team minutes and exceptions of a non-match **Session**, corrected by staff at import), never the recording duration. The two halves in the file are the halves of each **Player**’s recording, not the halves of a match. Heart rate is not stored or shown. The file does not include the speed zone thresholds, so the product shows zone numbers and no thresholds.
+_Avoid_: Using the CSV duration as minutes; reading the recording halves as match halves; inventing speed thresholds; mixing **External load** into ACWR or **Team daily load**.
+
 **Team day minutes**:
 The single duration for a civil day used when computing that day’s **Team daily load**. On a training-only day it is that Session’s **Shared session minutes** (80 when not logged); per-player exceptions do not change it. On a day with one or more matches it is 95 per match, even if that day also has a training Session. It is not a third number staff type in, and it is not the mean of **Minutes played**.
 _Avoid_: Minutes played; per-player duration; a separate staff field beside the training duration; summing training and match on the same civil day.
