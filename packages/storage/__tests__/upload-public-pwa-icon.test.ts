@@ -42,6 +42,7 @@ describe("uploadPublicPwaIcon", () => {
       access: "public",
       token: "pwa-public-token",
       addRandomSuffix: false,
+      allowOverwrite: true,
       contentType: "image/png",
       cacheControlMaxAge: PWA_ICON_CACHE_MAX_AGE,
     });

@@ -127,11 +127,10 @@ async function main(): Promise<void> {
     }
     try {
       const bytes = await loadPrivateBytes(club.logoUrl);
-      await publishOrgPwaIcons({
-        kind: "club",
-        entityId: club.id,
-        logoBytes: bytes,
-      });
+      await publishOrgPwaIcons(
+        { kind: "club", entityId: club.id, logoUrl: club.logoUrl },
+        bytes
+      );
       published.push(`club:${club.name}`);
     } catch (error) {
       publishErrors.push(
@@ -146,11 +145,10 @@ async function main(): Promise<void> {
     }
     try {
       const bytes = await loadPrivateBytes(team.logoUrl);
-      await publishOrgPwaIcons({
-        kind: "team",
-        entityId: team.id,
-        logoBytes: bytes,
-      });
+      await publishOrgPwaIcons(
+        { kind: "team", entityId: team.id, logoUrl: team.logoUrl },
+        bytes
+      );
       published.push(`team:${team.name}`);
     } catch (error) {
       publishErrors.push(

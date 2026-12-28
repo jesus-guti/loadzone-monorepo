@@ -109,11 +109,12 @@ pwa-icons/t/{opaqueHash}/…   # Team, when Team logo generation runs
 ### opaqueHash
 
 ```
-opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}`) ).slice(0, 32)
+opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}:${logoPathname}`) ).slice(0, 32)
 ```
 
 - `kind` is `club` or `team`.
-- Truncation length: **32 hex chars** (16 bytes) — enough to avoid casual collision; stable across regenerations for the same entity.
+- `logoPathname` is the private Blob path of the logo. Each upload gets a new path, so each logo gets a new icon URL (JES-253).
+- Truncation length: **32 hex chars** (16 bytes) — enough to avoid casual collision; stable across regenerations for the same logo.
 - Staff (writer) and player (resolver) must share the same secret and algorithm.
 
 Absolute URL:
@@ -122,9 +123,9 @@ Absolute URL:
 {PWA_BLOB_PUBLIC_BASE_URL}/pwa-icons/{c|t}/{opaqueHash}/{filename}
 ```
 
-### Replace semantics (v1)
+### Replace semantics (JES-253)
 
-On logo upload or delete, **overwrite** the fixed filenames above (`addRandomSuffix: false`). Do not timestamp path segments in v1. Rely on Blob `cacheControlMaxAge` (recommend ≤ 1 day for icons, or shorter if ops prefer faster CDN refresh). Document that iOS home-screen icons still won’t refresh without re-add.
+A new logo publishes to a new path. The version is in the path because the Blob CDN ignores query strings. The upload publishes the icons, saves `logoUrl`, then deletes the files of the previous logo. If publishing fails, the upload fails and the previous logo stays. iOS home-screen icons still won’t refresh without re-add.
 
 ---
 
@@ -139,7 +140,7 @@ On logo upload or delete, **overwrite** the fixed filenames above (`addRandomSuf
 | Team logo uploaded / replaced | **Same pipeline** when Team upload exists; **not** in UI scope of this effort — leave a named hook / shared function ready |
 | Team logo removed | Delete Team public objects |
 
-Generation runs **server-side** in the staff app after successful private `uploadImage` (or in the same action transaction boundary — prefer “after private upload succeeds”, best-effort log on public put failure so staff logo still saves).
+Generation runs **server-side** in the staff app after successful private `uploadImage` (before `logoUrl` is saved; a public put failure fails the upload, see §4).
 
 ### Visual recipe (locked)
 

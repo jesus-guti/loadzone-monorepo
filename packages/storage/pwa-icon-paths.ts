@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { toBlobDeleteTarget } from "./shared";
 
 export type PwaIconKind = "club" | "team";
 
@@ -41,10 +42,11 @@ function normalizePublicBaseUrl(publicBaseUrl: string): string {
 export function pwaIconOpaqueHash(
   kind: PwaIconKind,
   entityId: string,
+  logoUrl: string,
   secret: string
 ): string {
   return createHmac("sha256", secret)
-    .update(`${kind}:${entityId}`)
+    .update(`${kind}:${entityId}:${toBlobDeleteTarget(logoUrl)}`)
     .digest("hex")
     .slice(0, 32);
 }
@@ -108,7 +110,7 @@ export function resolvePwaIconUrls(input: {
       urls: brandedPwaIconUrls(
         publicBaseUrl,
         "team",
-        pwaIconOpaqueHash("team", input.team.id, secret)
+        pwaIconOpaqueHash("team", input.team.id, input.team.logoUrl, secret)
       ),
     };
   }
@@ -119,7 +121,7 @@ export function resolvePwaIconUrls(input: {
       urls: brandedPwaIconUrls(
         publicBaseUrl,
         "club",
-        pwaIconOpaqueHash("club", input.club.id, secret)
+        pwaIconOpaqueHash("club", input.club.id, input.club.logoUrl, secret)
       ),
     };
   }

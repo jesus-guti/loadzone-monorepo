@@ -2,6 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const putMock = vi.fn();
 const delMock = vi.fn();
+const CLUB = {
+  kind: "club",
+  entityId: "club_abc",
+  logoUrl: "clubs/club_abc/logo/1000-logo.png",
+} as const;
+const TEAM = {
+  kind: "team",
+  entityId: "team_xyz",
+  logoUrl: "teams/team_xyz/logo/1000-logo.png",
+} as const;
 
 vi.mock("@vercel/blob", () => ({
   put: (...args: unknown[]) => putMock(...args),
@@ -39,13 +49,14 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
     const { publishOrgPwaIcons } = await import("../pwa-icon-publish");
     const { pwaIconOpaqueHash } = await import("../pwa-icon-paths");
 
-    await publishOrgPwaIcons({
-      kind: "club",
-      entityId: "club_abc",
-      logoBytes: Buffer.from("logo"),
-    });
+    await publishOrgPwaIcons(CLUB, Buffer.from("logo"));
 
-    const hash = pwaIconOpaqueHash("club", "club_abc", "test-pwa-secret");
+    const hash = pwaIconOpaqueHash(
+      CLUB.kind,
+      CLUB.entityId,
+      CLUB.logoUrl,
+      "test-pwa-secret"
+    );
     const pathnames = putMock.mock.calls.map((call) => call[0]);
     expect(pathnames).toEqual([
       `pwa-icons/c/${hash}/180.png`,
@@ -59,13 +70,14 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
     const { publishOrgPwaIcons } = await import("../pwa-icon-publish");
     const { pwaIconOpaqueHash } = await import("../pwa-icon-paths");
 
-    await publishOrgPwaIcons({
-      kind: "team",
-      entityId: "team_xyz",
-      logoBytes: Buffer.from("logo"),
-    });
+    await publishOrgPwaIcons(TEAM, Buffer.from("logo"));
 
-    const hash = pwaIconOpaqueHash("team", "team_xyz", "test-pwa-secret");
+    const hash = pwaIconOpaqueHash(
+      TEAM.kind,
+      TEAM.entityId,
+      TEAM.logoUrl,
+      "test-pwa-secret"
+    );
     const pathnames = putMock.mock.calls.map((call) => call[0]);
     expect(
       pathnames.every((pathname: string) =>
@@ -78,7 +90,7 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
     const { deleteOrgPwaIcons } = await import("../pwa-icon-publish");
     const unavailable = new Error("unavailable");
     delMock.mockRejectedValueOnce(unavailable);
-    await expect(deleteOrgPwaIcons("club", "club_abc")).rejects.toMatchObject({
+    await expect(deleteOrgPwaIcons(CLUB)).rejects.toMatchObject({
       errors: [unavailable],
     });
     expect(delMock.mock.calls.map(([path]) => path.split("/").at(-1))).toEqual([
@@ -93,9 +105,14 @@ describe("publishOrgPwaIcons / deleteOrgPwaIcons", () => {
     const { deleteOrgPwaIcons } = await import("../pwa-icon-publish");
     const { pwaIconOpaqueHash } = await import("../pwa-icon-paths");
 
-    await deleteOrgPwaIcons("team", "team_xyz");
+    await deleteOrgPwaIcons(TEAM);
 
-    const hash = pwaIconOpaqueHash("team", "team_xyz", "test-pwa-secret");
+    const hash = pwaIconOpaqueHash(
+      TEAM.kind,
+      TEAM.entityId,
+      TEAM.logoUrl,
+      "test-pwa-secret"
+    );
     expect(delMock).toHaveBeenCalledTimes(4);
     expect(delMock.mock.calls[0]?.[0]).toBe(`pwa-icons/t/${hash}/180.png`);
   });

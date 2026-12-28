@@ -10,19 +10,40 @@ import {
 const MASKABLE_512_PATTERN = /512-maskable\.png$/;
 const SECRET = "test-pwa-secret";
 const BASE = "https://example.public.blob.vercel-storage.com";
+const CLUB_LOGO = "/api/blob?pathname=clubs%2Fclub_abc%2Flogo%2F1000-logo.png";
 
-describe("pwa icon opaque paths", () => {
-  it("hashes kind and entity id with HMAC-SHA256 truncated to 32 hex chars", () => {
-    expect(pwaIconOpaqueHash("club", "club_abc", SECRET)).toBe(
-      "e7dfa23f3efaec0b2c332a31d56313b6"
+function clubIcon192(logoUrl: string): string {
+  return resolvePwaIconUrls({
+    team: null,
+    club: { id: "club_abc", logoUrl },
+    secret: SECRET,
+    publicBaseUrl: BASE,
+  }).urls.icon192;
+}
+
+describe("logo version in the icon URL", () => {
+  it("changes when the club uploads another logo", () => {
+    expect(clubIcon192(CLUB_LOGO)).toBe(
+      `${BASE}/pwa-icons/c/0b0a408053faaef1daceb2867f5eb3ec/192.png`
     );
-    expect(pwaIconOpaqueHash("team", "team_xyz", SECRET)).toBe(
-      "bd4d50cdc0c4badf61fcbe8779e0b9e9"
+    expect(clubIcon192(CLUB_LOGO.replace("1000", "2000"))).toBe(
+      `${BASE}/pwa-icons/c/4dcfcb4f7bcb45bfc53e55b94e23180f/192.png`
     );
   });
 
+  it.each([
+    ["staff thumbnail", `${CLUB_LOGO}&variant=thumb`],
+    ["storage path", "clubs/club_abc/logo/1000-logo.png"],
+  ])("is the same for the %s of one logo", (_, logoUrl) => {
+    expect(clubIcon192(logoUrl)).toBe(
+      `${BASE}/pwa-icons/c/0b0a408053faaef1daceb2867f5eb3ec/192.png`
+    );
+  });
+});
+
+describe("pwa icon opaque paths", () => {
   it("builds public URLs without raw entity ids", () => {
-    const hash = pwaIconOpaqueHash("club", "club_abc", SECRET);
+    const hash = pwaIconOpaqueHash("club", "club_abc", CLUB_LOGO, SECRET);
     const url = pwaIconPublicUrl(BASE, "club", hash, "192.png");
 
     expect(url).toBe(`${BASE}/pwa-icons/c/${hash}/192.png`);
@@ -33,7 +54,7 @@ describe("pwa icon opaque paths", () => {
   });
 
   it("strips a trailing slash from the public base URL", () => {
-    const hash = pwaIconOpaqueHash("club", "club_abc", SECRET);
+    const hash = pwaIconOpaqueHash("club", "club_abc", CLUB_LOGO, SECRET);
     expect(pwaIconPublicUrl(`${BASE}/`, "club", hash, "180.png")).toBe(
       `${BASE}/pwa-icons/c/${hash}/180.png`
     );
@@ -57,9 +78,6 @@ describe("resolvePwaIconUrls cascade", () => {
 
     expect(resolved.source).toBe("team");
     expect(resolved.urls.icon192).toContain("/pwa-icons/t/");
-    expect(resolved.urls.icon192).toContain(
-      pwaIconOpaqueHash("team", "team_xyz", SECRET)
-    );
   });
 
   it("uses Club when Team has no logo", () => {
