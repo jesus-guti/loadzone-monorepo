@@ -1,0 +1,36 @@
+{
+  "source": "fictional-match-feed",
+  "id": "match-fictional-002",
+  "revision": 2,
+  "startsAt": "2030-03-09T18:00:00+01:00",
+  "starters": [
+    "player-fictional-01",
+    "player-fictional-02",
+    "player-fictional-03",
+    "player-fictional-04",
+    "player-fictional-05",
+    "player-fictional-06",
+    "player-fictional-07",
+    "player-fictional-08",
+    "player-fictional-09",
+    "player-fictional-10",
+    "player-fictional-11"
+  ],
+  "substitutes": [
+    "player-fictional-12",
+    "player-fictional-13",
+    "player-fictional-14"
+  ],
+  "participation": {
+    "kind": "complete_events",
+    "substitutions": [
+      {
+        "playerOffId": "player-fictional-09",
+        "playerOnId": "player-fictional-12",
+        "minute": 70,
+        "stoppage": null
+      }
+    ],
+    "dismissals": []
+  }
+}

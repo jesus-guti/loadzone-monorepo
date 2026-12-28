@@ -1,0 +1,108 @@
+{
+  "source": "fictional-gps-feed",
+  "id": "activity-fictional-002",
+  "revision": 2,
+  "startsAt": "2030-03-07T10:30:00+01:00",
+  "athletes": [
+    {
+      "athleteId": "athlete-fictional-01",
+      "total": {
+        "distance": {
+          "value": 2800,
+          "unit": "m"
+        },
+        "maxSpeed": {
+          "value": 29.4,
+          "unit": "km/h"
+        },
+        "load": {
+          "value": 160.5,
+          "unit": "au"
+        },
+        "recordedTime": {
+          "value": 1800,
+          "unit": "s"
+        },
+        "speedZones": [
+          {
+            "zoneId": "zone-1",
+            "lowerBound": {
+              "value": 0,
+              "unit": "km/h"
+            },
+            "upperBound": {
+              "value": 14,
+              "unit": "km/h"
+            },
+            "distance": {
+              "value": 2600,
+              "unit": "m"
+            }
+          },
+          {
+            "zoneId": "zone-2",
+            "lowerBound": {
+              "value": 14,
+              "unit": "km/h"
+            },
+            "upperBound": null,
+            "distance": {
+              "value": 200,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "segments": [
+        {
+          "segmentId": "segment-1",
+          "distance": {
+            "value": 2800,
+            "unit": "m"
+          },
+          "maxSpeed": {
+            "value": 29.4,
+            "unit": "km/h"
+          },
+          "load": {
+            "value": 160.5,
+            "unit": "au"
+          },
+          "recordedTime": {
+            "value": 1800,
+            "unit": "s"
+          },
+          "speedZones": [
+            {
+              "zoneId": "zone-1",
+              "lowerBound": {
+                "value": 0,
+                "unit": "km/h"
+              },
+              "upperBound": {
+                "value": 14,
+                "unit": "km/h"
+              },
+              "distance": {
+                "value": 2600,
+                "unit": "m"
+              }
+            },
+            {
+              "zoneId": "zone-2",
+              "lowerBound": {
+                "value": 14,
+                "unit": "km/h"
+              },
+              "upperBound": null,
+              "distance": {
+                "value": 200,
+                "unit": "m"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
