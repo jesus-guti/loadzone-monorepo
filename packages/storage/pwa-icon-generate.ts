@@ -6,15 +6,15 @@ import {
   getDominantColors,
   toHex,
 } from "./pwa-icon-palette";
-import type { PwaIconFilename } from "./pwa-icon-paths";
 
-export const PWA_ANY_LOGO_FRACTION = 0.82;
-export const PWA_MASKABLE_LOGO_FRACTION = 0.56;
+export const PWA_ICONS = {
+  "180.png": { size: 180, logoFraction: 0.82 },
+  "192.png": { size: 192, logoFraction: 0.82 },
+  "512.png": { size: 512, logoFraction: 0.82 },
+  "512-maskable.png": { size: 512, logoFraction: 0.56 },
+} as const;
 
-type GeneratedPwaIcon = {
-  readonly filename: PwaIconFilename;
-  readonly body: Buffer;
-};
+export type PwaIconFilename = keyof typeof PWA_ICONS;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -106,35 +106,12 @@ async function renderIcon(
     .toBuffer();
 }
 
-export async function generateOrgPwaIcons(
-  logoBytes: Buffer
-): Promise<readonly GeneratedPwaIcon[]> {
+export async function generatePwaIcon(
+  logoBytes: Buffer,
+  filename: PwaIconFilename
+): Promise<Buffer> {
+  const { size, logoFraction } = PWA_ICONS[filename];
   const trimmedLogo = await loadTrimmedLogo(logoBytes);
   const palette = await extractAmbientPalette(trimmedLogo);
-
-  const anySizes: Array<{ filename: PwaIconFilename; size: number }> = [
-    { filename: "180.png", size: 180 },
-    { filename: "192.png", size: 192 },
-    { filename: "512.png", size: 512 },
-  ];
-
-  const icons: GeneratedPwaIcon[] = [];
-  for (const { filename, size } of anySizes) {
-    icons.push({
-      filename,
-      body: await renderIcon(size, PWA_ANY_LOGO_FRACTION, trimmedLogo, palette),
-    });
-  }
-
-  icons.push({
-    filename: "512-maskable.png",
-    body: await renderIcon(
-      512,
-      PWA_MASKABLE_LOGO_FRACTION,
-      trimmedLogo,
-      palette
-    ),
-  });
-
-  return icons;
+  return renderIcon(size, logoFraction, trimmedLogo, palette);
 }

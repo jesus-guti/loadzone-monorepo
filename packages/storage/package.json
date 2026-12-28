@@ -13,7 +13,7 @@
     "./image-validation": "./image-validation.ts",
     "./keys": "./keys.ts",
     "./pwa-icon-paths": "./pwa-icon-paths.ts",
-    "./pwa-icon-publish": "./pwa-icon-publish.ts",
+    "./pwa-icon-response": "./pwa-icon-response.ts",
     "./shared": "./shared.ts"
   },
   "dependencies": {

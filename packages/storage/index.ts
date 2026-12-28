@@ -291,13 +291,6 @@ export function privateImageCacheControl(immutable: boolean): string {
 }
 
 export {
-  brandedPwaIconUrls,
-  LOADZONE_PWA_ICON_URLS,
-  pwaIconOpaqueHash,
-  resolvePwaIconUrls,
-} from "./pwa-icon-paths";
-
-export {
   type ImageVariant,
   isPrivateImagePathname,
   parseImageVariant,

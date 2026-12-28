@@ -11,6 +11,19 @@ This document is the **implementation-ready** contract for branded install icons
 
 ---
 
+## 0. Changed by JES-253
+
+This section overrides the JES-91, JES-93 and JES-95 locks in §2, and §3 to §7 and §9 where they conflict.
+
+- Icons are **rendered on request** from the private logo. Nothing is generated at upload, so a club that already has a logo needs no backfill.
+- Each app serves its own icons at `/pwa-icons/{club|team}/{opaqueHash}/{filename}`. The route needs no session, because OS installers fetch without cookies. It returns only the generated PNG.
+- `opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}:${logoPathname}`) ).slice(0, 32)`. Each upload gets a new `logoPathname`, so each logo gets new icon URLs. A URL for a replaced logo returns 404.
+- The CDN and the browser cache each icon for one day.
+- The public store `loadzone-pwa-icons`, `PWA_BLOB_READ_WRITE_TOKEN` and `PWA_BLOB_PUBLIC_BASE_URL` are no longer used. Both apps need `BLOB_READ_WRITE_TOKEN` and `PWA_ICON_PATH_SECRET`.
+- iOS home-screen icons still do not refresh. The user must delete the shortcut and add it again.
+
+---
+
 ## 1. Purpose & destination
 
 When a Player opens their token URL and adds LoadZone to the home screen (or views the tab), the launcher / favicon should show the **Club or Team crest** on an ambient gradient derived from that logo — not the generic LoadZone mark — whenever branded variants exist.
@@ -109,12 +122,11 @@ pwa-icons/t/{opaqueHash}/…   # Team, when Team logo generation runs
 ### opaqueHash
 
 ```
-opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}:${logoPathname}`) ).slice(0, 32)
+opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}`) ).slice(0, 32)
 ```
 
 - `kind` is `club` or `team`.
-- `logoPathname` is the private Blob path of the logo. Each upload gets a new path, so each logo gets a new icon URL (JES-253).
-- Truncation length: **32 hex chars** (16 bytes) — enough to avoid casual collision; stable across regenerations for the same logo.
+- Truncation length: **32 hex chars** (16 bytes) — enough to avoid casual collision; stable across regenerations for the same entity.
 - Staff (writer) and player (resolver) must share the same secret and algorithm.
 
 Absolute URL:
@@ -123,9 +135,9 @@ Absolute URL:
 {PWA_BLOB_PUBLIC_BASE_URL}/pwa-icons/{c|t}/{opaqueHash}/{filename}
 ```
 
-### Replace semantics (JES-253)
+### Replace semantics (v1)
 
-A new logo publishes to a new path. The version is in the path because the Blob CDN ignores query strings. The upload publishes the icons, saves `logoUrl`, then deletes the files of the previous logo. If publishing fails, the upload fails and the previous logo stays. iOS home-screen icons still won’t refresh without re-add.
+On logo upload or delete, **overwrite** the fixed filenames above (`addRandomSuffix: false`). Do not timestamp path segments in v1. Rely on Blob `cacheControlMaxAge` (recommend ≤ 1 day for icons, or shorter if ops prefer faster CDN refresh). Document that iOS home-screen icons still won’t refresh without re-add.
 
 ---
 
@@ -140,7 +152,7 @@ A new logo publishes to a new path. The version is in the path because the Blob 
 | Team logo uploaded / replaced | **Same pipeline** when Team upload exists; **not** in UI scope of this effort — leave a named hook / shared function ready |
 | Team logo removed | Delete Team public objects |
 
-Generation runs **server-side** in the staff app after successful private `uploadImage` (before `logoUrl` is saved; a public put failure fails the upload, see §4).
+Generation runs **server-side** in the staff app after successful private `uploadImage` (or in the same action transaction boundary — prefer “after private upload succeeds”, best-effort log on public put failure so staff logo still saves).
 
 ### Visual recipe (locked)
 

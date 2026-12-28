@@ -3,11 +3,6 @@
 import { database, Prisma } from "@repo/database";
 import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
 import { buildObjectKey, deleteObject, uploadImage } from "@repo/storage";
-import {
-  deleteOrgPwaIcons,
-  orgPwaIconsEnabled,
-  publishOrgPwaIcons,
-} from "@repo/storage/pwa-icon-publish";
 import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -282,20 +277,6 @@ export async function createTeamFromSettings(
   redirect("/settings/equipo");
 }
 
-async function discardClubLogo(clubId: string, logoUrl: string): Promise<void> {
-  const deletions = [deleteObject(logoUrl)];
-  if (orgPwaIconsEnabled()) {
-    deletions.push(
-      deleteOrgPwaIcons({ kind: "club", entityId: clubId, logoUrl })
-    );
-  }
-  for (const deletion of await Promise.allSettled(deletions)) {
-    if (deletion.status === "rejected") {
-      console.error("Could not delete a discarded club logo", deletion.reason);
-    }
-  }
-}
-
 export async function updateClubBranding(
   formData: FormData
 ): Promise<ClubBrandingResult> {
@@ -309,8 +290,6 @@ export async function updateClubBranding(
     if (!(file instanceof File) || file.size === 0) {
       throw new UserFacingError("Selecciona una imagen válida.");
     }
-
-    const logoBytes = Buffer.from(await file.arrayBuffer());
 
     const currentClub = await database.club.findUnique({
       where: { id: staffContext.club.id },
@@ -331,23 +310,8 @@ export async function updateClubBranding(
         entityId: currentClub.id,
         fileName: file.name || `${staffContext.club.name}.webp`,
       }),
+      previousUrl: currentClub.logoUrl,
     });
-
-    if (orgPwaIconsEnabled()) {
-      try {
-        await publishOrgPwaIcons(
-          {
-            kind: "club",
-            entityId: currentClub.id,
-            logoUrl: imageUpload.url,
-          },
-          logoBytes
-        );
-      } catch (error) {
-        await discardClubLogo(currentClub.id, imageUpload.url);
-        throw error;
-      }
-    }
 
     await database.club.update({
       where: { id: currentClub.id },
@@ -355,10 +319,6 @@ export async function updateClubBranding(
         logoUrl: imageUpload.url,
       },
     });
-
-    if (currentClub.logoUrl) {
-      await discardClubLogo(currentClub.id, currentClub.logoUrl);
-    }
 
     revalidatePath("/settings/club");
     revalidatePath("/settings");
@@ -396,16 +356,23 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
       throw new UserFacingError("Club no encontrado.");
     }
 
+    if (currentClub.logoUrl) {
+      try {
+        await deleteObject(currentClub.logoUrl);
+      } catch (error) {
+        console.error(
+          "Could not delete the previous club logo blob. Clearing the club reference.",
+          error
+        );
+      }
+    }
+
     await database.club.update({
       where: { id: currentClub.id },
       data: {
         logoUrl: null,
       },
     });
-
-    if (currentClub.logoUrl) {
-      await discardClubLogo(currentClub.id, currentClub.logoUrl);
-    }
 
     revalidatePath("/settings/club");
     revalidatePath("/settings");

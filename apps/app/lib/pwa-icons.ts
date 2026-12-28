@@ -22,6 +22,5 @@ export async function resolveCurrentStaffPwaIcons(): Promise<PwaIconUrls> {
     team: staffContext?.activeTeam ?? null,
     club: staffContext?.club ?? null,
     secret: env.PWA_ICON_PATH_SECRET,
-    publicBaseUrl: env.PWA_BLOB_PUBLIC_BASE_URL,
   }).urls;
 }

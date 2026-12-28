@@ -9,7 +9,6 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/env", () => ({
   env: {
     PWA_ICON_PATH_SECRET: "test-secret",
-    PWA_BLOB_PUBLIC_BASE_URL: "https://blob.example.test",
   },
 }));
 
@@ -30,8 +29,8 @@ describe("staff PWA icons", () => {
       club: club("https://x/club.png"),
     });
     const icons = await resolveCurrentStaffPwaIcons();
-    expect(icons.appleTouch).toContain("/pwa-icons/t/");
-    expect(icons.icon192).toContain("/pwa-icons/t/");
+    expect(icons.appleTouch).toContain("/pwa-icons/team/");
+    expect(icons.icon192).toContain("/pwa-icons/team/");
   });
 
   it("falls back to the club icon when only the club has a logo", async () => {
@@ -40,7 +39,7 @@ describe("staff PWA icons", () => {
       club: club("https://x/club.png"),
     });
     const icons = await resolveCurrentStaffPwaIcons();
-    expect(icons.appleTouch).toContain("/pwa-icons/c/");
+    expect(icons.appleTouch).toContain("/pwa-icons/club/");
   });
 
   it("falls back to LoadZone when neither has a logo", async () => {
