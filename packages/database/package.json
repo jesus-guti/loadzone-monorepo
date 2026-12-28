@@ -29,6 +29,8 @@
     "./e2e-client": "./e2e-client.ts",
     "./demo-team-catchup": "./demo-team-catchup.ts",
     "./session-minutes": "./session-minutes.ts",
+    "./external-load": "./external-load.ts",
+    "./external-load-metrics": "./external-load-metrics.ts",
     "./trained-rpe": "./trained-rpe.ts",
     "./check-in-questionnaire": "./check-in-questionnaire.ts",
     "./check-in-questionnaire-store": "./check-in-questionnaire-store.ts"
@@ -51,6 +53,7 @@
     "@prisma/adapter-neon": "7.1.0",
     "@prisma/client": "7.1.0",
     "@prisma/client-runtime-utils": "^7.1.0",
+    "@repo/football-data": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.8",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",

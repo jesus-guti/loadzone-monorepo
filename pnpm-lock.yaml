@@ -561,6 +561,9 @@ importers:
       '@prisma/client-runtime-utils':
         specifier: ^7.1.0
         version: 7.1.0
+      '@repo/football-data':
+        specifier: workspace:*
+        version: link:../football-data
       '@t3-oss/env-nextjs':
         specifier: ^0.13.8
         version: 0.13.8(arktype@2.1.29)(typescript@5.9.3)(valibot@1.2.0(typescript@5.9.3))(zod@4.1.13)
@@ -719,6 +722,9 @@ importers:
 
   packages/football-data:
     dependencies:
+      csv-parse:
+        specifier: ^7.0.3
+        version: 7.0.3
       zod:
         specifier: ^4.1.13
         version: 4.1.13
@@ -4621,6 +4627,9 @@ packages:
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
+
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   cytoscape-cose-bilkent@4.1.0:
     resolution: {integrity: sha512-wgQlVIUJF13Quxiv5e1gstZ08rnZj2XaLHGoFMYXz7SkNfCDOOteKBE6SYRfA9WxxI/iBc3ajfDoc6hb/MRAHQ==}
@@ -13193,6 +13202,8 @@ snapshots:
       - postcss
 
   csstype@3.2.3: {}
+
+  csv-parse@7.0.3: {}
 
   cytoscape-cose-bilkent@4.1.0(cytoscape@3.33.1):
     dependencies:

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./catapult": "./catapult.ts",
     "./match-record": "./match-record.ts",
     "./examples/*.json": "./examples/*.json"
   },
@@ -14,6 +15,7 @@
     "test": "NODE_ENV=test vitest run"
   },
   "dependencies": {
+    "csv-parse": "^7.0.3",
     "zod": "^4.1.13"
   },
   "devDependencies": {
