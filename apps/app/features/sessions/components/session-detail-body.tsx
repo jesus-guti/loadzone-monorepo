@@ -11,6 +11,7 @@ import {
   SessionTestsSection,
 } from "@/features/physical-tests/session-tests-section";
 import { CancelSessionButton } from "@/features/sessions/components/cancel-session-button";
+import { DeleteSessionButton } from "@/features/sessions/components/delete-session-button";
 import { PrintButton } from "@/features/sessions/components/print-button";
 import {
   type TrainingRecord,
@@ -93,6 +94,7 @@ export function SessionDetailBody({
       <div className="flex flex-wrap gap-2 print:hidden">
         {cancelled ? null : <CancelSessionButton sessionId={session.id} />}
         <PrintButton />
+        <DeleteSessionButton sessionId={session.id} title={session.title} />
       </div>
     </footer>
   );
