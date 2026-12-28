@@ -18,7 +18,7 @@
       "playwright": false,
       "entry": [
         "e2e/playwright.config.ts",
-        "e2e/dashboard.playwright.config.ts",
+        "e2e/*.playwright.config.ts",
         "e2e/*.spec.ts"
       ]
     },
