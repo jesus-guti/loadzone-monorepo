@@ -71,12 +71,16 @@ const { clearClubBrandingLogo, updateClubBranding } = await import(
 );
 const { GET } = await import("@/app/manifest.json/route");
 
-async function uploadLogo(background: string) {
-  const png = await sharp({
+function crest(background: string): Promise<Buffer> {
+  return sharp({
     create: { width: 64, height: 64, channels: 3, background },
   })
     .png()
     .toBuffer();
+}
+
+async function uploadLogo(background: string) {
+  const png = await crest(background);
   const form = new FormData();
   form.set(
     "file",
@@ -112,6 +116,14 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+it("serves the crest of an existing club whose icons were never generated", async () => {
+  state.blobs.set("clubs/club-1/logo/1000-logo.png", await crest("#0000ff"));
+  state.club.logoUrl =
+    "/api/blob?pathname=clubs%2Fclub-1%2Flogo%2F1000-logo.png";
+
+  expect((await installedIcon()).center).toEqual([0, 0, 255]);
 });
 
 it("serves the new crest under a new URL after the logo is replaced", async () => {
