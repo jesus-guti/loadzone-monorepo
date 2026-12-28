@@ -13,7 +13,14 @@ import { toast } from "@repo/design-system/components/sonner";
 import { Textarea } from "@repo/design-system/components/textarea";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useId, useState } from "react";
+import {
+  type FormEvent,
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { updateSession } from "../actions/session-actions";
 import { FieldLabel, FormSection } from "./form-section";
 import { SheetActionBar } from "./sheet-action-bar";
@@ -79,11 +86,17 @@ export function EditSessionForm({ session, locations }: EditSessionFormProps) {
     }
   }, [state, router]);
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => action(formData));
+  }
+
   return (
     <form
-      action={action}
       className="flex flex-1 flex-col gap-5 pt-3"
       id={formId}
+      onSubmit={handleSubmit}
     >
       <input name="sessionId" type="hidden" value={session.id} />
       <h2 className="font-semibold text-base text-text-primary">

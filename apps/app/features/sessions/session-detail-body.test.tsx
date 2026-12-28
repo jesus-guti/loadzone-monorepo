@@ -8,6 +8,8 @@ import {
 } from "@/features/sessions/components/session-detail-body";
 import type { TrainingRecord } from "@/features/sessions/components/training-record-form";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("@/features/physical-tests/actions", () => ({
   setSessionTest: vi.fn(),
 }));
@@ -18,6 +20,7 @@ vi.mock("@/features/minutes/actions", () => ({
 
 vi.mock("@/features/sessions/actions/session-actions", () => ({
   cancelSession: vi.fn(),
+  deleteSession: vi.fn(),
   saveTrainingRecord: vi.fn(),
 }));
 

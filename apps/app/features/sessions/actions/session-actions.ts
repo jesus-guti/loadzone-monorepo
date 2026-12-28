@@ -329,39 +329,30 @@ export async function updateSession(
   }
 }
 
-export async function deleteSession(
-  sessionId: string,
-  scope: "instance" | "futureAndCurrent" = "instance"
-): Promise<void> {
-  const staffContext = await getCurrentStaffContext();
-  if (!(staffContext?.activeTeam && staffContext.club)) {
-    throw new Error("Equipo no encontrado");
-  }
+export async function deleteSession(sessionId: string): Promise<ActionResult> {
+  try {
+    const staffContext = await getCurrentStaffContext();
+    if (!(staffContext?.activeTeam && staffContext.club)) {
+      return { success: false, error: "Equipo no encontrado" };
+    }
 
-  const session = await database.teamSession.findFirst({
-    where: {
-      id: sessionId,
-      teamId: staffContext.activeTeam.id,
-    },
-    select: { id: true, seriesId: true, startsAt: true },
-  });
-
-  if (!session) {
-    throw new Error("Sesión no encontrada.");
-  }
-
-  if (scope === "futureAndCurrent" && session.seriesId) {
-    await database.teamSession.deleteMany({
+    const { count } = await database.teamSession.deleteMany({
       where: {
-        seriesId: session.seriesId,
-        startsAt: { gte: session.startsAt },
+        id: z.string().min(1).parse(sessionId),
+        teamId: staffContext.activeTeam.id,
       },
     });
-  } else {
-    await database.teamSession.delete({ where: { id: session.id } });
-  }
+    if (count === 0) {
+      return { success: false, error: "Sesión no encontrada." };
+    }
 
-  revalidatePath("/sessions", "layout");
+    revalidatePath("/sessions", "layout");
+    revalidatePath("/tests");
+    return { success: true, href: "/sessions" };
+  } catch (cause) {
+    console.error("deleteSession", cause);
+    return { success: false, error: "No se pudo eliminar la sesión." };
+  }
 }
 
 export async function cancelSession(sessionId: string): Promise<void> {
