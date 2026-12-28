@@ -1,7 +1,10 @@
 @import "tailwindcss";
 @import "@repo/design-system/styles/globals.css";
 @import "./globals.css";
+@import "@repo/check-in-form/player-theme.css";
 
 @source "../../../packages/auth/**/*.{ts,tsx}";
 
 @source "../../../packages/streak-cromo/**/*.{ts,tsx}";
+
+@source "../../../packages/check-in-form/**/*.{ts,tsx}";

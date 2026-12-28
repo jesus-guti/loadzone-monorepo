@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { FOCUS_COPY } from "@repo/check-in-form/focus-copy";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SessionPage } from "../app/[token]/components/session-page";
-import { FOCUS_COPY } from "../app/[token]/lib/focus-copy";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/player-token",

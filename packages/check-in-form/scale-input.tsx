@@ -14,6 +14,8 @@ type ScaleInputProperties = {
   readonly getColor?: (value: number, max: number) => string;
   readonly anchorLabels?: readonly [string, string];
   readonly valueLabels?: Record<number, string>;
+  /** False keeps every option at full colour until one is picked. */
+  readonly fadeUnanswered?: boolean;
 };
 
 function defaultColor(value: number, max: number): string {
@@ -38,6 +40,7 @@ export function ScaleInput({
   getColor = defaultColor,
   anchorLabels,
   valueLabels,
+  fadeUnanswered = true,
 }: ScaleInputProperties) {
   const options = Array.from(
     { length: max - min + 1 },
@@ -70,7 +73,7 @@ export function ScaleInput({
       <div
         className={cn(
           "grid gap-2",
-          options.length <= 5 ? "grid-cols-5" : "grid-cols-6 sm:grid-cols-11"
+          options.length <= 5 ? "grid-cols-5" : "grid-cols-6"
         )}
       >
         {options.map((option) => {
@@ -86,9 +89,11 @@ export function ScaleInput({
               className={cn(
                 "relative flex aspect-square min-h-12 flex-col items-center justify-center rounded-2xl font-bold text-lg transition-all active:scale-95",
                 color,
-                isSelected
-                  ? "scale-[1.04] ring-2 ring-text-primary/10"
-                  : "opacity-30 hover:opacity-70"
+                {
+                  "scale-[1.04] ring-2 ring-text-primary/10": isSelected,
+                  "opacity-30 hover:opacity-70":
+                    !isSelected && (fadeUnanswered || value !== null),
+                }
               )}
               key={option}
               onClick={() => handleSelect(option)}

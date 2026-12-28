@@ -63,7 +63,8 @@ export function WellnessSettingsForm({
   );
 
   return (
-    <div>
+    // The questionnaire preview needs a wider column; the rest keep theirs.
+    <div className="[&>section+section]:max-w-[640px]" data-settings-wide>
       <SettingsSection
         description="Preguntas que responden los jugadores antes y después de cada sesión. Cada publicación crea una versión nueva; los datos ya enviados no cambian."
         id="formularios"

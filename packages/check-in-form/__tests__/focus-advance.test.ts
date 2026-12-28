@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createFocusAdvanceScheduler,
   DISCRETE_ADVANCE_DEBOUNCE_MS,
-} from "../app/[token]/lib/focus-advance";
+} from "../focus-advance";
 
 describe("createFocusAdvanceScheduler", () => {
   beforeEach(() => {

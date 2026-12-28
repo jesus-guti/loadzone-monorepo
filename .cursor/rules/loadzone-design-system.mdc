@@ -7,8 +7,8 @@ alwaysApply: true
 # LoadZone Design System
 
 - Shared primitives live in `packages/design-system/components` and must stay app-agnostic.
-- Visual identity is injected by each app through `apps/app/app/globals.css` and
-  `apps/player/app/globals.css`.
+- Visual identity is injected per app: `apps/app/app/globals.css` for staff, and
+  `packages/check-in-form/player-theme.css` (`.player-theme`) for player.
 - Reuse existing primitives and `cn()` before creating custom wrappers.
 - Prefer shared visual constants for motion, debounce, and timing over ad-hoc numeric values.
 

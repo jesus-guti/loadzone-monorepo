@@ -3,7 +3,7 @@ import {
   midpointForRange,
   sliderReadoutDigit,
   sliderThumbOffsetPercent,
-} from "../app/[token]/lib/slider-readout";
+} from "../slider-readout";
 
 describe("midpointForRange", () => {
   it("rounds the midpoint of a 0–10 recovery/RPE scale to 5", () => {

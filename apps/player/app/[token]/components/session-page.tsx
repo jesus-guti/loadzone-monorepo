@@ -3,6 +3,13 @@
 import { CalendarBlankIcon } from "@phosphor-icons/react/CalendarBlank";
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
+import { toFocusAgeBand } from "@repo/check-in-form/age-band";
+import type { PlayerFormTemplate } from "@repo/check-in-form/check-in-types";
+import {
+  FOCUS_COPY,
+  shouldShowAssistedPresence,
+  shouldShowCareSilentNote,
+} from "@repo/check-in-form/focus-copy";
 import type { PlayingPosition } from "@repo/database/playing-position";
 import { STREAK_APOLOGY_COPY } from "@repo/database/recoverable-streak";
 import { Button } from "@repo/design-system/components/button";
@@ -26,13 +33,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
-import { toFocusAgeBand } from "../lib/age-band";
-import type { PlayerFormTemplate } from "../lib/check-in-types";
-import {
-  FOCUS_COPY,
-  shouldShowAssistedPresence,
-  shouldShowCareSilentNote,
-} from "../lib/focus-copy";
 import type { RachaWeekDay } from "../lib/racha-week";
 import {
   sessionPageBottomPaddingClass,

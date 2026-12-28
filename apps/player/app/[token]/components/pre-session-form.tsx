@@ -1,6 +1,16 @@
 "use client";
 
 import {
+  CheckInForm,
+  type CheckInValues,
+} from "@repo/check-in-form/check-in-form";
+import type { PlayerFormTemplate } from "@repo/check-in-form/check-in-types";
+import {
+  type AgeBand,
+  DEFAULT_AGE_BAND,
+  isCareRelevantAnswer,
+} from "@repo/check-in-form/focus-copy";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -20,13 +30,6 @@ import {
   useState,
 } from "react";
 import { savePreSession } from "../actions/save-entry";
-import type { PlayerFormTemplate } from "../lib/check-in-types";
-import {
-  type AgeBand,
-  DEFAULT_AGE_BAND,
-  isCareRelevantAnswer,
-} from "../lib/focus-copy";
-import { CheckInForm, type CheckInValues } from "./check-in-form";
 
 type PreSessionFormProperties = {
   readonly token: string;

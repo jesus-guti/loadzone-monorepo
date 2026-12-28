@@ -3,7 +3,6 @@
 import { StreakCromo } from "@repo/streak-cromo";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { FocusProgress } from "../app/[token]/components/focus-progress";
 import { RachaSheet } from "../app/[token]/components/racha-sheet";
 import { ProgressDots } from "../app/[token]/prototype-dd-05/shared";
 import {
@@ -72,21 +71,6 @@ it("keeps the player streak trigger named and focusable when its photo fails", (
   expect(screen.getByRole("button", { name: "Ver racha" })).toBe(
     document.activeElement
   );
-});
-
-it("updates the active progress dot in place and leaves the caption exposed", () => {
-  const { container, rerender } = render(
-    <FocusProgress current={0} label="1 de 3" total={3} />
-  );
-  const dots = container.querySelectorAll('[aria-hidden="true"] > span');
-  expect(dots).toHaveLength(3);
-  expect(dots[0].classList.contains("scale-125")).toBe(true);
-  rerender(<FocusProgress current={1} label="2 de 3" total={3} />);
-  expect(screen.getByText("2 de 3").closest("[aria-hidden]")).toBeNull();
-  expect(container.querySelectorAll('[aria-hidden="true"] > span')[1]).toBe(
-    dots[1]
-  );
-  expect(dots[1].classList.contains("scale-125")).toBe(true);
 });
 
 it("keeps the active age-band prototype dot in its original hidden position", () => {

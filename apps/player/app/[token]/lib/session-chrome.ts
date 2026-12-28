@@ -9,19 +9,6 @@
 
 export const SESSION_DEFAULT_BOTTOM_PADDING_CLASS = "pb-10";
 
-/** Fixed save chrome shell (padding via FIXED_SAVE_CTA_INNER_STYLE). */
-export const FIXED_SAVE_CTA_INNER_CLASS =
-  "pointer-events-auto mx-auto max-w-md bg-linear-to-t from-bg-primary via-bg-primary to-transparent px-4 pt-6";
-
-export const FIXED_SAVE_CTA_INNER_STYLE = {
-  paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
-} as const;
-
-/** Extra form scroll padding so the last question clears the fixed CTA. */
-export const FOCUS_FORM_SCROLL_PADDING_STYLE = {
-  paddingBottom: "calc(7rem + env(safe-area-inset-bottom, 0px))",
-} as const;
-
 /** Page bottom clearance when fixed Guardar is on screen. */
 export const SESSION_FIXED_SAVE_CLEARANCE_STYLE = {
   paddingBottom: "calc(10rem + env(safe-area-inset-bottom, 0px))",

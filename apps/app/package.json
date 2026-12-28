@@ -17,6 +17,7 @@
     "@prisma/client": "7.1.0",
     "@repo/ai": "workspace:*",
     "@repo/auth": "workspace:*",
+    "@repo/check-in-form": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",

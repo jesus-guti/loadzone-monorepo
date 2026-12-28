@@ -1,4 +1,5 @@
 import type {
+  QuestionnaireItemDraft,
   QuestionType,
   ScalePresentation,
   SelectOption,
@@ -34,4 +35,24 @@ export type CheckInAnswerValue = number | string | boolean;
 
 export function answerFieldName(key: string): string {
   return `answer:${key}`;
+}
+
+export function toCheckInQuestion(
+  item: QuestionnaireItemDraft,
+  id: string
+): CheckInQuestion {
+  return {
+    id,
+    key: item.questionKey,
+    label: item.label,
+    helpText: item.helpText ?? null,
+    type: item.type,
+    mappingKey: item.metricKey,
+    required: item.required,
+    minValue: item.min ?? null,
+    maxValue: item.max ?? null,
+    step: item.step ?? null,
+    options: item.options ?? null,
+    presentation: item.presentation ?? null,
+  };
 }

@@ -122,6 +122,38 @@ describe("validateQuestionnaireDraft", () => {
 });
 
 describe("normalizeQuestionnaireDraft", () => {
+  it("keeps only labelled scale values inside the range", () => {
+    const [item] = normalizeQuestionnaireDraft({
+      PRE: [
+        custom({
+          min: 1,
+          max: 3,
+          options: [
+            { value: "0", label: "Fuera" },
+            { value: "1", label: "  Mal  " },
+            { value: "2", label: "   " },
+            { value: "2.5", label: "Medio" },
+            { value: "3", label: "Bien" },
+            { value: "4", label: "Fuera" },
+          ],
+        }),
+      ],
+      POST: [],
+    }).PRE;
+    expect(item.options).toEqual([
+      { value: "1", label: "Mal" },
+      { value: "3", label: "Bien" },
+    ]);
+  });
+
+  it("stores no scale options when none has a label", () => {
+    const [item] = normalizeQuestionnaireDraft({
+      PRE: [custom({ options: [{ value: "1", label: " " }] })],
+      POST: [],
+    }).PRE;
+    expect(item.options).toBeNull();
+  });
+
   it("locks a metric's type and range to the catalog but keeps its label", () => {
     const tampered: QuestionnaireItemDraft = {
       ...metricItem("energy"),

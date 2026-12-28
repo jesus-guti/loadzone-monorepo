@@ -20,8 +20,11 @@ import {
   type QuestionnaireDraft,
   type QuestionnaireItemDraft,
   type QuestionType,
+  type ScalePresentation,
   type SelectOption,
+  scaleValues,
   summarizeDraftChanges,
+  usesColorFaces,
   validateQuestionnaireDraft,
 } from "@repo/database/check-in-questionnaire";
 import {
@@ -60,6 +63,7 @@ import { cn } from "@repo/design-system/lib/utils";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { publishCheckInQuestionnaire } from "../actions/check-in-questionnaire-actions";
+import { QuestionnairePhonePreview } from "./questionnaire-phone-preview";
 
 export type VersionHistoryRow = {
   readonly id: string;
@@ -114,7 +118,16 @@ const ICON_LABELS = {
   heart: "Corazones",
   bolt: "Rayos",
   smile: "Caras",
+  colorFaces: "Escala de color",
 } as const;
+
+const COLOR_FACE_LABELS = [
+  "Muy insatisfecho",
+  "Insatisfecho",
+  "Neutral",
+  "Satisfecho",
+  "Muy satisfecho",
+] as const;
 
 function describeItem(item: QuestionnaireItemDraft): string {
   switch (item.type) {
@@ -174,6 +187,89 @@ function withType(
   };
 }
 
+/**
+ * Entering the colour-face scale prefills its five labels; leaving it drops
+ * them, so no other presentation inherits captions the staff cannot edit.
+ */
+function withPresentation(
+  item: QuestionnaireItemDraft,
+  presentation: ScalePresentation
+): QuestionnaireItemDraft {
+  const wasColorFaces = usesColorFaces(item.presentation);
+  const isColorFaces = usesColorFaces(presentation);
+  if (wasColorFaces === isColorFaces) {
+    return { ...item, presentation };
+  }
+  if (!isColorFaces) {
+    return { ...item, presentation, options: null };
+  }
+  const values = scaleValues(item.min, item.max);
+  const prefill =
+    values?.length === COLOR_FACE_LABELS.length
+      ? values.map((value, index) => ({
+          value: String(value),
+          label: COLOR_FACE_LABELS[index],
+        }))
+      : null;
+  return { ...item, presentation, options: item.options ?? prefill };
+}
+
+function ValueLabelsEditor({
+  item,
+  onChange,
+}: {
+  readonly item: QuestionnaireItemDraft;
+  readonly onChange: (item: QuestionnaireItemDraft) => void;
+}) {
+  const values = scaleValues(item.min, item.max);
+  if (!values) {
+    return null;
+  }
+  const options = item.options ?? [];
+  return (
+    <div className="space-y-2">
+      <Label>Texto por valor</Label>
+      {values.map((value) => {
+        const key = String(value);
+        return (
+          <div className="flex items-center gap-2" key={key}>
+            <span className="w-6 shrink-0 text-right text-sm text-text-secondary tabular-nums">
+              {key}
+            </span>
+            <Input
+              aria-label={`Texto del valor ${key}`}
+              maxLength={30}
+              onChange={(event) =>
+                onChange({
+                  ...item,
+                  options: [
+                    ...options.filter((option) => option.value !== key),
+                    { value: key, label: event.target.value },
+                  ],
+                })
+              }
+              value={
+                options.find((option) => option.value === key)?.label ?? ""
+              }
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** `index` null appends. */
+function placeItem(
+  items: readonly QuestionnaireItemDraft[],
+  index: number | null,
+  item: QuestionnaireItemDraft
+): QuestionnaireItemDraft[] {
+  const next = [...items];
+  next[index ?? next.length] = item;
+  return next;
+}
+
 type EditorState = {
   form: CheckInFormKey;
   index: number | null;
@@ -185,10 +281,12 @@ function MetricPicker({
   form,
   draft,
   onPick,
+  onPreview,
 }: {
   readonly form: CheckInFormKey;
   readonly draft: QuestionnaireDraft;
   readonly onPick: (key: MetricKey) => void;
+  readonly onPreview: (key: MetricKey) => void;
 }) {
   const used = new Set(draft[form].map((item) => item.metricKey));
   return (
@@ -208,6 +306,8 @@ function MetricPicker({
             disabled={taken}
             key={key}
             onClick={() => onPick(key)}
+            onFocus={() => onPreview(key)}
+            onMouseEnter={() => onPreview(key)}
             type="button"
           >
             <span className="min-w-0">
@@ -436,14 +536,13 @@ function CustomEditor({
                   })
                 )}
                 onValueChange={(next) =>
-                  onChange({
-                    ...item,
-                    presentation: {
+                  onChange(
+                    withPresentation(item, {
                       ...(item.presentation ?? { kind: "digits" }),
                       kind: (next ??
                         "digits") as keyof typeof PRESENTATION_LABELS,
-                    },
-                  })
+                    })
+                  )
                 }
                 value={item.presentation?.kind ?? "digits"}
               >
@@ -468,14 +567,13 @@ function CustomEditor({
                     label,
                   }))}
                   onValueChange={(next) =>
-                    onChange({
-                      ...item,
-                      presentation: {
+                    onChange(
+                      withPresentation(item, {
                         kind: "icons",
                         ...item.presentation,
                         icon: (next ?? "star") as keyof typeof ICON_LABELS,
-                      },
-                    })
+                      })
+                    )
                   }
                   value={item.presentation.icon ?? "star"}
                 >
@@ -493,46 +591,50 @@ function CustomEditor({
               </div>
             ) : null}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="scale-low">Etiqueta inicio</Label>
-              <Input
-                id="scale-low"
-                maxLength={40}
-                onChange={(event) =>
-                  onChange({
-                    ...item,
-                    presentation: {
-                      kind: "digits",
-                      ...item.presentation,
-                      lowLabel: event.target.value,
-                    },
-                  })
-                }
-                placeholder="Nada"
-                value={item.presentation?.lowLabel ?? ""}
-              />
+          {usesColorFaces(item.presentation) ? (
+            <ValueLabelsEditor item={item} onChange={onChange} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="scale-low">Etiqueta inicio</Label>
+                <Input
+                  id="scale-low"
+                  maxLength={40}
+                  onChange={(event) =>
+                    onChange({
+                      ...item,
+                      presentation: {
+                        kind: "digits",
+                        ...item.presentation,
+                        lowLabel: event.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Nada"
+                  value={item.presentation?.lowLabel ?? ""}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="scale-high">Etiqueta final</Label>
+                <Input
+                  id="scale-high"
+                  maxLength={40}
+                  onChange={(event) =>
+                    onChange({
+                      ...item,
+                      presentation: {
+                        kind: "digits",
+                        ...item.presentation,
+                        highLabel: event.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Mucho"
+                  value={item.presentation?.highLabel ?? ""}
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="scale-high">Etiqueta final</Label>
-              <Input
-                id="scale-high"
-                maxLength={40}
-                onChange={(event) =>
-                  onChange({
-                    ...item,
-                    presentation: {
-                      kind: "digits",
-                      ...item.presentation,
-                      highLabel: event.target.value,
-                    },
-                  })
-                }
-                placeholder="Mucho"
-                value={item.presentation?.highLabel ?? ""}
-              />
-            </div>
-          </div>
+          )}
         </div>
       ) : null}
 
@@ -579,9 +681,11 @@ function QuestionEditorDialog({
 }) {
   const [current, setCurrent] = useState<EditorState | null>(state);
   const [lastState, setLastState] = useState<EditorState | null>(state);
+  const [previewKey, setPreviewKey] = useState<MetricKey | null>(null);
   if (state !== lastState) {
     setLastState(state);
     setCurrent(state);
+    setPreviewKey(null);
   }
   if (!current) {
     return null;
@@ -596,129 +700,152 @@ function QuestionEditorDialog({
   const metric = current.item.metricKey
     ? METRIC_CATALOG[current.item.metricKey]
     : null;
+  const isPickingMetric = isNew && current.mode === "metric";
+  const pickedItem = previewKey ? metricItem(previewKey) : null;
+  const previewed = isPickingMetric ? pickedItem : current.item;
+  const previewStep = current.index ?? draft[current.form].length;
+  const previewItems = previewed
+    ? placeItem(draft[current.form], current.index, previewed)
+    : [];
 
   return (
     <Dialog
       onOpenChange={(open) => (open ? null : onClose())}
       open={state !== null}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {isNew ? "Añadir pregunta" : "Editar pregunta"} ·{" "}
-            {FORM_LABELS[current.form].toLowerCase()}
-          </DialogTitle>
-          <DialogDescription>
-            {current.mode === "metric"
-              ? "Las métricas LoadZone alimentan carga, alertas y gráficas. Su escala no se puede cambiar."
-              : "Las preguntas personalizadas se guardan y se exportan en CSV. No entran en carga ni alertas."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 p-4 pt-0">
-          {isNew ? (
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-bg-secondary p-1">
-              {(["custom", "metric"] as const).map((mode) => (
-                <button
-                  aria-pressed={current.mode === mode}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 font-medium text-sm transition-colors",
-                    current.mode === mode
-                      ? "bg-bg-primary text-text-primary shadow-sm"
-                      : "text-text-secondary"
-                  )}
-                  key={mode}
-                  onClick={() =>
-                    setCurrent({
-                      ...current,
-                      mode,
-                      item: mode === "custom" ? emptyCustom() : current.item,
-                    })
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg lg:max-w-[880px]">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+          <div>
+            <DialogHeader>
+              <DialogTitle>
+                {isNew ? "Añadir pregunta" : "Editar pregunta"} ·{" "}
+                {FORM_LABELS[current.form].toLowerCase()}
+              </DialogTitle>
+              <DialogDescription>
+                {current.mode === "metric"
+                  ? "Las métricas LoadZone alimentan carga, alertas y gráficas. Su escala no se puede cambiar."
+                  : "Las preguntas personalizadas se guardan y se exportan en CSV. No entran en carga ni alertas."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 p-4 pt-0">
+              {isNew ? (
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-bg-secondary p-1">
+                  {(["custom", "metric"] as const).map((mode) => (
+                    <button
+                      aria-pressed={current.mode === mode}
+                      className={cn(
+                        "rounded-md px-3 py-1.5 font-medium text-sm transition-colors",
+                        current.mode === mode
+                          ? "bg-bg-primary text-text-primary shadow-sm"
+                          : "text-text-secondary"
+                      )}
+                      key={mode}
+                      onClick={() =>
+                        setCurrent({
+                          ...current,
+                          mode,
+                          item:
+                            mode === "custom" ? emptyCustom() : current.item,
+                        })
+                      }
+                      type="button"
+                    >
+                      {mode === "custom"
+                        ? "Pregunta personalizada"
+                        : "Métrica LoadZone"}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {isPickingMetric ? (
+                <MetricPicker
+                  draft={draft}
+                  form={current.form}
+                  onPick={(key) =>
+                    onSave({ ...current, item: metricItem(key) })
                   }
+                  onPreview={setPreviewKey}
+                />
+              ) : null}
+
+              {current.mode === "metric" && !isNew && metric ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="metric-label">Texto que ve el jugador</Label>
+                  <Input
+                    id="metric-label"
+                    maxLength={140}
+                    onChange={(event) =>
+                      setCurrent({
+                        ...current,
+                        item: { ...current.item, label: event.target.value },
+                      })
+                    }
+                    value={current.item.label}
+                  />
+                  <p className="text-text-secondary text-xs">
+                    {metric.description} Escala fija {metric.min}–{metric.max}.
+                  </p>
+                </div>
+              ) : null}
+
+              {current.mode === "custom" ? (
+                <CustomEditor
+                  item={current.item}
+                  onChange={(item) => setCurrent({ ...current, item })}
+                />
+              ) : null}
+
+              {current.mode === "custom" || !isNew ? (
+                <div className="flex items-center justify-between rounded-lg border border-border-secondary px-3 py-2.5">
+                  <div>
+                    <p className="font-medium text-sm text-text-primary">
+                      Obligatoria
+                    </p>
+                    <p className="text-text-secondary text-xs">
+                      Si no, el jugador puede saltarla.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={current.item.required}
+                    onCheckedChange={(required) =>
+                      setCurrent({
+                        ...current,
+                        item: { ...current.item, required },
+                      })
+                    }
+                  />
+                </div>
+              ) : null}
+
+              {issues.length > 0 && current.item.label.trim().length > 0 ? (
+                <p className="text-danger text-sm">{issues[0]}</p>
+              ) : null}
+            </div>
+            {current.mode === "custom" || !isNew ? (
+              <DialogFooter>
+                <Button onClick={onClose} type="button" variant="ghost">
+                  Cancelar
+                </Button>
+                <Button
+                  disabled={issues.length > 0}
+                  onClick={() => onSave(current)}
                   type="button"
                 >
-                  {mode === "custom"
-                    ? "Pregunta personalizada"
-                    : "Métrica LoadZone"}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {current.mode === "metric" && isNew ? (
-            <MetricPicker
-              draft={draft}
+                  {isNew ? "Añadir" : "Guardar"}
+                </Button>
+              </DialogFooter>
+            ) : null}
+          </div>
+          <div className="flex justify-center p-4 lg:sticky lg:top-0 lg:pt-10">
+            <QuestionnairePhonePreview
               form={current.form}
-              onPick={(key) => onSave({ ...current, item: metricItem(key) })}
+              initialStep={previewStep}
+              items={previewItems}
+              placeholder="Elige una métrica para ver cómo queda."
             />
-          ) : null}
-
-          {current.mode === "metric" && !isNew && metric ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="metric-label">Texto que ve el jugador</Label>
-              <Input
-                id="metric-label"
-                maxLength={140}
-                onChange={(event) =>
-                  setCurrent({
-                    ...current,
-                    item: { ...current.item, label: event.target.value },
-                  })
-                }
-                value={current.item.label}
-              />
-              <p className="text-text-secondary text-xs">
-                {metric.description} Escala fija {metric.min}–{metric.max}.
-              </p>
-            </div>
-          ) : null}
-
-          {current.mode === "custom" ? (
-            <CustomEditor
-              item={current.item}
-              onChange={(item) => setCurrent({ ...current, item })}
-            />
-          ) : null}
-
-          {current.mode === "custom" || !isNew ? (
-            <div className="flex items-center justify-between rounded-lg border border-border-secondary px-3 py-2.5">
-              <div>
-                <p className="font-medium text-sm text-text-primary">
-                  Obligatoria
-                </p>
-                <p className="text-text-secondary text-xs">
-                  Si no, el jugador puede saltarla.
-                </p>
-              </div>
-              <Switch
-                checked={current.item.required}
-                onCheckedChange={(required) =>
-                  setCurrent({
-                    ...current,
-                    item: { ...current.item, required },
-                  })
-                }
-              />
-            </div>
-          ) : null}
-
-          {issues.length > 0 && current.item.label.trim().length > 0 ? (
-            <p className="text-danger text-sm">{issues[0]}</p>
-          ) : null}
+          </div>
         </div>
-        {current.mode === "custom" || !isNew ? (
-          <DialogFooter>
-            <Button onClick={onClose} type="button" variant="ghost">
-              Cancelar
-            </Button>
-            <Button
-              disabled={issues.length > 0}
-              onClick={() => onSave(current)}
-              type="button"
-            >
-              {isNew ? "Añadir" : "Guardar"}
-            </Button>
-          </DialogFooter>
-        ) : null}
       </DialogContent>
     </Dialog>
   );
@@ -892,13 +1019,10 @@ export function QuestionnaireBuilder({
   }
 
   function saveEditor(state: EditorState) {
-    const list = [...draft[state.form]];
-    if (state.index === null) {
-      list.push(state.item);
-    } else {
-      list[state.index] = state.item;
-    }
-    updateForm(state.form, list);
+    updateForm(
+      state.form,
+      placeItem(draft[state.form], state.index, state.item)
+    );
     setEditor(null);
   }
 
@@ -919,264 +1043,281 @@ export function QuestionnaireBuilder({
   const nextNumber = (versions[0]?.number ?? liveNumber) + 1;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text-secondary">
-          <span className="font-medium text-text-primary">
-            Versión {liveNumber}
-          </span>{" "}
-          en uso. Los cambios no se aplican hasta que publiques.
-        </p>
-        <div className="flex items-center gap-1">
-          <span className="text-text-tertiary text-xs">Plantilla:</span>
-          {(Object.keys(PRESET_LABELS) as PresetCode[]).map((code) => (
-            <Button
-              key={code}
-              onClick={() => setPendingPreset(code)}
-              size="xs"
-              type="button"
-              variant="outline"
-            >
-              {code === "long" ? "Completa" : "Corta"}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div
-        className="grid grid-cols-2 gap-1 rounded-lg bg-bg-secondary p-1"
-        role="tablist"
-      >
-        {CHECK_IN_FORMS.map((form) => (
-          <button
-            aria-selected={activeForm === form}
-            className={cn(
-              "rounded-md px-3 py-2 font-medium text-sm transition-colors",
-              activeForm === form
-                ? "bg-bg-primary text-text-primary shadow-sm"
-                : "text-text-secondary hover:text-text-primary"
-            )}
-            key={form}
-            onClick={() => setActiveForm(form)}
-            role="tab"
-            type="button"
-          >
-            {FORM_LABELS[form]}
-            <span className="ml-1.5 text-text-tertiary text-xs">
-              {draft[form].length}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {items.length === 0 ? (
-        <div className="rounded-lg border border-border-secondary border-dashed px-4 py-6 text-center">
-          <p className="font-medium text-sm text-text-primary">Sin preguntas</p>
-          <p className="mt-1 text-text-secondary text-xs">
-            Los jugadores no tendrán que rellenar nada{" "}
-            {activeForm === "PRE" ? "antes" : "después"} de la sesión.
+    <div className="relative xl:min-h-[660px] xl:pr-[345px]">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-text-secondary">
+            <span className="font-medium text-text-primary">
+              Versión {liveNumber}
+            </span>{" "}
+            en uso. Los cambios no se aplican hasta que publiques.
           </p>
-        </div>
-      ) : (
-        <ol>
-          {items.map((item, index) => (
-            <ItemRow
-              count={items.length}
-              index={index}
-              item={item}
-              key={`${activeForm}:${item.questionKey}`}
-              onCopy={() => copyToOther(item)}
-              onEdit={() =>
-                setEditor({
-                  form: activeForm,
-                  index,
-                  mode: item.metricKey ? "metric" : "custom",
-                  item,
-                })
-              }
-              onMove={(delta) => move(index, delta)}
-              onRemove={() =>
-                updateForm(
-                  activeForm,
-                  items.filter((_, position) => position !== index)
-                )
-              }
-              otherFormHasIt={draft[OTHER_FORM[activeForm]].some(
-                (candidate) => candidate.questionKey === item.questionKey
-              )}
-            />
-          ))}
-        </ol>
-      )}
-
-      <Button
-        className="w-full"
-        onClick={() =>
-          setEditor({
-            form: activeForm,
-            index: null,
-            mode: "custom",
-            item: emptyCustom(),
-          })
-        }
-        type="button"
-        variant="outline"
-      >
-        <PlusIcon /> Añadir pregunta
-      </Button>
-
-      {changes.changed ? (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-xl border border-border-secondary bg-bg-primary/95 px-4 py-3 shadow-lg backdrop-blur">
-          <p className="min-w-0 text-sm text-text-secondary">
-            {issues.length > 0 ? (
-              <span className="text-danger">{issues[0]?.message}</span>
-            ) : (
-              "Cambios sin publicar"
-            )}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              onClick={() => {
-                setDraft(liveDraft);
-                setPresetCode(null);
-              }}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              Descartar
-            </Button>
-            <Button
-              disabled={issues.length > 0}
-              onClick={() => setPublishOpen(true)}
-              size="sm"
-              type="button"
-            >
-              Publicar versión {nextNumber}
-            </Button>
+          <div className="flex items-center gap-1">
+            <span className="text-text-tertiary text-xs">Plantilla:</span>
+            {(Object.keys(PRESET_LABELS) as PresetCode[]).map((code) => (
+              <Button
+                key={code}
+                onClick={() => setPendingPreset(code)}
+                size="xs"
+                type="button"
+                variant="outline"
+              >
+                {code === "long" ? "Completa" : "Corta"}
+              </Button>
+            ))}
           </div>
         </div>
-      ) : null}
 
-      {versions.length > 0 ? (
-        <details className="group rounded-lg border border-border-secondary px-4 py-3">
-          <summary className="cursor-pointer font-medium text-sm text-text-primary">
-            Historial de versiones ({versions.length})
-          </summary>
-          <ul className="mt-2">
-            {versions.map((version) => (
-              <li
-                className="flex items-center justify-between border-border-secondary border-t py-2 text-sm first:border-t-0"
-                key={version.id}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="font-medium text-text-primary">
-                    v{version.number}
-                  </span>
-                  {version.isLive ? (
-                    <Badge
-                      className="bg-brand/15 text-brand"
-                      variant="secondary"
-                    >
-                      En uso
-                    </Badge>
-                  ) : null}
-                  <span className="text-text-secondary">
-                    {formatDate(version.publishedAt)}
-                  </span>
-                </span>
-                <span className="text-text-secondary text-xs">
-                  {version.preCount} antes · {version.postCount} después ·{" "}
-                  {version.entryCount} check-ins
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
-      <QuestionEditorDialog
-        draft={draft}
-        onClose={() => setEditor(null)}
-        onSave={saveEditor}
-        state={editor}
-      />
-
-      <AlertDialog
-        onOpenChange={(open) => (open ? null : setPendingPreset(null))}
-        open={pendingPreset !== null}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Empezar desde la plantilla{" "}
-              {pendingPreset ? PRESET_LABELS[pendingPreset].toLowerCase() : ""}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Se sustituyen las preguntas de los dos formularios en este
-              borrador. Nada cambia para los jugadores hasta que publiques.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingPreset) {
-                  setDraft(presetDraft(pendingPreset));
-                  setPresetCode(pendingPreset);
-                }
-                setPendingPreset(null);
-              }}
+        <div
+          className="grid grid-cols-2 gap-1 rounded-lg bg-bg-secondary p-1"
+          role="tablist"
+        >
+          {CHECK_IN_FORMS.map((form) => (
+            <button
+              aria-selected={activeForm === form}
+              className={cn(
+                "rounded-md px-3 py-2 font-medium text-sm transition-colors",
+                activeForm === form
+                  ? "bg-bg-primary text-text-primary shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
+              )}
+              key={form}
+              onClick={() => setActiveForm(form)}
+              role="tab"
+              type="button"
             >
-              Usar plantilla
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {FORM_LABELS[form]}
+              <span className="ml-1.5 text-text-tertiary text-xs">
+                {draft[form].length}
+              </span>
+            </button>
+          ))}
+        </div>
 
-      <AlertDialog onOpenChange={setPublishOpen} open={publishOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Publicar versión {nextNumber}</AlertDialogTitle>
-            <AlertDialogDescription>
-              Los jugadores que ya han enviado el check-in de hoy siguen con la
-              versión {liveNumber}. El resto verá la nueva al abrir su enlace.
-              Una versión publicada no se puede editar ni reactivar, y las
-              tablas y el CSV de wellness se separan por versión.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {changes.added.length + changes.removed.length > 0 ? (
-            <div className="space-y-1 px-4 text-sm">
-              {changes.added.length > 0 ? (
-                <p>
-                  <span className="font-medium text-text-primary">
-                    Se añaden:
-                  </span>{" "}
-                  <span className="text-text-secondary">
-                    {changes.added.join(", ")}
-                  </span>
-                </p>
-              ) : null}
-              {changes.removed.length > 0 ? (
-                <p>
-                  <span className="font-medium text-text-primary">
-                    Se quitan:
-                  </span>{" "}
-                  <span className="text-text-secondary">
-                    {changes.removed.join(", ")}
-                  </span>
-                </p>
-              ) : null}
+        {items.length === 0 ? (
+          <div className="rounded-lg border border-border-secondary border-dashed px-4 py-6 text-center">
+            <p className="font-medium text-sm text-text-primary">
+              Sin preguntas
+            </p>
+            <p className="mt-1 text-text-secondary text-xs">
+              Los jugadores no tendrán que rellenar nada{" "}
+              {activeForm === "PRE" ? "antes" : "después"} de la sesión.
+            </p>
+          </div>
+        ) : (
+          <ol>
+            {items.map((item, index) => (
+              <ItemRow
+                count={items.length}
+                index={index}
+                item={item}
+                key={`${activeForm}:${item.questionKey}`}
+                onCopy={() => copyToOther(item)}
+                onEdit={() =>
+                  setEditor({
+                    form: activeForm,
+                    index,
+                    mode: item.metricKey ? "metric" : "custom",
+                    item,
+                  })
+                }
+                onMove={(delta) => move(index, delta)}
+                onRemove={() =>
+                  updateForm(
+                    activeForm,
+                    items.filter((_, position) => position !== index)
+                  )
+                }
+                otherFormHasIt={draft[OTHER_FORM[activeForm]].some(
+                  (candidate) => candidate.questionKey === item.questionKey
+                )}
+              />
+            ))}
+          </ol>
+        )}
+
+        <Button
+          className="w-full"
+          onClick={() =>
+            setEditor({
+              form: activeForm,
+              index: null,
+              mode: "custom",
+              item: emptyCustom(),
+            })
+          }
+          type="button"
+          variant="outline"
+        >
+          <PlusIcon /> Añadir pregunta
+        </Button>
+
+        {/* In flow below the list; a sticky right-hand column from xl. */}
+        <div className="flex justify-center xl:absolute xl:inset-y-0 xl:right-0 xl:block">
+          <div className="xl:sticky xl:top-24">
+            <QuestionnairePhonePreview
+              form={activeForm}
+              items={items}
+              placeholder="Sin preguntas, el jugador no verá este formulario."
+            />
+          </div>
+        </div>
+
+        {changes.changed ? (
+          <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-xl border border-border-secondary bg-bg-primary/95 px-4 py-3 shadow-lg backdrop-blur">
+            <p className="min-w-0 text-sm text-text-secondary">
+              {issues.length > 0 ? (
+                <span className="text-danger">{issues[0]?.message}</span>
+              ) : (
+                "Cambios sin publicar"
+              )}
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                onClick={() => {
+                  setDraft(liveDraft);
+                  setPresetCode(null);
+                }}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                Descartar
+              </Button>
+              <Button
+                disabled={issues.length > 0}
+                onClick={() => setPublishOpen(true)}
+                size="sm"
+                type="button"
+              >
+                Publicar versión {nextNumber}
+              </Button>
             </div>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction disabled={isPublishing} onClick={publish}>
-              {isPublishing ? "Publicando…" : "Publicar"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </div>
+        ) : null}
+
+        {versions.length > 0 ? (
+          <details className="group rounded-lg border border-border-secondary px-4 py-3">
+            <summary className="cursor-pointer font-medium text-sm text-text-primary">
+              Historial de versiones ({versions.length})
+            </summary>
+            <ul className="mt-2">
+              {versions.map((version) => (
+                <li
+                  className="flex items-center justify-between border-border-secondary border-t py-2 text-sm first:border-t-0"
+                  key={version.id}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="font-medium text-text-primary">
+                      v{version.number}
+                    </span>
+                    {version.isLive ? (
+                      <Badge
+                        className="bg-brand/15 text-brand"
+                        variant="secondary"
+                      >
+                        En uso
+                      </Badge>
+                    ) : null}
+                    <span className="text-text-secondary">
+                      {formatDate(version.publishedAt)}
+                    </span>
+                  </span>
+                  <span className="text-text-secondary text-xs">
+                    {version.preCount} antes · {version.postCount} después ·{" "}
+                    {version.entryCount} check-ins
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+
+        <QuestionEditorDialog
+          draft={draft}
+          onClose={() => setEditor(null)}
+          onSave={saveEditor}
+          state={editor}
+        />
+
+        <AlertDialog
+          onOpenChange={(open) => (open ? null : setPendingPreset(null))}
+          open={pendingPreset !== null}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Empezar desde la plantilla{" "}
+                {pendingPreset
+                  ? PRESET_LABELS[pendingPreset].toLowerCase()
+                  : ""}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Se sustituyen las preguntas de los dos formularios en este
+                borrador. Nada cambia para los jugadores hasta que publiques.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (pendingPreset) {
+                    setDraft(presetDraft(pendingPreset));
+                    setPresetCode(pendingPreset);
+                  }
+                  setPendingPreset(null);
+                }}
+              >
+                Usar plantilla
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog onOpenChange={setPublishOpen} open={publishOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Publicar versión {nextNumber}</AlertDialogTitle>
+              <AlertDialogDescription>
+                Los jugadores que ya han enviado el check-in de hoy siguen con
+                la versión {liveNumber}. El resto verá la nueva al abrir su
+                enlace. Una versión publicada no se puede editar ni reactivar, y
+                las tablas y el CSV de wellness se separan por versión.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {changes.added.length + changes.removed.length > 0 ? (
+              <div className="space-y-1 px-4 text-sm">
+                {changes.added.length > 0 ? (
+                  <p>
+                    <span className="font-medium text-text-primary">
+                      Se añaden:
+                    </span>{" "}
+                    <span className="text-text-secondary">
+                      {changes.added.join(", ")}
+                    </span>
+                  </p>
+                ) : null}
+                {changes.removed.length > 0 ? (
+                  <p>
+                    <span className="font-medium text-text-primary">
+                      Se quitan:
+                    </span>{" "}
+                    <span className="text-text-secondary">
+                      {changes.removed.join(", ")}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction disabled={isPublishing} onClick={publish}>
+                {isPublishing ? "Publicando…" : "Publicar"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }

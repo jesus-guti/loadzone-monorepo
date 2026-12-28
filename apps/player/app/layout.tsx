@@ -42,7 +42,7 @@ type RootLayoutProperties = {
 
 const RootLayout = ({ children }: RootLayoutProperties) => (
   <html
-    className={cn(fonts, cromoInstrument.variable)}
+    className={cn("player-theme", fonts, cromoInstrument.variable)}
     lang="es"
     suppressHydrationWarning
   >
