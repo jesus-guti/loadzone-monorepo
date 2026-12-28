@@ -19,9 +19,6 @@ export type ExpectedDayRecord = {
 export const STREAK_RULES_START = "2026-09-28";
 export const LIFESAVER_WEEK_END = "2026-10-04";
 
-export const STREAK_APOLOGY_COPY =
-  "Perdona: la racha se cortaba mal y ya está corregida. Solo cuentan los días con sesión. Si te saltas uno, tienes el día siguiente para rellenarlo y la racha sigue. Si no, bajas 2. No vuelves a cero. Del 28 de septiembre al 4 de octubre, si fallas, no pierdes racha.";
-
 export type RecoverableStreakInput = {
   readonly expectedDays: readonly ExpectedDayRecord[];
   readonly longestStreak: number;
@@ -94,10 +91,6 @@ export function formatGraceSessionDate(isoDate: string): string {
     month: "long",
     timeZone: "UTC",
   }).format(civilDateToUtcMidnight(isoDate));
-}
-
-export function shouldShowStreakApology(acknowledged: boolean): boolean {
-  return !acknowledged;
 }
 
 export function graceNoteCopy(sessionDate: string): string {

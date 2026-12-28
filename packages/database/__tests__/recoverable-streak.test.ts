@@ -9,8 +9,6 @@ import {
   isDayObligationsComplete,
   isInjuryActiveOnDay,
   resolveDayObligations,
-  STREAK_APOLOGY_COPY,
-  shouldShowStreakApology,
   shouldSkipWellnessReminderForInjury,
   toCivilDateString,
 } from "../recoverable-streak";
@@ -277,14 +275,7 @@ describe("computeRecoverableStreak", () => {
   });
 });
 
-describe("streak apology and grace note", () => {
-  it("shows the apology until it is acknowledged", () => {
-    expect(shouldShowStreakApology(false)).toBe(true);
-    expect(shouldShowStreakApology(true)).toBe(false);
-    expect(STREAK_APOLOGY_COPY).toContain("bajas 2");
-    expect(STREAK_APOLOGY_COPY).toContain("No vuelves a cero");
-  });
-
+describe("grace note", () => {
   it("names the date and distinguishes lifesaver from a −2 miss", () => {
     expect(graceNoteCopy("2026-10-04")).toContain("4 de octubre");
     expect(graceNoteCopy("2026-10-04")).toContain("no pierdes racha");

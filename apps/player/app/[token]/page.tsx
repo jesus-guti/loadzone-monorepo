@@ -147,7 +147,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       imageUrl: true,
       currentStreak: true,
       streakSeasonId: true,
-      streakApologyAcknowledgedAt: true,
       teamId: true,
       dateOfBirth: true,
       ageBandOverride: true,
@@ -334,7 +333,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
           : null
       }
       shirtNumber={player.shirtNumber}
-      showStreakApology={player.streakApologyAcknowledgedAt === null}
       teammateStreaks={teammateStreaks}
       teamName={player.team.name}
       todayCivil={todayCivil}
