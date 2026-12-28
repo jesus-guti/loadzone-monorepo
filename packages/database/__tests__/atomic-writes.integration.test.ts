@@ -12,8 +12,10 @@ import {
 import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
 import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
 import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
+import { catapultCsv } from "../../football-data/__tests__/catapult-fixture";
 import { changePlayerInjuries } from "../change-player-injuries";
 import { ensureLiveQuestionnaireVersion } from "../check-in-questionnaire-store";
+import { previewCatapultImport, replaceCatapultImport } from "../external-load";
 import { type Prisma, PrismaClient } from "../generated/client";
 import { playerHasActiveInjury } from "../injury-status";
 import { recomputeAndPersistPlayerStreak } from "../recompute-player-streak";
@@ -876,4 +878,181 @@ it("marks the player injured when an injury overlaps a status edit", async () =>
   });
   await overlapping;
   expect(await state()).toEqual({ status: "INJURED", injuries: 1 });
+});
+
+const heartRateKey = /\bhr\b|heart rate|red zone/i;
+
+it("stores confirmed Catapult splits and atomically replaces them using team aliases", async () => {
+  const slug = randomUUID();
+  cleanup(async () => {
+    await db.club.delete({ where: { slug } });
+  });
+  const club = await db.club.create({ data: { name: "Fixture Club", slug } });
+  const luma = await db.player.create({
+    data: {
+      name: "Luma Fable",
+      team: { create: { name: "Fable XI", clubId: club.id } },
+    },
+  });
+  const tavi = await db.player.create({
+    data: { name: "Tavi Quartz", teamId: luma.teamId },
+  });
+  const other = await db.player.create({
+    data: {
+      name: "Luma Fable",
+      team: { create: { name: "Quartz XI", clubId: club.id } },
+    },
+  });
+  const session = await db.teamSession.create({
+    data: {
+      teamId: luma.teamId,
+      clubId: club.id,
+      title: "Fixture Match",
+      type: "MATCH",
+      startsAt: new Date("2023-03-15T09:00:00Z"),
+      endsAt: new Date("2023-03-15T11:00:00Z"),
+      timezone: "UTC",
+      durationMinutes: 120,
+      attendance: {
+        create: [
+          { playerId: luma.id, minutesPlayed: 64 },
+          { playerId: tavi.id, minutesPlayed: 0 },
+        ],
+      },
+    },
+  });
+  const input = {
+    teamSessionId: session.id,
+    teamId: luma.teamId,
+    text: catapultCsv,
+    confirmations: [],
+  };
+  const confirmation = { csvName: "Luma Fable", playerId: luma.id };
+  const confirmTavi = { csvName: "Tavi Quartz", playerId: tavi.id };
+  const preview = await previewCatapultImport(db, input);
+  expect(preview).toHaveLength(12);
+  expect(preview.slice(0, 2)).toEqual([
+    { csvName: "Luma Fable", status: "suggested", suggestedPlayerId: luma.id },
+    { csvName: "Tavi Quartz", status: "suggested", suggestedPlayerId: tavi.id },
+  ]);
+  await expect(replaceCatapultImport(db, input)).rejects.toThrow(
+    "Confirm at least one"
+  );
+  await expect(
+    replaceCatapultImport(db, { ...input, teamId: other.teamId })
+  ).rejects.toThrow("Team session not found");
+  await expect(
+    replaceCatapultImport(db, {
+      ...input,
+      confirmations: [{ ...confirmation, playerId: other.id }],
+    })
+  ).rejects.toThrow("Invalid or duplicated Catapult player confirmation");
+  await expect(
+    replaceCatapultImport(db, {
+      ...input,
+      confirmations: [confirmation, { ...confirmTavi, playerId: luma.id }],
+    })
+  ).rejects.toThrow("same player");
+  expect(await db.playerAlias.count()).toBe(0);
+  expect(await db.externalLoad.count()).toBe(0);
+
+  await expect(
+    replaceCatapultImport(db, { ...input, confirmations: [confirmation] })
+  ).resolves.toEqual({
+    savedPlayerIds: [luma.id],
+    excludedNames: preview.slice(1).map(({ csvName }) => csvName),
+  });
+  const readLoads = () =>
+    db.externalLoad.findMany({
+      where: { teamSessionId: session.id },
+      orderBy: [{ playerId: "asc" }, { split: "asc" }],
+    });
+  const initial = await readLoads();
+  expect(initial.map(({ split }) => split)).toEqual([
+    "1st.half",
+    "2nd.half",
+    "all",
+  ]);
+  expect(initial[2]).toMatchObject({
+    provider: "catapult",
+    playerId: luma.id,
+    hsrZones: [4, 5],
+    distanceM: 10_123.4,
+    hsrM: 154,
+    minutesPlayed: 64,
+    recordingSeconds: 5432,
+    otherMetrics: {
+      date: "2023-03-15",
+      sessionTitle: "Fable XI v Quartz XI",
+      tags: "game",
+      "Sprint Distance (m)": 209.25,
+      Impacts: 32,
+    },
+  });
+  expect(JSON.stringify(initial)).not.toMatch(heartRateKey);
+  const next = { ...input, text: catapultCsv.replace("10.1234", "6.7") };
+  expect((await previewCatapultImport(db, next)).slice(0, 2)).toMatchObject([
+    { status: "confirmed", suggestedPlayerId: luma.id },
+    { status: "suggested", suggestedPlayerId: tavi.id },
+  ]);
+  await expect(
+    replaceCatapultImport(db, { ...next, confirmations: [confirmTavi] })
+  ).rejects.toThrow("Explicit minutes are required");
+  await expect(
+    replaceCatapultImport(
+      {
+        $transaction: (write) =>
+          db.$transaction(async (tx) => {
+            await write(tx);
+            throw new Error("injected Catapult replacement failure");
+          }),
+      },
+      {
+        ...next,
+        confirmations: [confirmTavi],
+        minutesOverrides: [{ playerId: tavi.id, minutesPlayed: 33 }],
+      }
+    )
+  ).rejects.toThrow("injected Catapult replacement failure");
+  expect(await readLoads()).toEqual(initial);
+  expect(
+    await db.playerAlias.findMany({ where: { teamId: luma.teamId } })
+  ).toEqual([
+    {
+      teamId: luma.teamId,
+      provider: "catapult",
+      normalizedName: "LUMA FABLE",
+      playerId: luma.id,
+    },
+  ]);
+  await replaceCatapultImport(db, {
+    ...next,
+    minutesOverrides: [{ playerId: luma.id, minutesPlayed: 55 }],
+  });
+  expect(
+    (await readLoads()).map(({ split, distanceM, minutesPlayed }) => [
+      split,
+      distanceM,
+      minutesPlayed,
+    ])
+  ).toEqual([
+    ["1st.half", 5234.5, 55],
+    ["2nd.half", 4888.9, 55],
+    ["all", 6700, 55],
+  ]);
+  const partial = {
+    ...input,
+    text: catapultCsv.replaceAll("Luma Fable", "Lúma Fable"),
+  };
+  await replaceCatapultImport(db, {
+    ...partial,
+    confirmations: [confirmTavi],
+    minutesOverrides: [{ playerId: tavi.id, minutesPlayed: 33 }],
+  });
+  expect(await readLoads()).toHaveLength(6);
+  await replaceCatapultImport(db, {
+    ...partial,
+    text: partial.text.split("\n").slice(0, 5).join("\n"),
+  });
+  expect(await readLoads()).toEqual(initial);
 });

@@ -504,6 +504,7 @@ model Team {
   club                       Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
   seasons                    Season[]
   players                    Player[]
+  playerAliases              PlayerAlias[]
   memberships                MembershipTeam[]
   sessions                   TeamSession[]
   forms                      FormAssignment[]
@@ -565,6 +566,8 @@ model Player {
   subsIn                      MatchSubstitution[]        @relation("SubIn")
   excusedAbsences             ExcusedAbsence[]
   physicalTestResults         PhysicalTestResult[]
+  externalLoads               ExternalLoad[]
+  aliases                     PlayerAlias[]
   status                      PlayerStatus               @default(AVAILABLE)
   isArchived                  Boolean                    @default(false)
   currentStreak               Int                        @default(0)
@@ -757,11 +760,47 @@ model TeamSession {
   exercises             SessionExercise[]
   attendance            SessionAttendance[]
   physicalTests         SessionPhysicalTest[]
+  externalLoads         ExternalLoad[]
 
   @@index([createdByMembershipId])
   @@index([clubId, startsAt])
   @@index([teamId, startsAt])
   @@index([seriesId])
+}
+
+model ExternalLoad {
+  teamSessionId       String
+  playerId            String
+  split               String
+  provider            String
+  hsrZones            Int[]
+  minutesPlayed       Int
+  distanceM           Float
+  playerLoad          Float
+  hsrM                Float
+  zone5M              Float
+  accelerationsOver3  Int
+  decelerationsOver3  Int
+  topSpeedKmh         Float
+  recordingSeconds    Int
+  otherMetrics        Json
+  teamSession         TeamSession @relation(fields: [teamSessionId], references: [id], onDelete: Cascade)
+  player              Player      @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([teamSessionId, playerId, split])
+  @@index([playerId])
+}
+
+model PlayerAlias {
+  teamId         String
+  provider       String
+  normalizedName String
+  playerId       String
+  team           Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  player         Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, provider, normalizedName])
+  @@index([playerId])
 }
 
 /// A Physical Test staff plan to take in a Session.
