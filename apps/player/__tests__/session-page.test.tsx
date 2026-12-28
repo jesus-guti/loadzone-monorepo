@@ -9,9 +9,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/player-token",
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock("../app/[token]/actions/acknowledge-streak-apology", () => ({
-  acknowledgeStreakApology: vi.fn(),
-}));
 vi.mock("@repo/streak-cromo", () => ({ StreakCromo: () => null }));
 vi.mock("../app/[token]/components/racha-sheet", () => ({
   RachaSheet: () => null,
@@ -58,7 +55,6 @@ const props: ComponentProps<typeof SessionPage> = {
   rachaWeekSessionCount: 0,
   todayCivil: today,
   graceNote: null,
-  showStreakApology: false,
 };
 
 function openPreSessionEdit(date: string) {

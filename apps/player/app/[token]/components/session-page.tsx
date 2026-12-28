@@ -4,7 +4,6 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/CalendarBlank";
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
 import type { PlayingPosition } from "@repo/database/playing-position";
-import { STREAK_APOLOGY_COPY } from "@repo/database/recoverable-streak";
 import { Button } from "@repo/design-system/components/button";
 import {
   Sheet,
@@ -25,7 +24,6 @@ import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
-import { acknowledgeStreakApology } from "../actions/acknowledge-streak-apology";
 import { toFocusAgeBand } from "../lib/age-band";
 import type { PlayerFormTemplate } from "../lib/check-in-types";
 import {
@@ -97,7 +95,6 @@ type SessionPageProperties = {
   /** Team-timezone civil today (YYYY-MM-DD). */
   readonly todayCivil: string;
   readonly graceNote: string | null;
-  readonly showStreakApology: boolean;
 };
 
 function formatShortDate(value: Date): string {
@@ -145,7 +142,6 @@ export function SessionPage({
   rachaWeekSessionCount,
   todayCivil,
   graceNote,
-  showStreakApology,
 }: SessionPageProperties) {
   const focusAgeBand = toFocusAgeBand(ageBand);
   const router = useRouter();
@@ -156,7 +152,6 @@ export function SessionPage({
     serverStreak: currentStreak,
   });
   const [painAlertOpen, setPainAlertOpen] = useState(false);
-  const [apologyDismissed, setApologyDismissed] = useState(false);
 
   if (day.date !== date) {
     setDay({ date, serverStreak: currentStreak });
@@ -181,7 +176,6 @@ export function SessionPage({
   const editingPost = day.editing === "post";
   const streakCount = day.streakCount ?? currentStreak;
   const streakRestarted = day.streakRestarted ?? false;
-  const apologyVisible = showStreakApology && !apologyDismissed;
   const isTodaySelected = date === todayCivil;
 
   const handlePreComplete = useCallback(
@@ -319,29 +313,6 @@ export function SessionPage({
             />
           </div>
         </div>
-
-        {apologyVisible ? (
-          <div className="space-y-3 rounded-2xl bg-bg-secondary px-4 py-3">
-            <p className="text-sm text-text-primary">{STREAK_APOLOGY_COPY}</p>
-            <Button
-              className="min-h-12"
-              onClick={() => {
-                setApologyDismissed(true);
-                startTransition(async () => {
-                  try {
-                    const { ok } = await acknowledgeStreakApology(token);
-                    setApologyDismissed(ok);
-                  } catch {
-                    setApologyDismissed(false);
-                  }
-                });
-              }}
-              type="button"
-            >
-              Entendido
-            </Button>
-          </div>
-        ) : null}
 
         {graceNote ? (
           <p className="text-sm text-text-secondary">{graceNote}</p>
