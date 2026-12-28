@@ -24,6 +24,7 @@
     "./pain-alert": "./pain-alert.ts",
     "./change-player-injuries": "./change-player-injuries.ts",
     "./staff-identity": "./staff-identity.ts",
+    "./player-google": "./player-google.ts",
     "./legacy-body-part-map": "./legacy-body-part-map.ts",
     "./keys": "./keys.ts",
     "./e2e-client": "./e2e-client.ts",

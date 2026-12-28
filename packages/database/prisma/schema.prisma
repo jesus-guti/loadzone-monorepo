@@ -542,6 +542,7 @@ model Player {
   teamId                      String
   team                        Team                       @relation(fields: [teamId], references: [id], onDelete: Cascade)
   user                        User?                      @relation("PlayerUser", fields: [userId], references: [id], onDelete: SetNull)
+  googleIdentity              PlayerGoogleIdentity?
   /// Calendar date of birth; age is resolved in Team.timezone against effective Age Band policy.
   dateOfBirth                 DateTime?                  @db.Date
   /// Manual Age Band override when DOB is unknown or category exceptions apply.
@@ -585,6 +586,13 @@ model Player {
   @@index([teamId])
   @@index([token])
   @@index([streakSeasonId])
+}
+
+model PlayerGoogleIdentity {
+  playerId String @id
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  subject  String @unique
+  clubId   String
 }
 
 /// The attempts of one Player, test and civil day. The result is their mean. Not Season scoped.
