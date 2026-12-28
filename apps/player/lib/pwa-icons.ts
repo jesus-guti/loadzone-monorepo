@@ -18,6 +18,5 @@ export function resolvePlayerPwaIcons(input: {
     team: input.team,
     club: input.club,
     secret: env.PWA_ICON_PATH_SECRET,
-    publicBaseUrl: env.PWA_BLOB_PUBLIC_BASE_URL,
   }).urls;
 }

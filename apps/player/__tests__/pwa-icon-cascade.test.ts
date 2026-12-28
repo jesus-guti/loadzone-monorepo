@@ -16,11 +16,10 @@ describe("player PWA icon cascade contract", () => {
       team: { id: "team_1", logoUrl: null },
       club: { id: "club_raw_id", logoUrl: "logo" },
       secret: "test-pwa-secret",
-      publicBaseUrl: "https://cdn.example",
     });
 
     expect(resolved.source).toBe("club");
     expect(resolved.urls.icon192).not.toContain("club_raw_id");
-    expect(resolved.urls.icon192).toContain("/pwa-icons/c/");
+    expect(resolved.urls.icon192).toContain("/pwa-icons/club/");
   });
 });

@@ -43,7 +43,6 @@
     "seed-age-band-qa": "tsx ./scripts/seed-age-band-qa.ts",
     "demo-club:seed": "tsx ./scripts/demo-club/seed.ts",
     "demo-club:teardown": "tsx ./scripts/demo-club/teardown.ts",
-    "backfill-org-media": "tsx --conditions=react-server ./scripts/backfill-org-media.cts",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
     "test": "NODE_ENV=test vitest run --exclude __tests__/atomic-writes.integration.test.ts"

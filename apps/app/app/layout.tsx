@@ -8,7 +8,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  manifest: "/manifest.json",
   icons: {
     icon: "/brand/mark.svg",
     apple: [
@@ -28,6 +27,13 @@ type RootLayoutProperties = {
 
 const RootLayout = ({ children }: RootLayoutProperties) => (
   <html className={fonts} lang="es" suppressHydrationWarning>
+    <head>
+      <link
+        crossOrigin="use-credentials"
+        href="/manifest.json"
+        rel="manifest"
+      />
+    </head>
     <body className="bg-bg-primary text-text-primary antialiased">
       <DesignSystemProvider>
         <AuthProvider

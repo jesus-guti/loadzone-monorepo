@@ -6,10 +6,15 @@ import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 const consumers = {
-  "apps/app": ["shared", "image-prepare", "image-validation"],
-  "apps/player": ["shared"],
+  "apps/app": [
+    "shared",
+    "image-prepare",
+    "image-validation",
+    "pwa-icon-response",
+  ],
+  "apps/player": ["shared", "pwa-icon-response"],
   "packages/auth": ["shared"],
-  "packages/database": ["shared", "pwa-icon-publish"],
+  "packages/database": ["shared"],
 };
 
 for (const [workspace, leaves] of Object.entries(consumers)) {

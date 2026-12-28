@@ -11,6 +11,19 @@ This document is the **implementation-ready** contract for branded install icons
 
 ---
 
+## 0. Changed by JES-253
+
+This section overrides the JES-91, JES-93 and JES-95 locks in §2, and §3 to §7 and §9 where they conflict.
+
+- Icons are **rendered on request** from the private logo. Nothing is generated at upload, so a club that already has a logo needs no backfill.
+- Each app serves its own icons at `/pwa-icons/{club|team}/{opaqueHash}/{filename}`. The route needs no session, because OS installers fetch without cookies. It returns only the generated PNG.
+- `opaqueHash = hex( HMAC-SHA256(PWA_ICON_PATH_SECRET, `${kind}:${entityId}:${logoPathname}`) ).slice(0, 32)`. Each upload gets a new `logoPathname`, so each logo gets new icon URLs. A URL for a replaced logo returns 404.
+- The CDN and the browser cache each icon for one day.
+- The public store `loadzone-pwa-icons`, `PWA_BLOB_READ_WRITE_TOKEN` and `PWA_BLOB_PUBLIC_BASE_URL` are no longer used. Both apps need `BLOB_READ_WRITE_TOKEN` and `PWA_ICON_PATH_SECRET`.
+- iOS home-screen icons still do not refresh. The user must delete the shortcut and add it again.
+
+---
+
 ## 1. Purpose & destination
 
 When a Player opens their token URL and adds LoadZone to the home screen (or views the tab), the launcher / favicon should show the **Club or Team crest** on an ambient gradient derived from that logo — not the generic LoadZone mark — whenever branded variants exist.

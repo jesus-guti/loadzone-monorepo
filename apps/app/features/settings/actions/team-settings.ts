@@ -3,10 +3,6 @@
 import { database, Prisma } from "@repo/database";
 import { ensureBaseFormTemplates } from "@repo/database/bootstrap";
 import { buildObjectKey, deleteObject, uploadImage } from "@repo/storage";
-import {
-  tryDeleteOrgPwaIcons,
-  tryPublishOrgPwaIcons,
-} from "@repo/storage/pwa-icon-publish";
 import { UserFacingError } from "@repo/user-facing-error";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -295,8 +291,6 @@ export async function updateClubBranding(
       throw new UserFacingError("Selecciona una imagen válida.");
     }
 
-    const logoBytes = Buffer.from(await file.arrayBuffer());
-
     const currentClub = await database.club.findUnique({
       where: { id: staffContext.club.id },
       select: {
@@ -324,12 +318,6 @@ export async function updateClubBranding(
       data: {
         logoUrl: imageUpload.url,
       },
-    });
-
-    await tryPublishOrgPwaIcons({
-      kind: "club",
-      entityId: currentClub.id,
-      logoBytes,
     });
 
     revalidatePath("/settings/club");
@@ -385,8 +373,6 @@ export async function clearClubBrandingLogo(): Promise<ClubBrandingResult> {
         logoUrl: null,
       },
     });
-
-    await tryDeleteOrgPwaIcons("club", currentClub.id);
 
     revalidatePath("/settings/club");
     revalidatePath("/settings");

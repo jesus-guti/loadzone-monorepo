@@ -176,11 +176,11 @@ export function ClubSettingsForm({
             {clubName}
           </p>
         </SettingsRow>
-        {canEdit ? null : (
-          <p className="pt-2 text-text-secondary text-xs">
-            Solo los coordinadores pueden actualizar el logo del club.
-          </p>
-        )}
+        <p className="pt-2 text-text-secondary text-xs">
+          {canEdit
+            ? "Si cambias el logo, en iPhone hay que borrar LoadZone de la pantalla de inicio y volver a añadirlo para ver el icono nuevo. En Android suele actualizarse solo en unos días."
+            : "Solo los coordinadores pueden actualizar el logo del club."}
+        </p>
       </SettingsSection>
 
       <PrimerosPasosReopenSection clubId={clubId} userId={userId} />

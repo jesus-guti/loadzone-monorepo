@@ -27,6 +27,8 @@ vi.mock("@repo/design-system/components/avatar", () => ({
   AvatarImage: "img",
 }));
 
+const IPHONE_NOTICE =
+  /en iPhone hay que borrar LoadZone de la pantalla de inicio/;
 const props = {
   userId: "user",
   clubId: "club",
@@ -36,6 +38,15 @@ const props = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it("tells only editors that iPhone shortcuts must be added again", () => {
+  const view = render(<ClubSettingsForm {...props} clubLogoUrl={null} />);
+  expect(screen.queryAllByText(IPHONE_NOTICE)).toHaveLength(1);
+  view.rerender(
+    <ClubSettingsForm {...props} canEdit={false} clubLogoUrl={null} />
+  );
+  expect(screen.queryAllByText(IPHONE_NOTICE)).toHaveLength(0);
 });
 
 it("rolls a rejected preview back and respects later server logo changes", async () => {
