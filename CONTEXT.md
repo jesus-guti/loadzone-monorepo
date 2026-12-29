@@ -21,11 +21,11 @@ A dated work or competition window for one team; frames daily entries and aggreg
 _Avoid_: “Campaign” unless product copy standardises it over **Season**.
 
 **Player**:
-A person on a team roster who submits wellness check-ins. May link to a **User** account or operate via the player’s public access token (do not confuse that token with push subscriptions). Primary daily operator of `apps/player` across all **Age Bands**.
+A person on a team roster who submits wellness check-ins. May link to a **User** account or operate via the player’s public access token (do not confuse that token with push subscriptions) or via a Google account linked to that Player. Primary daily operator of `apps/player` across all **Age Bands**.
 _Avoid_: “User” when you only mean the roster record—that is **Player**.
 
 **User**:
-A login identity for the staff app. Distinct from **Player** (roster) and from **Guardian**. Email is the stable login identifier; only a **Super Admin** may change it. A User may hold one or more Club **Memberships**. Player and Guardian logins are out of this vocabulary until product work lands.
+A login identity for the staff app. Distinct from **Player** (roster) and from **Guardian**. Email is the stable login identifier; only a **Super Admin** may change it. A User may hold one or more Club **Memberships**. A Player’s linked Google account opens only that Player in `apps/player` and never creates a User. Guardian logins are out of this vocabulary until product work lands.
 _Avoid_: Calling a Coordinator or staff person “Admin”; “account” when you mean **User** or **Membership**; self-serve email change in this wave.
 
 **Membership**:
@@ -303,7 +303,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 ## Flagged ambiguities
 
 - **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has team minutes plus optional per-player exceptions, edited in the session sheet with ±1 and ±5 and an exact typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter) and each **Substitution** (a sending-off is an exit with no entry; changes are minutes 1–90). Anyone still on at minute 90 receives the five minutes that take a full appearance to 95. **Team day minutes** is the shared duration on a training-only day (80 when not logged) and 95 per match on any day that has a match; it ignores per-player exceptions. Rulings recorded 2026-10-15 and revised 2026-12-13: hand-typed match minutes stay until a lineup is saved; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum to 190. Stoppage, extra time, and the minutes-prompt hour are not edited on the minutes screen. The prompt stays at the team default (20:00) until a later issue. Revised 2026-12-23: a training has team minutes plus optional per-player exceptions; the exception wins in player sRPE; **Team day minutes** keeps using the team minutes.
-- **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. Player/Guardian Users remain deferred.
+- **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. A Player who signs in with Google still has no User. Player/Guardian Users remain deferred.
 - Public staff signup (first Coordinator creates a Club) is deferred. A person who is not yet a **User** joins only via **Staff Invitation**. A **Super Admin** may attach an existing User immediately (**Operator Membership**), including as the first Coordinator of a new Club. Operator bootstrap of Super Admin remains.
 - **Guardian** auth/linkage and **Excused Absence** request workflow remain deferred product decisions — do not invent them here. Care-slice field allow-list: graduated in JES-49 (`GuardianCareSlice` in `@repo/database/care-alerts`; resolution under `.scratch/jes-49-care-allow-list/`).
 - **Age Band** is postponed in product UI and `resolveAgeBandPolicy`; persistence fields remain for a later restore.

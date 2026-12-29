@@ -22,7 +22,7 @@ import {
 import { cn } from "@repo/design-system/lib/utils";
 import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { toFocusAgeBand } from "../lib/age-band";
 import type { PlayerFormTemplate } from "../lib/check-in-types";
@@ -46,6 +46,8 @@ import { RachaSheet } from "./racha-sheet";
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
 
 type SessionPageProperties = {
+  readonly accountControls?: ReactNode;
+  readonly notice?: ReactNode;
   readonly token: string;
   readonly playerName: string;
   readonly teamName: string;
@@ -119,6 +121,8 @@ type SessionDayState = {
 };
 
 export function SessionPage({
+  accountControls,
+  notice,
   token,
   playerName,
   teamName,
@@ -357,6 +361,8 @@ export function SessionPage({
         ) : null}
       </header>
 
+      {notice}
+
       {showCelebration ? (
         <div className="space-y-6">
           <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
@@ -561,6 +567,7 @@ export function SessionPage({
           </SheetContent>
         </Sheet>
         <p className="mt-2 text-[11px] text-text-tertiary">{teamName}</p>
+        {accountControls}
       </footer>
     </div>
   );

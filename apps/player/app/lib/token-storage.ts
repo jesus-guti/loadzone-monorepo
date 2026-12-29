@@ -1,11 +1,12 @@
 "use client";
 
+import { PLAYER_TOKEN_COOKIE } from "@/lib/player-cookies";
+
 const STORAGE_KEY = "loadzone:player-token";
-const COOKIE_NAME = "lz_player_token";
 
 function readCookie(): string | null {
   const match = document.cookie.match(
-    new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`)
+    new RegExp(`(?:^|; )${PLAYER_TOKEN_COOKIE}=([^;]*)`)
   );
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -17,7 +18,7 @@ function writeToken(token: string | null): void {
   const maxAge = token === null ? 0 : 60 * 60 * 24 * 365;
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all supported browsers (older iOS Safari)
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(token ?? "")}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+  document.cookie = `${PLAYER_TOKEN_COOKIE}=${encodeURIComponent(token ?? "")}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
   try {
     if (token === null) {
       localStorage.removeItem(STORAGE_KEY);

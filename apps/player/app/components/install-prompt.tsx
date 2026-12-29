@@ -167,8 +167,8 @@ export function InstallPrompt() {
                       <li className="pl-1">Confirma tocando Añadir.</li>
                     </ol>
                     <p>
-                      El icono se guardará con tu enlace personal, así no
-                      tendrás que buscarlo cada vez.
+                      El icono abrirá tu ficha directamente, así no tendrás que
+                      buscar el enlace cada vez.
                     </p>
                   </div>
                 ) : (
@@ -190,8 +190,8 @@ export function InstallPrompt() {
                       </li>
                     </ol>
                     <p>
-                      El icono se guardará con tu enlace personal, así no
-                      tendrás que buscarlo cada vez.
+                      El icono abrirá tu ficha directamente, así no tendrás que
+                      buscar el enlace cada vez.
                     </p>
                   </div>
                 )}

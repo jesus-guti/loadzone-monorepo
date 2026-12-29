@@ -1,5 +1,4 @@
-const CACHE_NAME = "loadzone-v1";
-const STATIC_ASSETS = ["/"];
+const CACHE_NAME = "loadzone-v2";
 const TOKEN_STORE = "player-token";
 
 async function getStoredToken() {
@@ -18,21 +17,21 @@ async function getStoredToken() {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
   event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "SET_TOKEN" && event.data.token) {
+  if (event.data?.type === "SET_TOKEN") {
+    const { token } = event.data;
     event.waitUntil(
       openIndexedDB().then((db) => {
         const tx = db.transaction(TOKEN_STORE, "readwrite");
-        tx.objectStore(TOKEN_STORE).put({
-          id: "token",
-          value: event.data.token,
-        });
+        const store = tx.objectStore(TOKEN_STORE);
+        if (token) {
+          store.put({ id: "token", value: token });
+        } else {
+          store.delete("token");
+        }
       })
     );
   }
@@ -60,7 +59,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (request.url.includes("/_next/")) {
+  if (new URL(request.url).pathname.startsWith("/_next/")) {
     const loopback =
       self.location.hostname === "localhost" ||
       self.location.hostname === "127.0.0.1";
@@ -116,10 +115,11 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     getStoredToken().then((token) => {
       const url = token && dataUrl === "/" ? `/${token}` : dataUrl;
+      const { pathname } = new URL(url, self.location.origin);
 
       return self.clients.matchAll({ type: "window" }).then((clients) => {
         for (const client of clients) {
-          if (client.url.includes(url) && "focus" in client) {
+          if (new URL(client.url).pathname === pathname && "focus" in client) {
             return client.focus();
           }
         }
