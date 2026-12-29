@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
-import { newSessionHref, parseTestKind } from "@/features/physical-tests/url";
 import { SessionForm } from "@/features/sessions";
 import { parseYmd } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ date?: string; test?: string | string[] }>;
+  searchParams: Promise<{ date?: string }>;
 };
 
 const DEFAULT_START_HOUR = 18;
@@ -35,19 +34,12 @@ const NewSessionPage = async ({
     notFound();
   }
 
-  const { date, test } = await searchParams;
-  const plannedTest = parseTestKind(test);
+  const { date } = await searchParams;
   if (!(date && parseYmd(date))) {
-    redirect(newSessionHref(plannedTest, formatYmd(defaultDay())));
+    redirect(`/sessions/new?date=${formatYmd(defaultDay())}`);
   }
 
-  return (
-    <SessionForm
-      date={date}
-      defaultTests={plannedTest ? [plannedTest] : []}
-      defaultTime={`${DEFAULT_START_HOUR}:00`}
-    />
-  );
+  return <SessionForm date={date} defaultTime={`${DEFAULT_START_HOUR}:00`} />;
 };
 
 export default NewSessionPage;

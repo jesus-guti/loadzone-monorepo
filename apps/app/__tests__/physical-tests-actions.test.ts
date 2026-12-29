@@ -6,6 +6,7 @@ const stubs = vi.hoisted(() => ({
   playerFindFirst: vi.fn(),
   upsert: vi.fn(),
   deleteMany: vi.fn(),
+  resultFindFirst: vi.fn(),
   sessionFindFirst: vi.fn(),
   planUpsert: vi.fn(),
   planDeleteMany: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("@repo/database", () => ({
     physicalTestResult: {
       upsert: stubs.upsert,
       deleteMany: stubs.deleteMany,
+      findFirst: stubs.resultFindFirst,
     },
     teamSession: { findFirst: stubs.sessionFindFirst },
     sessionPhysicalTest: {
@@ -36,9 +38,10 @@ import {
 } from "@/features/physical-tests/actions";
 
 const input = {
+  sessionId: "session-1",
+  date: "2026-12-23",
   playerId: "player-1",
   kind: "CMJ",
-  date: "2026-12-23",
   attempts: [34.5, 35],
 } satisfies Parameters<typeof savePhysicalTestResult>[0];
 
@@ -57,9 +60,13 @@ beforeEach(() => {
     activeTeam: { id: "team-1", timezone: "Europe/Madrid" },
   });
   stubs.playerFindFirst.mockResolvedValue({ id: "player-1" });
+  stubs.sessionFindFirst.mockResolvedValue({
+    startsAt: new Date("2026-12-23T18:00:00"),
+  });
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -68,7 +75,7 @@ function writes() {
 }
 
 describe("savePhysicalTestResult", () => {
-  it("upserts one result per player, test and day", async () => {
+  it("upserts one result per player, test and the session's day", async () => {
     expect(await savePhysicalTestResult(input)).toEqual({ success: true });
     expect(stubs.upsert).toHaveBeenCalledWith({
       where: { playerId_kind_date: key },
@@ -79,10 +86,65 @@ describe("savePhysicalTestResult", () => {
       where: { id: "player-1", teamId: "team-1", isArchived: false },
       select: { id: true },
     });
+    expect(stubs.sessionFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: "session-1",
+        teamId: "team-1",
+        status: { not: "CANCELLED" },
+        physicalTests: { some: { kind: "CMJ" } },
+      },
+      select: { startsAt: true },
+    });
     expect(stubs.revalidatePath.mock.calls).toEqual([
       ["/tests"],
       ["/players/player-1"],
+      ["/sessions/session-1"],
     ]);
+  });
+
+  it("stores the local day of a session that is still the day before in UTC", async () => {
+    vi.stubEnv("TZ", "Europe/Madrid");
+    stubs.sessionFindFirst.mockResolvedValue({
+      startsAt: new Date("2026-12-15T23:30:00.000Z"),
+    });
+    expect(
+      await savePhysicalTestResult({ ...input, date: "2026-12-16" })
+    ).toEqual({ success: true });
+    expect(stubs.upsert.mock.calls[0][0].create).toEqual({
+      playerId: "player-1",
+      kind: "CMJ",
+      date: new Date("2026-12-16T00:00:00.000Z"),
+      attempts: [34.5, 35],
+    });
+  });
+
+  it.each([
+    [[34.5, 35]],
+    [[]],
+  ])("writes nothing for %j once the session has moved to another day", async (attempts) => {
+    stubs.sessionFindFirst.mockResolvedValue({
+      startsAt: new Date("2026-12-22T18:00:00"),
+    });
+    expect(await savePhysicalTestResult({ ...input, attempts })).toEqual({
+      success: false,
+      error: "La sesión ha cambiado de día. Recarga la página.",
+    });
+    expect(writes()).toEqual([]);
+  });
+
+  it("refuses a session outside the team, cancelled or without the test", async () => {
+    stubs.sessionFindFirst.mockResolvedValue(null);
+    expect(await savePhysicalTestResult(input)).toEqual({
+      success: false,
+      error: "Sesión no encontrada.",
+    });
+    expect(stubs.sessionFindFirst.mock.calls[0][0].where).toEqual({
+      id: "session-1",
+      teamId: "team-1",
+      status: { not: "CANCELLED" },
+      physicalTests: { some: { kind: "CMJ" } },
+    });
+    expect(writes()).toEqual([]);
   });
 
   it("deletes the result when every attempt is cleared", async () => {
@@ -102,21 +164,15 @@ describe("savePhysicalTestResult", () => {
     expect(writes()).toEqual([]);
   });
 
-  it("refuses a day after today in the team timezone", async () => {
+  it("refuses a session after today in the team timezone", async () => {
+    stubs.sessionFindFirst.mockResolvedValue({
+      startsAt: new Date("2026-12-24T18:00:00"),
+    });
     expect(
       await savePhysicalTestResult({ ...input, date: "2026-12-24" })
-    ).toEqual({ success: false, error: "La fecha no puede ser futura." });
-    expect(writes()).toEqual([]);
-  });
-
-  it.each([
-    "2026-02-30",
-    "2026-13-01",
-    "23/12/2026",
-  ])("refuses %s as a date", async (date) => {
-    expect(await savePhysicalTestResult({ ...input, date })).toEqual({
+    ).toEqual({
       success: false,
-      error: "Resultado no válido.",
+      error: "La fecha no puede ser futura.",
     });
     expect(writes()).toEqual([]);
   });
@@ -157,15 +213,14 @@ describe("setSessionTest", () => {
   const plan = { sessionId: "session-1", kind: "CMJ", planned: true } as const;
   const planKey = { teamSessionId: "session-1", kind: "CMJ" };
 
-  beforeEach(() => {
-    stubs.sessionFindFirst.mockResolvedValue({ id: "session-1" });
-  });
+  const unmark = { ...plan, planned: false };
+  const startsAt = new Date("2026-12-23T18:00:00");
 
   it("plans a test in a session of the active team", async () => {
     expect(await setSessionTest(plan)).toEqual({ success: true });
     expect(stubs.sessionFindFirst).toHaveBeenCalledWith({
       where: { id: "session-1", teamId: "team-1" },
-      select: { id: true },
+      select: { startsAt: true },
     });
     expect(stubs.planUpsert).toHaveBeenCalledWith({
       where: { teamSessionId_kind: planKey },
@@ -178,12 +233,58 @@ describe("setSessionTest", () => {
     ]);
   });
 
-  it("takes a test out of the session", async () => {
-    expect(await setSessionTest({ ...plan, planned: false })).toEqual({
-      success: true,
-    });
+  it("takes a test without results out of the session", async () => {
+    stubs.sessionFindFirst
+      .mockResolvedValueOnce({ startsAt })
+      .mockResolvedValueOnce(null);
+    stubs.resultFindFirst.mockResolvedValue(null);
+    expect(await setSessionTest(unmark)).toEqual({ success: true });
     expect(stubs.planDeleteMany).toHaveBeenCalledWith({ where: planKey });
     expect(stubs.planUpsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses to take out a test whose results would be orphaned", async () => {
+    stubs.sessionFindFirst
+      .mockResolvedValueOnce({ startsAt })
+      .mockResolvedValueOnce(null);
+    stubs.resultFindFirst.mockResolvedValue({ id: "result-1" });
+
+    expect(await setSessionTest(unmark)).toEqual({
+      success: false,
+      error: "Borra antes sus resultados para quitar este test.",
+    });
+    expect(stubs.resultFindFirst).toHaveBeenCalledWith({
+      where: {
+        kind: "CMJ",
+        date: new Date("2026-12-23T00:00:00.000Z"),
+        player: { teamId: "team-1", isArchived: false },
+      },
+      select: { id: true },
+    });
+    expect(stubs.sessionFindFirst).toHaveBeenLastCalledWith({
+      where: {
+        id: { not: "session-1" },
+        teamId: "team-1",
+        status: { not: "CANCELLED" },
+        startsAt: {
+          gte: new Date("2026-12-23T00:00:00"),
+          lt: new Date("2026-12-24T00:00:00"),
+        },
+        physicalTests: { some: { kind: "CMJ" } },
+      },
+      select: { id: true },
+    });
+    expect(stubs.planDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it("takes out a test with results when another session that day has it", async () => {
+    stubs.sessionFindFirst
+      .mockResolvedValueOnce({ startsAt })
+      .mockResolvedValueOnce({ id: "session-2" });
+    stubs.resultFindFirst.mockResolvedValue({ id: "result-1" });
+
+    expect(await setSessionTest(unmark)).toEqual({ success: true });
+    expect(stubs.planDeleteMany).toHaveBeenCalledWith({ where: planKey });
   });
 
   it("refuses a session outside the active team", async () => {

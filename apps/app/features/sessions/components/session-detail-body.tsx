@@ -13,6 +13,7 @@ import {
 import { CancelSessionButton } from "@/features/sessions/components/cancel-session-button";
 import { DeleteSessionButton } from "@/features/sessions/components/delete-session-button";
 import { PrintButton } from "@/features/sessions/components/print-button";
+import { SessionSection } from "@/features/sessions/components/session-section";
 import {
   type TrainingRecord,
   TrainingRecordForm,
@@ -85,6 +86,11 @@ export function SessionDetailBody({
   const cancelled = session.status === "CANCELLED";
   const offersTests =
     !cancelled && (session.type !== "MATCH" || tests.kinds.length > 0);
+  const testSection = offersTests ? (
+    <SessionSection title="Test">
+      <SessionTestsSection sessionId={session.id} tests={tests} />
+    </SessionSection>
+  ) : null;
   const secondary = (
     <footer className="flex flex-wrap items-center justify-between gap-2 pb-3">
       <p className="text-text-tertiary text-xs tabular-nums">
@@ -154,18 +160,19 @@ export function SessionDetailBody({
           Sesión cancelada: solo lectura.
         </p>
       ) : null}
-      {offersTests ? (
-        <SessionTestsSection sessionId={session.id} tests={tests} />
-      ) : null}
       {lineup === null ? null : <MatchLineupEditor {...lineup} />}
       {training === null ? (
-        secondary
+        <>
+          {testSection}
+          {secondary}
+        </>
       ) : (
         <TrainingRecordForm
           key={session.id}
           record={training}
           sessionId={session.id}
         >
+          {testSection}
           {secondary}
         </TrainingRecordForm>
       )}

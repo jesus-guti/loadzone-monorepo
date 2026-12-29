@@ -28,7 +28,6 @@ type SessionFormProps = {
   readonly date: string;
   /** Local time as HH:mm. */
   readonly defaultTime: string;
-  readonly defaultTests?: readonly PhysicalTestKind[];
 };
 
 const SESSION_TYPES: ReadonlyArray<{
@@ -39,18 +38,14 @@ const SESSION_TYPES: ReadonlyArray<{
   { value: "MATCH", label: "Partido" },
 ];
 
-export function SessionForm({
-  date,
-  defaultTime,
-  defaultTests = [],
-}: SessionFormProps) {
+export function SessionForm({ date, defaultTime }: SessionFormProps) {
   const router = useRouter();
   const [state, action, isPending] = useActionState(createSession, {
     success: false,
   });
   const [type, setType] = useState<QuickSessionType>("TRAINING");
   const [time, setTime] = useState(defaultTime);
-  const [tests, setTests] = useState(defaultTests);
+  const [tests, setTests] = useState<readonly PhysicalTestKind[]>([]);
   const [planned, setPlanned] = useState<number | null>(
     defaultDurationMinutes("TRAINING")
   );
