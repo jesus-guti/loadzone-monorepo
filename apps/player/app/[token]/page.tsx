@@ -14,6 +14,7 @@ import {
   playerPushConsentSelect,
   resolvePlayerPushConsent,
 } from "@repo/database/reminder-consent";
+import { toWallClock } from "@repo/database/team-time";
 import { readVapid } from "@repo/push-notifications";
 import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
@@ -302,8 +303,8 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
               id: selectedSession.id,
               title: selectedSession.title,
               type: selectedSession.type,
-              startsAt: selectedSession.startsAt.toISOString(),
-              endsAt: selectedSession.endsAt.toISOString(),
+              startsAt: toWallClock(selectedSession.startsAt, timeZone),
+              endsAt: toWallClock(selectedSession.endsAt, timeZone),
               tests: testListLabel(
                 selectedSession.physicalTests.map((test) => test.kind)
               ),

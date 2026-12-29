@@ -44,10 +44,3 @@ export function movedSessionWindow(
     endsAt: new Date(startsAt.getTime() + durationMs),
   };
 }
-
-/** The same clock time on another calendar day. */
-export function sameTimeOnDay(startsAt: Date, day: Date): Date {
-  const target = new Date(day);
-  target.setHours(startsAt.getHours(), startsAt.getMinutes(), 0, 0);
-  return target;
-}

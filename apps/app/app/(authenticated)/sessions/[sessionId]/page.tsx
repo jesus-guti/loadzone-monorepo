@@ -1,9 +1,9 @@
 import { database } from "@repo/database";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
+import { toWallClock } from "@repo/database/team-time";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
-import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
 import {
   loadSessionTestSheets,
@@ -12,7 +12,7 @@ import {
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
 import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import { formatYmd } from "@/lib/wall-clock";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Sesión | LoadZone",
@@ -78,6 +78,7 @@ const SessionDetailPage = async ({
     notFound();
   }
 
+  const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
   const isMatch = session.type === "MATCH";
   const cancelled = session.status === "CANCELLED";
   const lineup =
@@ -85,7 +86,7 @@ const SessionDetailPage = async ({
       ? await loadLineupEditorState(
           session,
           staffContext.activeTeam.defaultFormation,
-          staffContext.activeTeam.timezone
+          timeZone
         )
       : null;
   const testKinds = session.physicalTests.map((test) => test.kind);
@@ -93,11 +94,8 @@ const SessionDetailPage = async ({
     cancelled || (isMatch && testKinds.length === 0)
       ? []
       : await loadSquad(staffContext.activeTeam.id);
-  const testDate = formatYmd(session.startsAt);
-  const today = toCivilDateString(
-    new Date(),
-    staffContext.activeTeam.timezone || "Europe/Madrid"
-  );
+  const testDate = toCivilDateString(session.startsAt, timeZone);
+  const today = toCivilDateString(new Date(), timeZone);
   const testSheets =
     testDate > today
       ? null
@@ -116,10 +114,7 @@ const SessionDetailPage = async ({
       : {
           sharedMinutes: session.sharedMinutes,
           openingMinutes: openingMinutes(session),
-          startsAt: kickoffInstant(
-            session.startsAt,
-            staffContext.activeTeam.timezone
-          ).toISOString(),
+          startsAt: session.startsAt.toISOString(),
           players: squad.map((player) => {
             const existing = attendanceMap.get(player.id);
             return {
@@ -143,7 +138,11 @@ const SessionDetailPage = async ({
   return (
     <SessionDetailBody
       lineup={lineup === null ? null : { ...lineup, heading }}
-      session={session}
+      session={{
+        ...session,
+        startsAt: toWallClock(session.startsAt, timeZone),
+        endsAt: toWallClock(session.endsAt, timeZone),
+      }}
       tests={{ kinds: testKinds, sheets: testSheets, date: testDate }}
       training={training}
     />

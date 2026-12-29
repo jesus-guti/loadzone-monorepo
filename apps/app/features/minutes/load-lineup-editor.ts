@@ -1,6 +1,5 @@
 import { database } from "@repo/database";
 import { resolveStorageUrl } from "@repo/storage/shared";
-import { kickoffInstant } from "@/features/minutes/changes-window";
 import {
   type Formation,
   matchLineupStart,
@@ -87,7 +86,7 @@ export async function loadLineupEditorState(
       playerOutId: change.playerOutId,
       playerInId: change.playerInId,
     })),
-    startsAt: kickoffInstant(session.startsAt, timeZone).toISOString(),
-    timeZone: timeZone.trim() || "Europe/Madrid",
+    startsAt: session.startsAt.toISOString(),
+    timeZone,
   };
 }

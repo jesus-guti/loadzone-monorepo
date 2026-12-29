@@ -31,7 +31,7 @@ const TestsPage = async ({
   const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
   const players = await loadSquad(teamId);
   const playerIds = players.map((player) => player.id);
-  const results = await loadTestResults({ teamId, playerIds });
+  const results = await loadTestResults({ teamId, timeZone, playerIds });
   const view = parseTestsView(await searchParams, {
     playerIds,
     fallbackKind: latestTestKind(results),

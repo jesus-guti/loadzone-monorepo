@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   changeWindow,
-  kickoffInstant,
   substitutionsUnchanged,
 } from "@/features/minutes/changes-window";
 import {
@@ -16,6 +15,7 @@ import {
 } from "@/features/minutes/derive";
 import { substitutionError } from "@/features/minutes/lineup";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 type ActionResult = { success: boolean; error?: string };
 
@@ -92,8 +92,8 @@ export async function saveMatchLineup(
       return { success: false, error: "Esta sesión no es un partido" };
     }
     const kickoff = changeWindow({
-      startsAt: kickoffInstant(session.startsAt, session.team.timezone),
-      timeZone: session.team.timezone,
+      startsAt: session.startsAt,
+      timeZone: resolveTeamTimeZone(session.team.timezone),
       now: new Date(),
     });
     if (

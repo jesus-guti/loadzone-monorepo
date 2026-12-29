@@ -31,8 +31,8 @@ afterEach(() => {
 
 const EXERCISES_RE = /ejercicios/i;
 const CAMPO_1_RE = /19:35 · Campo 1/;
-const startsAt = new Date("2026-12-13T18:00:00");
-const endsAt = new Date("2026-12-13T19:35:00");
+const startsAt = "2026-12-13T18:00";
+const endsAt = "2026-12-13T19:35";
 
 function session(type: SessionDetailModel["type"]): SessionDetailModel {
   return {
