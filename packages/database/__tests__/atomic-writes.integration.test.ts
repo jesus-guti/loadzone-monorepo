@@ -977,7 +977,7 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
     "Unknown or repeated"
   );
   await rejected([{ ...lumaLoad, playerId: other.id }]).toThrow(
-    "not in the active roster"
+    "not in the roster"
   );
   await rejected([lumaLoad, { ...taviLoad, playerId: luma.id }]).toThrow(
     "same player"
@@ -1113,4 +1113,26 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
   });
   expect(await readLoads()).toHaveLength(6);
   expect(await readAliases()).toEqual([]);
+
+  await db.player.update({
+    where: { id: luma.id },
+    data: { isArchived: true },
+  });
+  const afterArchive = await previewCatapultImport(db, input);
+  expect(afterArchive?.players[0]).toMatchObject({
+    csvName: "Luma Fable",
+    suggestedPlayerId: luma.id,
+  });
+  await replaceCatapultImport(db, { ...input, players: [lumaLoad] });
+  expect((await readLoads()).map(({ playerId }) => playerId)).toEqual([
+    luma.id,
+    luma.id,
+    luma.id,
+  ]);
+
+  await db.player.update({
+    where: { id: tavi.id },
+    data: { isArchived: true },
+  });
+  await rejected([taviLoad]).toThrow("not in the roster");
 });

@@ -238,7 +238,13 @@ describe("previewCatapult", () => {
     ["recorded minutes", {}, { status: "PRESENT", minutesPlayed: 45 }, 45],
     ["zero minutes", {}, { status: "PRESENT", minutesPlayed: 0 }, null],
     ["an absence", {}, { status: "ABSENT", minutesPlayed: null }, null],
-    ["a late arrival", {}, { status: "LATE", minutesPlayed: null }, null],
+    [
+      "an excused absence",
+      {},
+      { status: "EXCUSED", minutesPlayed: null },
+      null,
+    ],
+    ["a late arrival", {}, { status: "LATE", minutesPlayed: null }, 80],
     ["team minutes", { sharedMinutes: 70 }, null, 70],
     ["a player off the session", { appliesToAllPlayers: false }, null, null],
     [

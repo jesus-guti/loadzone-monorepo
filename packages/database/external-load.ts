@@ -64,11 +64,7 @@ function proposedMinutes(
   if (attendance && attendance.minutesPlayed !== null) {
     return attendance.minutesPlayed || null;
   }
-  if (
-    attendance &&
-    attendance.status !== "PRESENT" &&
-    attendance.status !== "PENDING"
-  ) {
+  if (attendance?.status === "ABSENT" || attendance?.status === "EXCUSED") {
     return null;
   }
   if (session.type === "MATCH") {
@@ -88,6 +84,19 @@ function assumedSessionMinutes({
     return hasLineup ? null : FULL_MATCH_LENGTH_DEFAULT;
   }
   return sharedMinutes === null ? SHARED_SESSION_MINUTES_DEFAULT : null;
+}
+
+function importablePlayers({
+  teamId,
+  teamSessionId,
+}: Omit<CatapultImportInput, "rows">): Prisma.PlayerWhereInput {
+  return {
+    teamId,
+    OR: [
+      { isArchived: false },
+      { externalLoads: { some: { teamSessionId, provider } } },
+    ],
+  };
 }
 
 function csvPlayerNames(rows: readonly CatapultRow[]): string[] {
@@ -137,7 +146,7 @@ export async function previewCatapultImport(
   const names = csvPlayerNames(rows);
   const [roster, aliases, replacedPlayers] = await Promise.all([
     db.player.findMany({
-      where: { teamId, isArchived: false },
+      where: importablePlayers({ teamId, teamSessionId }),
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -210,7 +219,7 @@ function includedByCsvName(
       throw new Error("Unknown or repeated Catapult name");
     }
     if (!rosterIds.has(playerId)) {
-      throw new Error("Catapult player is not in the active roster");
+      throw new Error("Catapult player is not in the roster");
     }
     if (playerIds.has(playerId)) {
       throw new Error("Multiple Catapult names refer to the same player");
@@ -248,7 +257,7 @@ export async function replaceCatapultImport(
     }
 
     const roster = await tx.player.findMany({
-      where: { teamId, isArchived: false },
+      where: importablePlayers({ teamId, teamSessionId }),
       select: { id: true },
     });
     const included = includedByCsvName(
