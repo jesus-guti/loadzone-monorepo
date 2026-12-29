@@ -20,6 +20,7 @@ import {
 } from "../session-duration";
 import { MinutesStepper } from "./minutes-stepper";
 import { PlayerPhoto } from "./player-photo";
+import { SessionSection } from "./session-section";
 import { SheetActionBar } from "./sheet-action-bar";
 
 type PlayerRecord = {
@@ -128,124 +129,129 @@ export function TrainingRecordForm({
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <section className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div>
-          <h2 className="font-medium text-sm text-text-primary">
-            Minutos del equipo
-          </h2>
-          {record.sharedMinutes === null ? (
-            <p className="text-text-tertiary text-xs">Sin registrar</p>
-          ) : null}
-        </div>
-        <MinutesStepper
-          disabled={pending}
-          invalid={teamInvalid}
-          label="Minutos del equipo"
-          max={SESSION_MINUTES_MAX}
-          min={SESSION_MINUTES_MIN}
-          onChange={(value) => {
-            setTeam(value);
-            setTeamTouched(true);
-          }}
-          placeholder={record.openingMinutes}
-          size="large"
-          value={team}
-        />
-        {teamInvalid ? (
-          <p className="w-full text-right text-danger text-xs">
-            {SESSION_MINUTES_ERROR}
-          </p>
-        ) : null}
-      </section>
-
-      <section className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-medium text-text-secondary text-xs uppercase tracking-wide">
-            Jugadores
-          </h2>
-          {rows.length === 0 ? null : (
-            <p className="text-text-tertiary text-xs">
-              Vacío: igual que el equipo
+      <SessionSection title="Asistencia">
+        <section className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div>
+            <h4 className="font-medium text-sm text-text-primary">
+              Minutos del equipo
+            </h4>
+            {record.sharedMinutes === null ? (
+              <p className="text-text-tertiary text-xs">Sin registrar</p>
+            ) : null}
+          </div>
+          <MinutesStepper
+            disabled={pending}
+            invalid={teamInvalid}
+            label="Minutos del equipo"
+            max={SESSION_MINUTES_MAX}
+            min={SESSION_MINUTES_MIN}
+            onChange={(value) => {
+              setTeam(value);
+              setTeamTouched(true);
+            }}
+            placeholder={record.openingMinutes}
+            size="large"
+            value={team}
+          />
+          {teamInvalid ? (
+            <p className="w-full text-right text-danger text-xs">
+              {SESSION_MINUTES_ERROR}
             </p>
-          )}
-        </div>
-        {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-text-secondary">
-            No hay jugadores en este equipo.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border-tertiary">
-            {rows.map((row) => {
-              const trains = !didNotTrain(row.status);
-              const minutes = trains ? row.minutesPlayed : null;
-              const isException = minutes === null ? false : minutes !== team;
-              const tooLong = (minutes ?? 0) > SESSION_MINUTES_MAX;
-              return (
-                <li
-                  className="flex flex-wrap items-center gap-2 py-1.5"
-                  key={row.playerId}
-                >
-                  <PlayerPhoto imageUrl={row.imageUrl} name={row.playerName} />
-                  <span
-                    aria-hidden
-                    className="@md:block hidden min-w-0 flex-1 truncate text-sm text-text-primary"
+          ) : null}
+        </section>
+
+        <section className="flex flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <h4 className="font-medium text-text-secondary text-xs uppercase tracking-wide">
+              Jugadores
+            </h4>
+            {rows.length === 0 ? null : (
+              <p className="text-text-tertiary text-xs">
+                Vacío: igual que el equipo
+              </p>
+            )}
+          </div>
+          {rows.length === 0 ? (
+            <p className="py-6 text-center text-sm text-text-secondary">
+              No hay jugadores en este equipo.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border-tertiary">
+              {rows.map((row) => {
+                const trains = !didNotTrain(row.status);
+                const minutes = trains ? row.minutesPlayed : null;
+                const isException = minutes === null ? false : minutes !== team;
+                const tooLong = (minutes ?? 0) > SESSION_MINUTES_MAX;
+                return (
+                  <li
+                    className="flex flex-wrap items-center gap-2 py-1.5"
+                    key={row.playerId}
                   >
-                    {row.playerName}
-                  </span>
-                  <Select
-                    disabled={pending}
-                    items={STATUS_OPTIONS}
-                    onValueChange={(value) => {
-                      const option = STATUS_OPTIONS.find(
-                        (candidate) => candidate.value === value
-                      );
-                      if (option) {
-                        updateRow(row.playerId, { status: option.value });
-                      }
-                    }}
-                    value={row.status}
-                  >
-                    <SelectTrigger
-                      aria-label={`Estado de ${row.playerName}`}
-                      className="@md:w-28 min-w-0 @md:flex-none flex-1 text-xs data-[size=default]:h-9 md:data-[size=default]:h-8"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {trains ? (
-                    <MinutesStepper
-                      disabled={pending}
-                      emphasized={isException}
-                      invalid={tooLong}
-                      label={`Minutos de ${row.playerName}`}
-                      max={SESSION_MINUTES_MAX}
-                      min={0}
-                      onChange={(value) =>
-                        updateRow(row.playerId, { minutesPlayed: value })
-                      }
-                      placeholder={team ?? record.openingMinutes}
-                      size="compact"
-                      value={row.minutesPlayed}
+                    <PlayerPhoto
+                      imageUrl={row.imageUrl}
+                      name={row.playerName}
                     />
-                  ) : null}
-                  {tooLong ? (
-                    <p className="w-full text-right text-danger text-xs">
-                      Escribe entre 0 y 300 minutos.
-                    </p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                    <span
+                      aria-hidden
+                      className="@md:block hidden min-w-0 flex-1 truncate text-sm text-text-primary"
+                    >
+                      {row.playerName}
+                    </span>
+                    <Select
+                      disabled={pending}
+                      items={STATUS_OPTIONS}
+                      onValueChange={(value) => {
+                        const option = STATUS_OPTIONS.find(
+                          (candidate) => candidate.value === value
+                        );
+                        if (option) {
+                          updateRow(row.playerId, { status: option.value });
+                        }
+                      }}
+                      value={row.status}
+                    >
+                      <SelectTrigger
+                        aria-label={`Estado de ${row.playerName}`}
+                        className="@md:w-28 min-w-0 @md:flex-none flex-1 text-xs data-[size=default]:h-9 md:data-[size=default]:h-8"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {trains ? (
+                      <MinutesStepper
+                        disabled={pending}
+                        emphasized={isException}
+                        invalid={tooLong}
+                        label={`Minutos de ${row.playerName}`}
+                        max={SESSION_MINUTES_MAX}
+                        min={0}
+                        onChange={(value) =>
+                          updateRow(row.playerId, { minutesPlayed: value })
+                        }
+                        placeholder={team ?? record.openingMinutes}
+                        size="compact"
+                        value={row.minutesPlayed}
+                      />
+                    ) : null}
+                    {tooLong ? (
+                      <p className="w-full text-right text-danger text-xs">
+                        Escribe entre 0 y 300 minutos.
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </SessionSection>
 
       {children}
 

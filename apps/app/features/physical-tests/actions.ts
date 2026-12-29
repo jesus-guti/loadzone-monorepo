@@ -13,12 +13,13 @@ import {
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import { isCivilDate } from "./url";
+import { formatYmd } from "@/lib/wall-clock";
 
 const resultSchema = z.object({
+  sessionId: z.string().min(1),
+  date: z.string().min(1),
   playerId: z.string().min(1),
   kind: z.custom<PhysicalTestKind>(isPhysicalTestKind),
-  date: z.string().refine(isCivilDate),
   attempts: z.array(z.number()),
 });
 
@@ -27,9 +28,10 @@ export type PhysicalTestActionResult =
   | { success: false; error: string };
 
 export async function savePhysicalTestResult(input: {
+  sessionId: string;
+  date: string;
   playerId: string;
   kind: PhysicalTestKind;
-  date: string;
   attempts: number[];
 }): Promise<PhysicalTestActionResult> {
   try {
@@ -37,7 +39,7 @@ export async function savePhysicalTestResult(input: {
     if (!parsed.success) {
       return { success: false, error: "Resultado no válido." };
     }
-    const { playerId, kind, date, attempts } = parsed.data;
+    const { sessionId, date, playerId, kind, attempts } = parsed.data;
     const attemptsError = testAttemptsError(kind, attempts);
     if (attemptsError) {
       return { success: false, error: attemptsError };
@@ -48,6 +50,25 @@ export async function savePhysicalTestResult(input: {
       return { success: false, error: "No hay un equipo activo." };
     }
 
+    const session = await database.teamSession.findFirst({
+      where: {
+        id: sessionId,
+        teamId: staffContext.activeTeam.id,
+        status: { not: "CANCELLED" },
+        physicalTests: { some: { kind } },
+      },
+      select: { startsAt: true },
+    });
+    if (!session) {
+      return { success: false, error: "Sesión no encontrada." };
+    }
+
+    if (formatYmd(session.startsAt) !== date) {
+      return {
+        success: false,
+        error: "La sesión ha cambiado de día. Recarga la página.",
+      };
+    }
     const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
     if (date > toCivilDateString(new Date(), timeZone)) {
       return { success: false, error: "La fecha no puede ser futura." };
@@ -78,6 +99,7 @@ export async function savePhysicalTestResult(input: {
 
     revalidatePath("/tests");
     revalidatePath(`/players/${playerId}`);
+    revalidatePath(`/sessions/${sessionId}`);
     return { success: true };
   } catch (cause) {
     console.error("savePhysicalTestResult", cause);
@@ -93,6 +115,45 @@ const sessionTestSchema = z.object({
   kind: z.custom<PhysicalTestKind>(isPhysicalTestKind),
   planned: z.boolean(),
 });
+
+async function wouldOrphanResults({
+  teamId,
+  sessionId,
+  startsAt,
+  kind,
+}: {
+  teamId: string;
+  sessionId: string;
+  startsAt: Date;
+  kind: PhysicalTestKind;
+}): Promise<boolean> {
+  const dayStart = new Date(startsAt);
+  dayStart.setHours(0, 0, 0, 0);
+  const nextDayStart = new Date(startsAt);
+  nextDayStart.setHours(24, 0, 0, 0);
+
+  const [result, otherSession] = await Promise.all([
+    database.physicalTestResult.findFirst({
+      where: {
+        kind,
+        date: civilDateToUtcMidnight(formatYmd(startsAt)),
+        player: { teamId, isArchived: false },
+      },
+      select: { id: true },
+    }),
+    database.teamSession.findFirst({
+      where: {
+        id: { not: sessionId },
+        teamId,
+        status: { not: "CANCELLED" },
+        startsAt: { gte: dayStart, lt: nextDayStart },
+        physicalTests: { some: { kind } },
+      },
+      select: { id: true },
+    }),
+  ]);
+  return result !== null && otherSession === null;
+}
 
 /** Plans a test in a Session, or takes it out. Safe to repeat. */
 export async function setSessionTest(input: {
@@ -113,7 +174,7 @@ export async function setSessionTest(input: {
     }
     const session = await database.teamSession.findFirst({
       where: { id: sessionId, teamId: staffContext.activeTeam.id },
-      select: { id: true },
+      select: { startsAt: true },
     });
     if (!session) {
       return { success: false, error: "Sesión no encontrada." };
@@ -127,6 +188,18 @@ export async function setSessionTest(input: {
         update: {},
       });
     } else {
+      const orphans = await wouldOrphanResults({
+        teamId: staffContext.activeTeam.id,
+        sessionId,
+        startsAt: session.startsAt,
+        kind,
+      });
+      if (orphans) {
+        return {
+          success: false,
+          error: "Borra antes sus resultados para quitar este test.",
+        };
+      }
       await database.sessionPhysicalTest.deleteMany({ where: key });
     }
 

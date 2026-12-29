@@ -8,10 +8,6 @@ import {
 } from "@repo/database/session-minutes";
 import { isTrainedRpe } from "@repo/database/trained-rpe";
 
-const WHITESPACE_PATTERN = /\s+/;
-
-export type AcBand = "bajo" | "optimo" | "transicion" | "peligro";
-
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"] as const;
 
 const MONTHS = [
@@ -37,7 +33,6 @@ export type DayColumn = {
   readonly matchDay: string | null;
   readonly minutes: number;
   readonly teamLoad: number;
-  readonly jump: boolean;
   readonly acute: number;
   readonly chronic: number;
   readonly ac: number;
@@ -53,10 +48,10 @@ export type Microcycle = {
 export type PlayerRow = {
   readonly id: string;
   readonly name: string;
-  /** Session load (RPE × shared minutes). Feeds team daily load. */
-  readonly loads: readonly number[];
+  readonly shirtNumber: number | null;
   /** Reported RPE (0–10). Null when the player did not report that day. */
   readonly rpe: readonly (number | null)[];
+  readonly minutes: readonly (number | null)[];
 };
 
 export type MicrocycleSheet = {
@@ -68,8 +63,10 @@ export type MicrocycleSheet = {
 export type MicrocyclePlayerInput = {
   readonly id: string;
   readonly name: string;
+  readonly shirtNumber: number | null;
   /** Reported RPE keyed by civil date (YYYY-MM-DD). Missing key means no report. */
   readonly rpeByDate: Readonly<Record<string, number>>;
+  readonly minutesByDate?: Readonly<Record<string, number>>;
 };
 
 export type MicrocycleSheetInput = {
@@ -107,20 +104,6 @@ function dateLabel(isoDate: string): string {
   return `${date.getUTCDate()} ${month}`;
 }
 
-/** Column to land on when the sheet opens: today, or the nearest later day. */
-export function anchorDayKey(
-  days: readonly { readonly key: string }[],
-  today: string
-): string | null {
-  if (days.length === 0) {
-    return null;
-  }
-  if (days.some((day) => day.key === today)) {
-    return today;
-  }
-  return days.find((day) => day.key > today)?.key ?? days.at(-1)?.key ?? null;
-}
-
 export type MicrocycleStatus = "pasado" | "en-curso" | "futuro";
 
 /** Where a Monday–Sunday block sits relative to today. */
@@ -139,36 +122,19 @@ export function microcycleStatus(
   return "en-curso";
 }
 
-/** "A. Apellido": initial plus first surname. A single word is truncated. */
-export function abbreviatePlayerName(name: string): string {
-  const parts = name
-    .trim()
-    .split(WHITESPACE_PATTERN)
-    .filter((part) => part.length > 0);
-  const first = parts[0];
-  if (!first) {
-    return "";
-  }
-  if (parts.length === 1) {
-    return first.length > 10 ? `${first.slice(0, 9)}…` : first;
-  }
-  const surname = parts[1] ?? first;
-  const shortSurname =
-    surname.length > 12 ? `${surname.slice(0, 11)}…` : surname;
-  return `${first[0]?.toUpperCase() ?? ""}. ${shortSurname}`;
-}
-
-export function acBand(ac: number): AcBand {
-  if (ac < 0.8) {
-    return "bajo";
-  }
-  if (ac <= 1.3) {
-    return "optimo";
-  }
-  if (ac <= 1.5) {
-    return "transicion";
-  }
-  return "peligro";
+export function openingMicrocycle(
+  microcycles: readonly Microcycle[],
+  today: string
+): Microcycle | undefined {
+  return (
+    microcycles.find(
+      (microcycle) => microcycleStatus(microcycle, today) === "en-curso"
+    ) ??
+    [...microcycles]
+      .reverse()
+      .find((microcycle) => microcycleStatus(microcycle, today) === "pasado") ??
+    microcycles[0]
+  );
 }
 
 function listDays(startMonday: string, endSunday: string): string[] {
@@ -256,27 +222,28 @@ export function buildMicrocycleSheet(
     weeks.push(dates.slice(index, index + 7));
   }
 
+  const teamMinutes = dates.map((date) =>
+    dayMinutes(date, sessions, matches, input.minutesByDate)
+  );
+
   const players: PlayerRow[] = input.players.map((player) => ({
     id: player.id,
     name: player.name,
+    shirtNumber: player.shirtNumber,
     rpe: dates.map((date) => player.rpeByDate[date] ?? null),
-    loads: dates.map((date) => {
-      const rpe = player.rpeByDate[date];
-      const minutes = dayMinutes(date, sessions, matches, input.minutesByDate);
-      if (rpe === undefined || minutes === 0) {
-        return 0;
-      }
-      return Math.round(rpe * minutes);
+    minutes: dates.map((date, dayIndex) => {
+      const shared = teamMinutes[dayIndex] ?? 0;
+      return player.minutesByDate?.[date] ?? (shared > 0 ? shared : null);
     }),
   }));
 
   const teamLoads = dates.map((date, dayIndex) => {
-    const reported = players.flatMap((player, playerIndex) => {
-      const rpe = input.players[playerIndex]?.rpeByDate[date];
+    const reported = input.players.flatMap((player) => {
+      const rpe = player.rpeByDate[date];
       if (!isTrainedRpe(rpe)) {
         return [];
       }
-      return [player.loads[dayIndex] ?? 0];
+      return [Math.round(rpe * (teamMinutes[dayIndex] ?? 0))];
     });
     return Math.round(mean(reported));
   });
@@ -288,7 +255,6 @@ export function buildMicrocycleSheet(
   dates.forEach((date, index) => {
     const week = weeks[Math.floor(index / 7)] ?? [];
     const teamLoad = teamLoads[index] ?? 0;
-    const previous = days.at(-1)?.teamLoad;
     acuteWindow = [...acuteWindow, teamLoad].slice(-7);
     chronicWindow = [...chronicWindow, teamLoad].slice(-28);
     const acute = mean(acuteWindow);
@@ -298,12 +264,8 @@ export function buildMicrocycleSheet(
       weekday: WEEKDAYS[weekdayIndex(date)] ?? "",
       dateLabel: dateLabel(date),
       matchDay: matchDayLabel(date, week, matches),
-      minutes: dayMinutes(date, sessions, matches, input.minutesByDate),
+      minutes: teamMinutes[index] ?? 0,
       teamLoad,
-      jump:
-        previous !== undefined &&
-        previous > 0 &&
-        (teamLoad - previous) / previous >= 0.15,
       acute: Math.round(acute),
       chronic: Math.round(chronic),
       ac: chronic === 0 ? 0 : Number((acute / chronic).toFixed(2)),

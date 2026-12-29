@@ -20,13 +20,13 @@ import {
 } from "@repo/design-system/components/collapsible";
 import Link from "next/link";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { sessionOpenHref } from "@/lib/session-href";
 import { formatTestDay } from "./format-test-day";
-import type { DatedTestValue, PlayerTestResult } from "./queries";
-import { testsHref } from "./url";
+import type { DatedTestValue, TestResult } from "./test-history";
 
 type TrendProperties = {
   readonly kind: PhysicalTestKind;
-  readonly results: readonly PlayerTestResult[];
+  readonly results: readonly TestResult[];
   readonly today: string;
 };
 
@@ -117,7 +117,7 @@ function TrendChart({
   );
 }
 
-function deltaFrom(
+export function deltaFrom(
   kind: PhysicalTestKind,
   results: readonly DatedTestValue[],
   index: number
@@ -191,13 +191,19 @@ function TestTrend({
                       media de {result.attempts.length}
                     </span>
                   ) : null}
-                  <Link
-                    aria-label={`Corregir ${label} del ${formatTestDay(result.date, today)}`}
-                    className="ml-auto flex min-h-11 items-center text-text-secondary text-xs underline underline-offset-4 hover:text-text-primary"
-                    href={testsHref(kind, result.date)}
-                  >
-                    Corregir
-                  </Link>
+                  {result.session ? (
+                    <Link
+                      aria-label={`Corregir ${label} del ${formatTestDay(result.date, today)}`}
+                      className="ml-auto flex min-h-11 items-center text-text-secondary text-xs underline underline-offset-4 hover:text-text-primary"
+                      href={sessionOpenHref(result.session.id)}
+                    >
+                      Corregir
+                    </Link>
+                  ) : (
+                    <span className="ml-auto text-text-secondary text-xs">
+                      Sin sesión
+                    </span>
+                  )}
                 </li>
               ))}
           </ul>
@@ -211,7 +217,7 @@ export function TestEvolution({
   results,
   today,
 }: {
-  readonly results: readonly PlayerTestResult[];
+  readonly results: readonly TestResult[];
   readonly today: string;
 }): React.JSX.Element {
   const tested = PHYSICAL_TEST_KINDS.map((kind) => ({
@@ -226,7 +232,8 @@ export function TestEvolution({
       </h2>
       {tested.length === 0 ? (
         <p className="text-sm text-text-secondary">
-          Cuando anotes un test, aquí verás su último valor y su evolución.
+          Cuando anotes un test en una sesión, aquí verás su último valor y su
+          evolución.
         </p>
       ) : (
         <div className="grid gap-x-8 divide-y divide-border-secondary xl:grid-cols-2 xl:divide-y-0">

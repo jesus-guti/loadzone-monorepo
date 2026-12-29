@@ -12,10 +12,13 @@
  */
 
 import { z } from "zod";
-import type {
-  AgeBandPolicy,
-  ResolvedAgeBand,
-  ResolvedAgeBandPolicy,
+import {
+  type AgeBand,
+  type AgeBandPolicy,
+  type ResolvedAgeBand,
+  type ResolvedAgeBandPolicy,
+  resolveAgeBandPolicy,
+  resolveEffectiveAgeBandPolicy,
 } from "./age-band-policy";
 
 export const REMINDER_CONSENT_BAND_KEYS = [
@@ -138,20 +141,13 @@ export function reminderConsentBandKeyFor(
   return "independentMajority";
 }
 
-export type PushConsentUiMode =
-  | "offer_opt_in"
-  | "offer_assisted_adult"
-  | "subscribed"
-  | "blocked"
-  | "needs_guardian_consent";
+export type PushOffer = "player" | "adult" | "needs_guardian" | "blocked";
 
 export type PushConsentDecision = {
   bandKey: ReminderConsentBandKey;
   mode: PlayerReminderMode;
   state: PlayerReminderConsentState;
-  canSubscribe: boolean;
-  canOptOut: boolean;
-  uiMode: PushConsentUiMode;
+  offer: PushOffer;
   /** Policy default ∧ Parental Supervision active (for JES-47 consumers). */
   effectiveGuardianReceive: boolean;
   guardianReceivePolicyDefault: boolean;
@@ -164,16 +160,23 @@ export type ResolvePushConsentInput = {
   >;
   reminderConsentPolicy: ReminderConsentPolicy;
   playerConsentState: PlayerReminderConsentState;
-  hasActiveSubscription: boolean;
 };
 
-function playerMaySelfManage(mode: PlayerReminderMode): boolean {
-  return mode === "PLAYER_OPT_IN" || mode === "PLAYER_CONSENTS";
+function pushOfferFor(
+  mode: PlayerReminderMode,
+  state: PlayerReminderConsentState
+): PushOffer {
+  if (mode === "OFF" || state === "GUARDIAN_BLOCKED") {
+    return "blocked";
+  }
+  if (mode === "GUARDIAN_CONSENTS") {
+    return state === "ASSISTED_GUARDIAN_GRANTED" || state === "OPTED_IN"
+      ? "adult"
+      : "needs_guardian";
+  }
+  return "player";
 }
 
-/**
- * Resolve whether Player (or Assisted adult-helper device) may subscribe / opt out.
- */
 export function resolvePushConsent(
   input: ResolvePushConsentInput
 ): PushConsentDecision {
@@ -185,83 +188,81 @@ export function resolvePushConsent(
   const row = input.reminderConsentPolicy[bandKey];
   const mode = row.playerRemindersMode;
   const state = input.playerConsentState;
-  const subscribed = input.hasActiveSubscription;
-  const guardianReceivePolicyDefault = row.guardianReceiveEnabled;
-  const effectiveGuardianReceive =
-    input.resolvedAge.parentalSupervisionActive && guardianReceivePolicyDefault;
 
-  const base = {
+  return {
     bandKey,
     mode,
     state,
-    guardianReceivePolicyDefault,
-    effectiveGuardianReceive,
+    offer: pushOfferFor(mode, state),
+    guardianReceivePolicyDefault: row.guardianReceiveEnabled,
+    effectiveGuardianReceive:
+      input.resolvedAge.parentalSupervisionActive && row.guardianReceiveEnabled,
   };
+}
 
-  if (mode === "OFF" || state === "GUARDIAN_BLOCKED") {
-    return {
-      ...base,
-      canSubscribe: false,
-      canOptOut: subscribed,
-      uiMode: "blocked",
-    };
-  }
+export const playerPushConsentSelect = {
+  dateOfBirth: true,
+  ageBandOverride: true,
+  reminderConsentState: true,
+  team: {
+    select: {
+      timezone: true,
+      ageBandPolicy: true,
+      reminderConsentPolicy: true,
+      club: { select: { ageBandPolicy: true } },
+    },
+  },
+} as const;
 
-  if (mode === "GUARDIAN_CONSENTS") {
-    const guardianGranted =
-      state === "ASSISTED_GUARDIAN_GRANTED" || state === "OPTED_IN";
+type PlayerPushConsentFacts = {
+  dateOfBirth: Date | null;
+  ageBandOverride: AgeBand | null;
+  reminderConsentState: PlayerReminderConsentState;
+  team: {
+    timezone: string;
+    ageBandPolicy: unknown;
+    reminderConsentPolicy: unknown;
+    club: { ageBandPolicy: unknown };
+  };
+};
 
-    if (subscribed) {
-      return {
-        ...base,
-        canSubscribe: false,
-        canOptOut: true,
-        uiMode: "subscribed",
-      };
-    }
-
-    if (!guardianGranted) {
-      return {
-        ...base,
-        canSubscribe: false,
-        canOptOut: false,
-        uiMode: "needs_guardian_consent",
-      };
-    }
-
-    return {
-      ...base,
-      canSubscribe: true,
-      canOptOut: false,
-      uiMode: "offer_assisted_adult",
-    };
-  }
-
-  // PLAYER_OPT_IN | PLAYER_CONSENTS
-  if (subscribed) {
-    return {
-      ...base,
-      canSubscribe: false,
-      canOptOut: true,
-      uiMode: "subscribed",
-    };
-  }
-
-  if (!playerMaySelfManage(mode)) {
-    return {
-      ...base,
-      canSubscribe: false,
-      canOptOut: false,
-      uiMode: "blocked",
-    };
-  }
+export function resolvePlayerPushConsent(
+  player: PlayerPushConsentFacts,
+  now?: Date
+): PushConsentDecision & { resolvedAge: ResolvedAgeBandPolicy } {
+  const effectiveAge = resolveEffectiveAgeBandPolicy({
+    teamPolicy: player.team.ageBandPolicy,
+    clubPolicy: player.team.club.ageBandPolicy,
+  });
+  const resolvedAge = resolveAgeBandPolicy({
+    policy: effectiveAge.policy,
+    policySource: effectiveAge.source,
+    dateOfBirth: player.dateOfBirth,
+    ageBandOverride: player.ageBandOverride,
+    teamTimezone: player.team.timezone,
+    now,
+  });
+  const { policy } = resolveEffectiveReminderConsentPolicy({
+    teamPolicy: player.team.reminderConsentPolicy,
+  });
 
   return {
-    ...base,
-    canSubscribe: true,
-    canOptOut: false,
-    uiMode: "offer_opt_in",
+    ...resolvePushConsent({
+      resolvedAge,
+      reminderConsentPolicy: policy,
+      playerConsentState: player.reminderConsentState,
+    }),
+    resolvedAge,
   };
+}
+
+export function mayDeliverPush(
+  decision: Pick<PushConsentDecision, "offer" | "state">
+): boolean {
+  return (
+    (decision.offer === "player" || decision.offer === "adult") &&
+    decision.state !== "OPTED_OUT"
+  );
 }
 
 /** State after a successful subscribe (Assisted adult or Player self). */

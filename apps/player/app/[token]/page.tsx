@@ -1,9 +1,5 @@
 import { database } from "@repo/database";
 import {
-  resolveAgeBandPolicy,
-  resolveEffectiveAgeBandPolicy,
-} from "@repo/database/age-band-policy";
-import {
   ensureLiveQuestionnaireVersion,
   loadQuestionnaireVersion,
 } from "@repo/database/check-in-questionnaire-store";
@@ -15,14 +11,16 @@ import {
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
 import {
-  type PlayerReminderConsentState,
-  resolveEffectiveReminderConsentPolicy,
-  resolvePushConsent,
+  playerPushConsentSelect,
+  resolvePlayerPushConsent,
 } from "@repo/database/reminder-consent";
+import { readVapid } from "@repo/push-notifications";
 import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { env } from "@/env";
+import { playerAuthOptions, signedInPlayerToken } from "@/lib/player-auth";
+import { SignOutButton } from "../components/google-access-button";
+import { GoogleNotice } from "./components/google-notice";
 import { SessionPage } from "./components/session-page";
 import { toPlayerFormTemplate } from "./lib/check-in-template";
 import {
@@ -142,26 +140,23 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
   const player = await database.player.findUnique({
     where: { token, isArchived: false },
     select: {
+      ...playerPushConsentSelect,
       id: true,
       name: true,
       imageUrl: true,
       currentStreak: true,
       streakSeasonId: true,
       teamId: true,
-      dateOfBirth: true,
-      ageBandOverride: true,
       playingPosition: true,
       shirtNumber: true,
-      reminderConsentState: true,
+      subscriptions: { select: { endpoint: true } },
       team: {
         select: {
+          ...playerPushConsentSelect.team.select,
           name: true,
-          timezone: true,
-          ageBandPolicy: true,
-          reminderConsentPolicy: true,
           club: {
             select: {
-              ageBandPolicy: true,
+              ...playerPushConsentSelect.team.select.club.select,
               logoUrl: true,
             },
           },
@@ -174,31 +169,15 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     notFound();
   }
 
-  const effectiveAgePolicy = resolveEffectiveAgeBandPolicy({
-    teamPolicy: player.team.ageBandPolicy,
-    clubPolicy: player.team.club.ageBandPolicy,
-  });
-  const resolvedAge = resolveAgeBandPolicy({
-    policy: effectiveAgePolicy.policy,
-    policySource: effectiveAgePolicy.source,
-    dateOfBirth: player.dateOfBirth,
-    ageBandOverride: player.ageBandOverride,
-    teamTimezone: player.team.timezone,
-  });
-  const { policy: reminderConsentPolicy } =
-    resolveEffectiveReminderConsentPolicy({
-      teamPolicy: player.team.reminderConsentPolicy,
-    });
-  const subscriptionCount = await database.pushSubscription.count({
-    where: { playerId: player.id },
-  });
-  const pushConsent = resolvePushConsent({
-    resolvedAge,
-    reminderConsentPolicy,
-    playerConsentState:
-      player.reminderConsentState as PlayerReminderConsentState,
-    hasActiveSubscription: subscriptionCount > 0,
-  });
+  const { resolvedAge, offer } = resolvePlayerPushConsent(player);
+  const vapid = readVapid();
+  const push = vapid
+    ? {
+        publicKey: vapid.publicKey,
+        offer,
+        endpoints: player.subscriptions.map(({ endpoint }) => endpoint),
+      }
+    : null;
   const timeZone = player.team.timezone || "Europe/Madrid";
   const todayCivil = toCivilDateString(new Date(), timeZone);
   const streakWrite = await recomputeAndPersistPlayerStreak(
@@ -212,11 +191,13 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     activeSeasonId,
   });
   const openGraceDate = streakWrite?.openGraceDate ?? null;
+  const signedInWithGoogle = (await signedInPlayerToken()) === token;
+  const mediaAccess = signedInWithGoogle ? "&session=1" : "";
   const imageUrl = player.imageUrl
-    ? cromoMediaUrl("photo", player.imageUrl)
+    ? `${cromoMediaUrl("photo", player.imageUrl)}${mediaAccess}`
     : null;
   const clubCrestUrl = player.team.club.logoUrl
-    ? cromoMediaUrl("crest", player.team.club.logoUrl)
+    ? `${cromoMediaUrl("crest", player.team.club.logoUrl)}${mediaAccess}`
     : null;
 
   const teammates = await database.player.findMany({
@@ -291,22 +272,19 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
 
   return (
     <SessionPage
+      accountControls={signedInWithGoogle ? <SignOutButton /> : null}
       ageBand={resolvedAge.ageBand}
-      apiUrl={env.NEXT_PUBLIC_API_URL ?? ""}
       clubCrestUrl={clubCrestUrl}
       currentStreak={displayStreak}
       graceNote={openGraceDate ? graceNoteCopy(openGraceDate) : null}
       imageUrl={imageUrl}
+      notice={playerAuthOptions ? <GoogleNotice playerId={player.id} /> : null}
       parentalSupervisionActive={resolvedAge.parentalSupervisionActive}
       playerName={player.name}
       playingPosition={player.playingPosition}
       postTemplate={postTemplate}
       preTemplate={preTemplate}
-      pushConsent={{
-        uiMode: pushConsent.uiMode,
-        canSubscribe: pushConsent.canSubscribe,
-        canOptOut: pushConsent.canOptOut,
-      }}
+      push={push}
       rachaWeekDays={rachaWeek.days}
       rachaWeekSessionCount={rachaWeek.sessionCount}
       selectedDate={selectedDate.iso}
@@ -337,7 +315,6 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
       teamName={player.team.name}
       todayCivil={todayCivil}
       token={token}
-      vapidPublicKey={env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}
     />
   );
 };

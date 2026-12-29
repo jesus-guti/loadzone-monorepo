@@ -5,9 +5,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { SessionPage } from "../app/[token]/components/session-page";
 import { FOCUS_COPY } from "../app/[token]/lib/focus-copy";
 
+const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/player-token",
-  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  useRouter: () => router,
 }));
 vi.mock("@repo/streak-cromo", () => ({ StreakCromo: () => null }));
 vi.mock("../app/[token]/components/racha-sheet", () => ({
@@ -27,8 +29,10 @@ vi.mock("../app/[token]/components/pre-session-form", () => ({
     </label>
   ),
 }));
-vi.mock("../app/[token]/components/push-prompt", () => ({
-  PushPrompt: () => null,
+vi.mock("../app/[token]/actions/push-device", () => ({
+  registerDevice: vi.fn(),
+  removeDevice: vi.fn(),
+  testDevice: vi.fn(),
 }));
 
 const today = "2026-12-23";
@@ -41,8 +45,6 @@ const props: ComponentProps<typeof SessionPage> = {
   playingPosition: null,
   shirtNumber: null,
   teammateStreaks: [],
-  apiUrl: "https://api.example.com",
-  vapidPublicKey: undefined,
   selectedDate: today,
   selectedEntry: { preFilledAt: new Date(today), postFilledAt: null },
   selectedSession: null,
@@ -50,7 +52,7 @@ const props: ComponentProps<typeof SessionPage> = {
   postTemplate: null,
   ageBand: "INDEPENDENT",
   parentalSupervisionActive: false,
-  pushConsent: { uiMode: "blocked", canSubscribe: false, canOptOut: false },
+  push: null,
   rachaWeekDays: [],
   rachaWeekSessionCount: 0,
   todayCivil: today,

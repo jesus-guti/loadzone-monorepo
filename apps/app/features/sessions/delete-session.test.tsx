@@ -75,7 +75,7 @@ function renderSession(status: SessionDetailModel["status"]): void {
         sharedMinutes: null,
         externalLoads: [],
       }}
-      tests={{ kinds: [], date: "2026-12-30", today: "2026-12-28" }}
+      tests={{ kinds: [], sheets: [], date: "2026-12-30" }}
       training={null}
     />
   );

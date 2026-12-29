@@ -22,7 +22,7 @@ import {
 import { cn } from "@repo/design-system/lib/utils";
 import { StreakCromo } from "@repo/streak-cromo";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { toFocusAgeBand } from "../lib/age-band";
 import type { PlayerFormTemplate } from "../lib/check-in-types";
@@ -31,6 +31,7 @@ import {
   shouldShowAssistedPresence,
   shouldShowCareSilentNote,
 } from "../lib/focus-copy";
+import type { PlayerPush } from "../lib/push-device";
 import type { RachaWeekDay } from "../lib/racha-week";
 import {
   sessionPageBottomPaddingClass,
@@ -40,12 +41,15 @@ import {
 import { PainAlertForm } from "./pain-alert-form";
 import { PostSessionForm } from "./post-session-form";
 import { PreSessionForm } from "./pre-session-form";
-import { PushPrompt } from "./push-prompt";
+import { PushCard } from "./push-card";
 import { RachaSheet } from "./racha-sheet";
+import { usePushDevice } from "./use-push-device";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
 
 type SessionPageProperties = {
+  readonly accountControls?: ReactNode;
+  readonly notice?: ReactNode;
   readonly token: string;
   readonly playerName: string;
   readonly teamName: string;
@@ -54,8 +58,6 @@ type SessionPageProperties = {
   readonly shirtNumber: number | null;
   /** Other non-archived teammates’ Recoverable Streaks (this Player excluded). */
   readonly teammateStreaks: readonly number[];
-  readonly apiUrl: string;
-  readonly vapidPublicKey: string | undefined;
   readonly selectedDate: string;
   readonly selectedEntry: {
     preFilledAt: Date | null;
@@ -75,16 +77,7 @@ type SessionPageProperties = {
   /** Resolved from Team/Club Age Band policy — never hard-coded ages in UI. */
   readonly ageBand: PolicyAgeBand;
   readonly parentalSupervisionActive: boolean;
-  readonly pushConsent: {
-    uiMode:
-      | "offer_opt_in"
-      | "offer_assisted_adult"
-      | "subscribed"
-      | "blocked"
-      | "needs_guardian_consent";
-    canSubscribe: boolean;
-    canOptOut: boolean;
-  };
+  readonly push: PlayerPush | null;
   /** Token-scoped display URL when Player.imageUrl is set. */
   readonly imageUrl?: string | null;
   /** Club.logoUrl crest only — null omits crest (never Team logo). */
@@ -119,6 +112,8 @@ type SessionDayState = {
 };
 
 export function SessionPage({
+  accountControls,
+  notice,
   token,
   playerName,
   teamName,
@@ -126,8 +121,6 @@ export function SessionPage({
   playingPosition,
   shirtNumber,
   teammateStreaks,
-  apiUrl,
-  vapidPublicKey,
   selectedDate: date,
   selectedEntry,
   selectedSession,
@@ -135,7 +128,7 @@ export function SessionPage({
   postTemplate,
   ageBand,
   parentalSupervisionActive,
-  pushConsent,
+  push,
   imageUrl = null,
   clubCrestUrl = null,
   rachaWeekDays,
@@ -152,6 +145,7 @@ export function SessionPage({
     serverStreak: currentStreak,
   });
   const [painAlertOpen, setPainAlertOpen] = useState(false);
+  const pushDevice = usePushDevice(token, push);
 
   if (day.date !== date) {
     setDay({ date, serverStreak: currentStreak });
@@ -357,6 +351,9 @@ export function SessionPage({
         ) : null}
       </header>
 
+      {notice}
+      {pushDevice?.pinned ? <PushCard device={pushDevice} /> : null}
+
       {showCelebration ? (
         <div className="space-y-6">
           <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
@@ -407,16 +404,6 @@ export function SessionPage({
               </Button>
             </div>
           </div>
-          {isTodaySelected ? (
-            <PushPrompt
-              apiUrl={apiUrl}
-              canOptOut={pushConsent.canOptOut}
-              canSubscribe={pushConsent.canSubscribe}
-              token={token}
-              uiMode={pushConsent.uiMode}
-              vapidPublicKey={vapidPublicKey}
-            />
-          ) : null}
         </div>
       ) : (
         <Tabs
@@ -527,6 +514,8 @@ export function SessionPage({
         </Tabs>
       )}
 
+      {pushDevice?.pinned === false ? <PushCard device={pushDevice} /> : null}
+
       <footer className="mt-auto pt-4 text-center">
         <Sheet onOpenChange={setPainAlertOpen} open={painAlertOpen}>
           <SheetTrigger
@@ -561,6 +550,7 @@ export function SessionPage({
           </SheetContent>
         </Sheet>
         <p className="mt-2 text-[11px] text-text-tertiary">{teamName}</p>
+        {accountControls}
       </footer>
     </div>
   );

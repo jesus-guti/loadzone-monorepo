@@ -13,33 +13,12 @@ import {
   SheetTitle,
 } from "@repo/design-system/components/sheet";
 import { useCallback, useEffect, useState } from "react";
+import { isIos, isStandalone } from "../lib/platform";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-
-const IOS_USER_AGENT_PATTERN = /iPad|iPhone|iPod/;
-
-function isIos(): boolean {
-  if (typeof navigator === "undefined") {
-    return false;
-  }
-  return (
-    IOS_USER_AGENT_PATTERN.test(navigator.userAgent) &&
-    !("MSStream" in window && window.MSStream)
-  );
-}
-
-function isStandalone(): boolean {
-  if (typeof window === "undefined") {
-    return false;
-  }
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    ("standalone" in window.navigator && window.navigator.standalone === true)
-  );
-}
 
 export function InstallPrompt() {
   const [open, setOpen] = useState(false);
@@ -167,8 +146,8 @@ export function InstallPrompt() {
                       <li className="pl-1">Confirma tocando Añadir.</li>
                     </ol>
                     <p>
-                      El icono se guardará con tu enlace personal, así no
-                      tendrás que buscarlo cada vez.
+                      El icono abrirá tu ficha directamente, así no tendrás que
+                      buscar el enlace cada vez.
                     </p>
                   </div>
                 ) : (
@@ -190,8 +169,8 @@ export function InstallPrompt() {
                       </li>
                     </ol>
                     <p>
-                      El icono se guardará con tu enlace personal, así no
-                      tendrás que buscarlo cada vez.
+                      El icono abrirá tu ficha directamente, así no tendrás que
+                      buscar el enlace cada vez.
                     </p>
                   </div>
                 )}

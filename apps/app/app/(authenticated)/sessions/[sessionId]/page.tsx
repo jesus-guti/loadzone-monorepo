@@ -1,11 +1,14 @@
 import { database } from "@repo/database";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
-import { resolveStorageUrl } from "@repo/storage/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { kickoffInstant } from "@/features/minutes/changes-window";
 import { loadLineupEditorState } from "@/features/minutes/load-lineup-editor";
+import {
+  loadSessionTestSheets,
+  loadSquad,
+} from "@/features/physical-tests/queries";
 import { SessionDetailBody } from "@/features/sessions/components/session-detail-body";
 import { openingMinutes } from "@/features/sessions/session-duration";
 import { getCurrentStaffContext } from "@/lib/auth-context";
@@ -23,7 +26,7 @@ const SessionDetailPage = async ({
   params,
 }: PageProps): Promise<ReactElement> => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     notFound();
   }
 
@@ -100,13 +103,23 @@ const SessionDetailPage = async ({
           staffContext.activeTeam.timezone
         )
       : null;
-  const players =
-    isMatch || cancelled
+  const testKinds = session.physicalTests.map((test) => test.kind);
+  const squad =
+    cancelled || (isMatch && testKinds.length === 0)
       ? []
-      : await database.player.findMany({
-          where: { teamId: staffContext.activeTeam.id, isArchived: false },
-          select: { id: true, name: true, imageUrl: true },
-          orderBy: { name: "asc" },
+      : await loadSquad(staffContext.activeTeam.id);
+  const testDate = formatYmd(session.startsAt);
+  const today = toCivilDateString(
+    new Date(),
+    staffContext.activeTeam.timezone || "Europe/Madrid"
+  );
+  const testSheets =
+    testDate > today
+      ? null
+      : await loadSessionTestSheets({
+          players: squad,
+          kinds: cancelled ? [] : testKinds,
+          date: testDate,
         });
 
   const attendanceMap = new Map(
@@ -122,30 +135,31 @@ const SessionDetailPage = async ({
             session.startsAt,
             staffContext.activeTeam.timezone
           ).toISOString(),
-          players: players.map((player) => {
+          players: squad.map((player) => {
             const existing = attendanceMap.get(player.id);
             return {
               playerId: player.id,
               playerName: player.name,
-              imageUrl: resolveStorageUrl(player.imageUrl, "thumb"),
+              imageUrl: player.imageUrl,
               status: existing?.status ?? "PENDING",
               minutesPlayed: existing?.minutesPlayed ?? null,
             } as const;
           }),
         };
 
+  const heading = {
+    club: staffContext.club.name,
+    team: staffContext.activeTeam.name,
+    crestUrl: staffContext.activeTeam.logoUrl ?? staffContext.club.logoUrl,
+    title: session.title,
+    location: session.location,
+  };
+
   return (
     <SessionDetailBody
-      lineup={lineup}
+      lineup={lineup === null ? null : { ...lineup, heading }}
       session={session}
-      tests={{
-        kinds: session.physicalTests.map((test) => test.kind),
-        date: formatYmd(session.startsAt),
-        today: toCivilDateString(
-          new Date(),
-          staffContext.activeTeam.timezone || "Europe/Madrid"
-        ),
-      }}
+      tests={{ kinds: testKinds, sheets: testSheets, date: testDate }}
       training={training}
     />
   );

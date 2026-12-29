@@ -3,9 +3,8 @@ import { getPrivateImage, privateImageCacheControl } from "@repo/storage";
 import { toBlobDeleteTarget } from "@repo/storage/shared";
 import { cromoMediaVersion } from "@repo/streak-cromo/model";
 import { type NextRequest, NextResponse } from "next/server";
-
-/** Must match `middleware.ts` and `app/lib/token-storage.ts`. */
-const TOKEN_COOKIE = "lz_player_token";
+import { signedInPlayerToken } from "@/lib/player-auth";
+import { PLAYER_TOKEN_COOKIE } from "@/lib/player-cookies";
 
 type CromoMediaKind = "photo" | "crest";
 
@@ -19,7 +18,7 @@ function parseKind(raw: string | null): CromoMediaKind | null {
 /**
  * Cookie-authed private blob proxy for Streak Cromo identity chrome.
  * Serves only this Player's photo or their Club crest — never Team logo.
- * Auth via `lz_player_token` (SameSite=Lax); never accept or log the token from the query string.
+ * Auth via the Google session (`session=1`) or `lz_player_token`; never accept or log the token from the query string.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const kind = parseKind(request.nextUrl.searchParams.get("kind"));
@@ -30,7 +29,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const token = request.cookies.get(TOKEN_COOKIE)?.value;
+  const token = request.nextUrl.searchParams.has("session")
+    ? await signedInPlayerToken()
+    : request.cookies.get(PLAYER_TOKEN_COOKIE)?.value;
   if (!token) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   }

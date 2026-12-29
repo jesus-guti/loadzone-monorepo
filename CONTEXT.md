@@ -21,11 +21,11 @@ A dated work or competition window for one team; frames daily entries and aggreg
 _Avoid_: “Campaign” unless product copy standardises it over **Season**.
 
 **Player**:
-A person on a team roster who submits wellness check-ins. May link to a **User** account or operate via the player’s public access token (do not confuse that token with push subscriptions). Primary daily operator of `apps/player` across all **Age Bands**.
+A person on a team roster who submits wellness check-ins. May link to a **User** account or operate via the player’s public access token (do not confuse that token with push subscriptions) or via a Google account linked to that Player. Primary daily operator of `apps/player` across all **Age Bands**.
 _Avoid_: “User” when you only mean the roster record—that is **Player**.
 
 **User**:
-A login identity for the staff app. Distinct from **Player** (roster) and from **Guardian**. Email is the stable login identifier; only a **Super Admin** may change it. A User may hold one or more Club **Memberships**. Player and Guardian logins are out of this vocabulary until product work lands.
+A login identity for the staff app. Distinct from **Player** (roster) and from **Guardian**. Email is the stable login identifier; only a **Super Admin** may change it. A User may hold one or more Club **Memberships**. A Player’s linked Google account opens only that Player in `apps/player` and never creates a User. Guardian logins are out of this vocabulary until product work lands.
 _Avoid_: Calling a Coordinator or staff person “Admin”; “account” when you mean **User** or **Membership**; self-serve email change in this wave.
 
 **Membership**:
@@ -114,19 +114,19 @@ _Avoid_: Treating every form field as a WellnessMetric; filling omitted metrics 
 
 **PlayerDailyStats**:
 Daily aggregated load and risk metrics for a player within a season (e.g. acute/chronic loads, ratios). Feeds player-level views on the staff **Carga** surface.
-_Avoid_: “Stats” without player, day, and season context; naming the staff nav tab “Estadísticas” — product UI label is **Carga**; using these per-player sums as the team microcycle sheet (**Team daily load**, **Acute team load**, **Chronic team load**, **A:C**).
+_Avoid_: “Stats” without player, day, and season context; naming the staff nav tab “Estadísticas” — product UI label is **Carga**; using these per-player sums in **Carga interna** or its export (**Player daily load**, **Team daily load**, **Acute team load**, **Chronic team load**, **A:C**).
 
 **Carga**:
-Staff product surface (Spanish UI) for interactive load insight — microcycles, acute/chronic load, minutes rankings, and related **PlayerDailyStats** views. Primary destination for load analysis; CSV export is an escape hatch, not the main job.
+Staff product surface (Spanish UI) for interactive load insight. The sidebar splits it into **Carga interna** (RPE × minutes) and **Carga externa** (announced, not open yet). Carga interna compares every **Player** with the team for one **Microcycle** at a time. Primary destination for load analysis; CSV export is an escape hatch, not the main job.
 _Avoid_: Calling this surface “Estadísticas”; treating export-to-Excel as the intended load workflow.
 
 **Match Day**:
-Football calendar anchor for planning: the competition day (**MD**) and relative training days (**MD-1**, **MD-2**, …). On the **Carga** microcycle sheet the labels sit on the Monday–Sunday week: each match is **MD**, the next day is **MD+1**, and later days count down toward the next match. A Monday–Sunday week that contains no match shows the weekday only.
+Football calendar anchor for planning: the competition day (**MD**) and relative training days (**MD-1**, **MD-2**, …). In **Carga** the labels sit on the Monday–Sunday week: each match is **MD**, the next day is **MD+1**, and later days count down toward the next match. A Monday–Sunday week that contains no match shows the weekday only.
 _Avoid_: Generic “D-day” without the Match Day / MD±n vocabulary when the UI is match-centric; regrouping the **Microcycle** itself around the match; carrying MD±n onto a week with no match.
 
 **Microcycle**:
-A Monday–Sunday calendar week used to lay out team load in **Carga**. **Microcycle** 1 is the first Monday–Sunday of preseason. Day headers may also show **Match Day** labels. Columns stay for all seven days, including days with no session and days before activity starts midweek.
-_Avoid_: A variable-length span from one match to the next; dropping empty days from the grid; starting a microcycle on a day other than Monday.
+A Monday–Sunday calendar week used to lay out load in **Carga**. **Microcycle** 1 is the first Monday–Sunday of preseason. A detail shows all seven days, with **Match Day** labels, including days with no session and days before activity starts midweek.
+_Avoid_: A variable-length span from one match to the next; dropping empty days from a detail; starting a microcycle on a day other than Monday.
 
 **Shared session minutes**:
 The team minutes of a non-match **Session** (training, recovery, or other). Every **Player** on that Session is credited these minutes unless staff recorded an exception for that Player, for example because the Player left early. An exception wins in that Player’s sRPE; a value equal to the team minutes is not an exception. Team minutes and exceptions are edited in the session sheet, with ±1 and ±5 steps and an exact typed value. Unset means not logged.
@@ -160,20 +160,40 @@ _Avoid_: Minutes played; per-player duration; a separate staff field beside the 
 That civil day’s team load: the mean RPE of players who reported an RPE above 0, multiplied by the **Team day minutes**. A reported 0 means the player did not train and stays out of the mean. A civil day with no RPE above 0 is 0.
 _Avoid_: Player sRPE; **PlayerDailyStats** acute load; omitting a rest day from the mean.
 
+**Player daily load**:
+A **Player**’s reported RPE multiplied by that Player’s own minutes for the civil day: **Minutes played** in a match, the training exception when there is one, otherwise the **Team day minutes**. A Player reports one RPE per civil day, so two sessions on one day are one observation with their minutes added. On a day with no Session the check-in duration applies. A day with no reported RPE has no load; it is not 0.
+_Avoid_: Treating a missing report as 0; splitting one RPE between two sessions; **Team day minutes** for a Player who has their own.
+
+**Microcycle load**:
+The sum of the daily loads of one **Microcycle**, for a **Player** (**Player daily load**) or for the team (**Team daily load**). Its mean and its population standard deviation use the same daily series: each reported day, plus 0 for each day with no Session. Days without a report and days still to come stay out of the series.
+_Avoid_: A fixed number of sessions as divisor; a mean of training days only; averaging the Players’ results to get the team’s.
+
+**IM**:
+Monotony index of a **Microcycle**: mean daily load divided by its standard deviation. It needs at least two reported days and a deviation above 0; otherwise it is not calculable, and neither are **IFA** and the **Load level**.
+_Avoid_: Showing infinity or a green level when it is not calculable.
+
+**IFA**:
+**Microcycle load** multiplied by **IM**.
+_Avoid_: Averaging the Players’ IFA to get the team’s.
+
+**Load level**:
+The traffic light in the shirt-number square of **Carga interna**. It takes the highest level that either index reaches, before rounding: red from **IM** 2.5 or **IFA** 6000, orange from 2 or 4500, yellow from 1.5 or 3000, green below both.
+_Avoid_: Confusing it with **RiskLevel** on **PlayerDailyStats**; color without its text.
+
 **Acute team load**:
-The mean of **Team daily load** over the last 7 civil days on the **Carga** microcycle sheet, counting a rest day as 0.
+The mean of **Team daily load** over the last 7 civil days in the **Carga** export, counting a rest day as 0.
 _Avoid_: The per-player acute sum on **PlayerDailyStats**; a mean of training days only.
 
 **Chronic team load**:
-The mean of **Team daily load** over the last 28 civil days on the **Carga** microcycle sheet (fewer days only while that window is still filling), counting a rest day as 0.
+The mean of **Team daily load** over the last 28 civil days in the **Carga** export (fewer days only while that window is still filling), counting a rest day as 0.
 _Avoid_: The per-player chronic figure on **PlayerDailyStats** (a sum divided by 4); a mean of training days only.
 
 **A:C**:
-**Acute team load** divided by **Chronic team load** on the **Carga** microcycle sheet. Below 0.8 is under-stimulus, 0.8–1.3 is the **Sweet spot**, 1.3–1.5 is the transition zone, and above 1.5 is the danger zone. A rise of 15% from one civil day to the next is the brusque-jump warning. Staff UI names the row **A:C** and puts **punto dulce** on that same row, so the ratio and its sweet spot read as one label.
-_Avoid_: Calling this the per-player ACWR on **PlayerDailyStats** without saying which one; treating 1.25 as the top of the sweet spot; naming the row only “sweet spot” or only “punto dulce” (that name is the 0.8–1.3 band, not the ratio).
+**Acute team load** divided by **Chronic team load** in the **Carga** export. Below 0.8 is under-stimulus, 0.8–1.3 is the **Sweet spot**, 1.3–1.5 is the transition zone, and above 1.5 is the danger zone. **Carga interna** does not show it on screen.
+_Avoid_: Calling this the per-player ACWR on **PlayerDailyStats** without saying which one; treating 1.25 as the top of the sweet spot.
 
 **PushSubscription**:
-A browser push subscription tied to a **Player** (session reminders, etc.).
+One device of one **Player** that receives session reminders through the browser. A **Player** may have several. Enabling a shared device for another **Player** moves it. Turning a device off removes only that device; an opted-in **Player** becomes opted out only when no device is left. A device the push provider reports as gone is deleted without changing consent.
 _Avoid_: Treating it as the same thing as the player’s public access token—they are different mechanisms.
 
 **Exercise**:
@@ -248,12 +268,12 @@ A fixed field measurement staff take on a **Player**: **CMJ**, 10 m sprint, 20 m
 _Avoid_: **WellnessMetric** (a player-answered check-in item); team-defined custom tests as if they existed.
 
 **Physical Test result**:
-One to three attempts (jumps and single sprints take up to three, every other test takes one) per **Player**, **Physical Test**, and civil day, recorded by staff. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
+One to three attempts (jumps and single sprints take up to three, every other test takes one) per **Player**, **Physical Test**, and civil day, recorded by staff from a **Session** of that day that has the test marked. Its value is the mean of those attempts, derived and never stored. Saving again for that day replaces the attempts and clearing them removes the result. **Tests** only analyses results. Not **Season** scoped, not a **DailyEntry** or **WellnessMetric**, and it does not feed load.
 _Avoid_: “Test session” as a stored entity; rankings or good/bad judgement of a value or its change; using the best attempt as the value.
 
 **Planned Physical Test**:
-A **Physical Test** staff mark on a **Session** so everyone knows when it will be taken. It is set from the Session, when creating a training, or from **Tests**. Players see it on that day’s Session. It neither limits nor requires results: those belong to a civil day, not to the Session.
-_Avoid_: Linking **Physical Test results** to a Session; offering it on a match.
+A **Physical Test** staff mark on a **Session** so everyone knows when it will be taken. It is set from the Session or when creating a training. Players see it on that day’s Session. It is required to enter that day’s results from the Session and does not require any; a result still belongs to the civil day, taken from the Session.
+_Avoid_: Storing a Session on **Physical Test results**; offering it on a match.
 
 **Operational Baseline**:
 The minimum state for a **Team** to use day-to-day wellness meaningfully: an active **Season** plus at least one **Player**. Creating **Club** and the first **Team** happens in hard onboarding before the staff shell. Without this baseline, Wellness is empty of usable day-to-day signal — not “broken,” but not yet a working workspace.
@@ -294,7 +314,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 - A **Session** (Team Session) belongs to a **Team**; Racha week chrome uses all non-cancelled Sessions that civil week, while Recoverable Streak expected days use player-applicable Sessions only.
 - An **Injury** belongs to a **Player** and associates to one or more **BodyRegion**s; a **Team** lists Injuries via its Players (Injury is not Season-scoped).
 - A **Pain Alert** belongs to a **Player** and is triage input for staff; it is not an **Injury** until staff promotes it.
-- A **Player** has many **Physical Test results**, at most one per (**Physical Test**, civil day); they belong to no **Season** and are deleted with the **Player**. A **Session** has many **Planned Physical Tests**, at most one per kind.
+- A **Player** has many **Physical Test results**, at most one per (**Physical Test**, civil day); they are entered from a **Session** of that day with the test marked, belong to no **Season**, and are deleted with the **Player**. A **Session** has many **Planned Physical Tests**, at most one per kind.
 - A **Team** reaches **Operational Baseline** when it has an active **Season** and at least one **Player**; Club + Team creation precedes that via hard onboarding.
 - **Recommended Setup** completion comes from **Club facts**; User×Club stores expanded / minimized / dismissed panel chrome; panel chrome lives in the sidebar footer; reopen from **Settings → Club**.
 
@@ -307,7 +327,7 @@ _Avoid_: Calling Recommended Setup “onboarding” if that means the hard Club+
 ## Flagged ambiguities
 
 - **Shared session minutes** vs **Minutes played** vs **Team day minutes**: a non-match Session has team minutes plus optional per-player exceptions, edited in the session sheet with ±1 and ±5 and an exact typed value. A match derives **Minutes played** from the **Match lineup** (starters and bench; bench at 0 until they enter) and each **Substitution** (a sending-off is an exit with no entry; changes are minutes 1–90). Anyone still on at minute 90 receives the five minutes that take a full appearance to 95. **Team day minutes** is the shared duration on a training-only day (80 when not logged) and 95 per match on any day that has a match; it ignores per-player exceptions. Rulings recorded 2026-10-15 and revised 2026-12-13: hand-typed match minutes stay until a lineup is saved; player sRPE uses Minutes played or Shared session minutes when present, otherwise check-in duration; two matches on one day sum to 190. Stoppage, extra time, and the minutes-prompt hour are not edited on the minutes screen. The prompt stays at the team default (20:00) until a later issue. Revised 2026-12-23: a training has team minutes plus optional per-player exceptions; the exception wins in player sRPE; **Team day minutes** keeps using the team minutes.
-- **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. Player/Guardian Users remain deferred.
+- **User** vs **Player**: a **User** is staff login (this wave); **Player** is the roster entity and may exist without a linked **User**. A Player who signs in with Google still has no User. Player/Guardian Users remain deferred.
 - Public staff signup (first Coordinator creates a Club) is deferred. A person who is not yet a **User** joins only via **Staff Invitation**. A **Super Admin** may attach an existing User immediately (**Operator Membership**), including as the first Coordinator of a new Club. Operator bootstrap of Super Admin remains.
 - **Guardian** auth/linkage and **Excused Absence** request workflow remain deferred product decisions — do not invent them here. Care-slice field allow-list: graduated in JES-49 (`GuardianCareSlice` in `@repo/database/care-alerts`; resolution under `.scratch/jes-49-care-allow-list/`).
 - **Age Band** is postponed in product UI and `resolveAgeBandPolicy`; persistence fields remain for a later restore.

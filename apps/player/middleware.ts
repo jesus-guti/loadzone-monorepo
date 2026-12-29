@@ -1,9 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PLAYER_TOKEN_COOKIE } from "@/lib/player-cookies";
+import { LINK_SEARCH_HEADER } from "@/lib/player-link";
 
 const CUID_PATTERN = /^c[a-z0-9]{24,}$/;
-const TOKEN_COOKIE = "lz_player_token";
 
-const INTERNAL_PATHS = new Set(["/manifest.json", "/sw.js"]);
+const INTERNAL_PATHS = new Set(["/connect", "/manifest.json", "/sw.js"]);
 
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -17,16 +18,6 @@ export function middleware(request: NextRequest): NextResponse {
     return NextResponse.next();
   }
 
-  if (pathname === "/") {
-    const savedToken = request.cookies.get(TOKEN_COOKIE)?.value;
-
-    if (savedToken && CUID_PATTERN.test(savedToken)) {
-      const url = request.nextUrl.clone();
-      url.pathname = `/${savedToken}`;
-      return NextResponse.redirect(url);
-    }
-  }
-
   const token = pathname.split("/")[1];
 
   if (token && !CUID_PATTERN.test(token)) {
@@ -35,8 +26,10 @@ export function middleware(request: NextRequest): NextResponse {
 
   // Persist token for same-origin subresources (e.g. cromo `<img>`) before hydration.
   if (token && CUID_PATTERN.test(token)) {
-    const response = NextResponse.next();
-    response.cookies.set(TOKEN_COOKIE, token, {
+    const headers = new Headers(request.headers);
+    headers.set(LINK_SEARCH_HEADER, request.nextUrl.search);
+    const response = NextResponse.next({ request: { headers } });
+    response.cookies.set(PLAYER_TOKEN_COOKIE, token, {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
       sameSite: "lax",

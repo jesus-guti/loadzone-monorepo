@@ -9,6 +9,7 @@ import {
   isDayObligationsComplete,
   isInjuryActiveOnDay,
   resolveDayObligations,
+  resolveTeamFillMoments,
   shouldSkipWellnessReminderForInjury,
   toCivilDateString,
 } from "../recoverable-streak";
@@ -293,5 +294,21 @@ describe("effectiveCurrentStreak", () => {
         activeSeasonId: "season-new",
       })
     ).toBe(0);
+  });
+});
+
+describe("resolveTeamFillMoments", () => {
+  it("owes only the forms the live Questionnaire Version has items on", () => {
+    expect(
+      resolveTeamFillMoments([{ form: "POST" }, { form: "POST" }])
+    ).toEqual(["POST_SESSION"]);
+    expect(resolveTeamFillMoments([])).toEqual([]);
+  });
+
+  it("keeps PRE and POST when the Team has no questionnaire", () => {
+    expect(resolveTeamFillMoments(undefined)).toEqual([
+      "PRE_SESSION",
+      "POST_SESSION",
+    ]);
   });
 });

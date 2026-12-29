@@ -44,6 +44,7 @@ import {
   substitutionError,
   toSlots,
 } from "./lineup";
+import { LineupReport, type MatchHeading } from "./lineup-report";
 import {
   Pitch,
   PlayerBubble,
@@ -101,6 +102,7 @@ export type MatchLineupEditorProps = {
   readonly initialSubs: readonly SubstitutionInput[];
   readonly startsAt: string;
   readonly timeZone: string;
+  readonly heading: MatchHeading;
   readonly now?: Date;
 };
 
@@ -758,6 +760,17 @@ export function MatchLineupEditor(props: MatchLineupEditorProps): ReactElement {
           </ul>
         </SheetContent>
       </Sheet>
+
+      <LineupReport
+        bench={bench}
+        chip={chip}
+        formation={formation}
+        fullNameOf={(id) => playerOf(id)?.name ?? "Jugador"}
+        heading={props.heading}
+        slots={slots}
+        startsAt={props.startsAt}
+        timeZone={props.timeZone}
+      />
     </div>
   );
 }

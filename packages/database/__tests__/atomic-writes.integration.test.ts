@@ -10,15 +10,18 @@ import {
   it,
   vi,
 } from "vitest";
-import { POST as subscribe } from "../../../apps/api/app/api/push/subscribe/route";
-import { POST as unsubscribe } from "../../../apps/api/app/api/push/unsubscribe/route";
-import { GET as remind } from "../../../apps/api/app/cron/reminders/route";
+import { GET as remind } from "../../../apps/player/app/api/cron/reminders/route";
 import { catapultCsv } from "../../football-data/__tests__/catapult-fixture";
+import {
+  registerPushDevice,
+  removePushDevice,
+} from "../../push-notifications/devices";
 import { changePlayerInjuries } from "../change-player-injuries";
 import { ensureLiveQuestionnaireVersion } from "../check-in-questionnaire-store";
 import { previewCatapultImport, replaceCatapultImport } from "../external-load";
 import { type Prisma, PrismaClient } from "../generated/client";
 import { playerHasActiveInjury } from "../injury-status";
+import { googlePlayerToken, linkPlayerGoogle } from "../player-google";
 import { recomputeAndPersistPlayerStreak } from "../recompute-player-streak";
 import {
   acceptStaffInvitation,
@@ -285,8 +288,7 @@ vi.mock("@repo/database", () => ({
 }));
 vi.mock(import("../../push-notifications/send"), async (importOriginal) => ({
   ...(await importOriginal()),
-  sendPushToPlayer: hooks.send,
-  sendPushToTeam: vi.fn(),
+  sendPush: hooks.send,
 }));
 vi.mock(import("../recompute-player-streak"), async (importOriginal) => {
   const actual = await importOriginal();
@@ -297,6 +299,16 @@ vi.mock(import("../recompute-player-streak"), async (importOriginal) => {
     ),
   };
 });
+
+const P256DH = "B".repeat(87);
+const AUTH = "a".repeat(22);
+const delivered = { sent: 1, failed: 0, uncertain: 0, expired: 0 };
+
+function stubVapid() {
+  vi.stubEnv("VAPID_PUBLIC_KEY", "B".repeat(87));
+  vi.stubEnv("VAPID_PRIVATE_KEY", "k".repeat(43));
+  vi.stubEnv("VAPID_SUBJECT", "push@loadzone.test");
+}
 
 async function pushFixture() {
   const slug = randomUUID();
@@ -316,75 +328,94 @@ async function pushFixture() {
     include: { team: true },
   });
   const endpoint = `https://push.example/${slug}`;
-  function request() {
-    return new Request("http://localhost/api/push", {
-      method: "POST",
-      body: JSON.stringify({
-        token: player.token,
-        endpoint,
-        p256dh: "key",
-        auth: "auth",
-      }),
+  function register(target = endpoint, replaces: string[] = []) {
+    return registerPushDevice({
+      token: player.token,
+      subscription: {
+        endpoint: target,
+        keys: { p256dh: P256DH, auth: AUTH },
+      },
+      replaces,
     });
+  }
+  function remove(target = endpoint) {
+    return removePushDevice({ token: player.token, endpoint: target });
   }
   async function state() {
     const row = await db.player.findUniqueOrThrow({
       where: { id: player.id },
-      include: { subscriptions: true },
+      include: { subscriptions: { orderBy: { endpoint: "asc" } } },
     });
     return [
       row.reminderConsentState,
       row.subscriptions.map((sub) => sub.endpoint),
     ];
   }
-  return { player, endpoint, request, state };
+  return { player, endpoint, register, remove, state };
 }
 
 it.each([
-  "subscribe",
-  "unsubscribe",
-])("rolls back %s on either write failure and allows retry", async (operation) => {
-  const { endpoint, request, state } = await pushFixture();
-  const subscribing = operation === "subscribe";
-  const post = subscribing ? subscribe : unsubscribe;
-  if (!subscribing) {
-    expect((await subscribe(request())).status).toBe(200);
+  "register",
+  "remove",
+] as const)("rolls back %s on either write failure and allows retry", async (operation) => {
+  const { endpoint, register, remove, state } = await pushFixture();
+  const registering = operation === "register";
+  const write = registering ? register : remove;
+  if (!registering) {
+    expect(await register()).toBe(true);
   }
-  const initial = subscribing ? ["ELIGIBLE", []] : ["OPTED_IN", [endpoint]];
+  const initial = registering ? ["ELIGIBLE", []] : ["OPTED_IN", [endpoint]];
   for (const hook of [hooks.beforeConsentWrite, hooks.beforeEndpointWrite]) {
     hook.mockImplementationOnce(() => {
       throw new Error("injected write failure");
     });
-    expect((await post(request())).status).toBe(500);
+    await expect(write()).rejects.toThrow("injected write failure");
     expect(await state()).toEqual(initial);
   }
-  expect((await post(request())).status).toBe(200);
+  await write();
   expect(await state()).toEqual(
-    subscribing ? ["OPTED_IN", [endpoint]] : ["OPTED_OUT", []]
+    registering ? ["OPTED_IN", [endpoint]] : ["OPTED_OUT", []]
   );
 });
 
-it("reconciles an absent endpoint without deleting another player's subscription", async () => {
-  const { player, request, state, endpoint } = await pushFixture();
+it("removes one device at a time and opts out only after the last", async () => {
+  const { endpoint, register, remove, state } = await pushFixture();
+  const second = `${endpoint}-second`;
+  const third = `${endpoint}-third`;
+  await register();
+  await register(second);
+  await register(third, [second]);
+  expect(await state()).toEqual(["OPTED_IN", [endpoint, third]]);
+  await remove();
+  expect(await state()).toEqual(["OPTED_IN", [third]]);
+  await remove(third);
+  expect(await state()).toEqual(["OPTED_OUT", []]);
+});
+
+it("never deletes another player's subscription and takes over a shared device", async () => {
+  const { player, register, remove, state, endpoint } = await pushFixture();
   const other = await db.player.create({
     data: { name: "Other", teamId: player.teamId },
   });
-  const sub = await db.pushSubscription.create({
-    data: { playerId: other.id, endpoint, p256dh: "key", auth: "auth" },
+  await db.pushSubscription.create({
+    data: { playerId: other.id, endpoint, p256dh: P256DH, auth: AUTH },
   });
-  expect((await unsubscribe(request())).status).toBe(404);
-  expect(await state()).toEqual(["ELIGIBLE", []]);
-  await db.pushSubscription.delete({ where: { id: sub.id } });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    expect((await unsubscribe(request())).status).toBe(200);
-    expect(await state()).toEqual(["OPTED_OUT", []]);
-  }
+  await remove();
+  await register(`${endpoint}-own`, [endpoint]);
+  expect(
+    await db.pushSubscription.count({ where: { playerId: other.id } })
+  ).toBe(1);
+  await register();
+  expect(
+    await db.pushSubscription.count({ where: { playerId: other.id } })
+  ).toBe(0);
+  expect(await state()).toEqual(["OPTED_IN", [endpoint, `${endpoint}-own`]]);
 });
 
 async function reminderFixture() {
   const { player, endpoint } = await pushFixture();
   await db.pushSubscription.create({
-    data: { playerId: player.id, endpoint, p256dh: "key", auth: "auth" },
+    data: { playerId: player.id, endpoint, p256dh: P256DH, auth: AUTH },
   });
   const session = await db.teamSession.create({
     data: {
@@ -399,6 +430,7 @@ async function reminderFixture() {
     },
   });
   vi.stubEnv("CRON_SECRET", "test");
+  stubVapid();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-03-04T10:00:00Z"));
   const key = {
@@ -409,7 +441,7 @@ async function reminderFixture() {
   } as const;
   const run = async () => {
     const response = await remind(
-      new Request("http://localhost/cron/reminders", {
+      new Request("http://localhost/api/cron/reminders", {
         headers: { authorization: "Bearer test" },
       })
     );
@@ -430,7 +462,7 @@ it("admits one transport entrant after overlapping jobs both read an empty ledge
   const ledgerCounts: number[] = [];
   hooks.send.mockImplementation(async () => {
     ledgerCounts.push(await count());
-    return { sent: 1, failed: 0, uncertain: 0 };
+    return delivered;
   });
   const runs = await Promise.allSettled([run(), run()]);
   expect(ledgerCounts).toEqual([1]);
@@ -442,7 +474,7 @@ it("admits one transport entrant after overlapping jobs both read an empty ledge
 
 it("does not start delivery when the claim fails", async () => {
   const { run, count } = await reminderFixture();
-  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  hooks.send.mockResolvedValue(delivered);
   hooks.beforeClaim.mockImplementationOnce(() => {
     throw new Error("ledger unavailable");
   });
@@ -454,7 +486,7 @@ it("does not start delivery when the claim fails", async () => {
 
 it("respects the target, local quiet hours and the device gate before claiming", async () => {
   const { run, count, player } = await reminderFixture();
-  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  hooks.send.mockResolvedValue(delivered);
   for (const time of ["09:59:59", "22:00:00"]) {
     vi.setSystemTime(new Date(`2026-03-04T${time}Z`));
     expect(await run()).toMatchObject({ sent: 0 });
@@ -468,49 +500,64 @@ it("respects the target, local quiet hours and the device gate before claiming",
 });
 
 it.each([
-  { outcome: "no devices left", sent: 0, failed: 0, uncertain: 0, retained: 0 },
+  {
+    outcome: "no devices left",
+    sent: 0,
+    failed: 0,
+    uncertain: 0,
+    expired: 1,
+    retained: 0,
+  },
   {
     outcome: "explicit rejection",
     sent: 0,
     failed: 1,
     uncertain: 0,
+    expired: 0,
     retained: 0,
   },
-  { outcome: "partial send", sent: 1, failed: 1, uncertain: 0, retained: 1 },
+  {
+    outcome: "partial send",
+    sent: 1,
+    failed: 1,
+    uncertain: 0,
+    expired: 0,
+    retained: 1,
+  },
   {
     outcome: "provider timeout",
     sent: 0,
     failed: 1,
     uncertain: 1,
+    expired: 0,
     retained: 1,
   },
 ])("retries only known zero sends after $outcome", async ({
   sent,
   failed,
   uncertain,
+  expired,
   retained,
 }) => {
   const { run, count } = await reminderFixture();
   hooks.send
-    .mockResolvedValueOnce({ sent, failed, uncertain })
-    .mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
-  expect(await run()).toMatchObject({ sent, uncertain });
+    .mockResolvedValueOnce({ sent, failed, uncertain, expired })
+    .mockResolvedValue(delivered);
+  expect(await run()).toMatchObject({ sent, uncertain, expired });
   expect(await count()).toBe(retained);
   expect(await run()).toMatchObject({ sent: 1 - retained });
   expect(hooks.send).toHaveBeenCalledTimes(2 - retained);
   expect(await count()).toBe(1);
 });
 
-it("releases a claim if transport setup fails before any send", async () => {
+it("claims nothing while VAPID is missing", async () => {
   const { run, count } = await reminderFixture();
-  const transport = await vi.importActual<
-    typeof import("../../push-notifications/send")
-  >("../../push-notifications/send");
-  vi.stubEnv("VAPID_PRIVATE_KEY", undefined);
-  hooks.send.mockImplementationOnce(transport.sendPushToPlayer);
-  await expect(run()).rejects.toThrow("Could not prepare push delivery");
+  hooks.send.mockResolvedValue(delivered);
+  vi.stubEnv("VAPID_PRIVATE_KEY", "");
+  vi.spyOn(console, "error").mockImplementationOnce(vi.fn());
+  expect(await run()).toEqual({ status: "disabled" });
   expect(await count()).toBe(0);
-  hooks.send.mockResolvedValue({ sent: 1, failed: 0, uncertain: 0 });
+  stubVapid();
   expect(await run()).toMatchObject({ sent: 1 });
 });
 
@@ -1135,4 +1182,198 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
     data: { isArchived: true },
   });
   await rejected([taviLoad]).toThrow("not in the roster");
+});
+
+async function playerGoogleFixture() {
+  const slug = randomUUID();
+  cleanup(async () => {
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const player = await db.player.create({
+    data: {
+      name: "Player",
+      team: {
+        create: { name: "Team", club: { create: { name: "Club", slug } } },
+      },
+    },
+    include: { team: true },
+  });
+  return {
+    identity: { subject: slug, email: `${slug}@example.test` },
+    invitation: {
+      playerId: player.id,
+      clubId: player.team.clubId,
+      token: player.token,
+    },
+    teamId: player.teamId,
+  };
+}
+
+it.each([
+  { overlap: "subject", samePlayer: false, sameSubject: true },
+  { overlap: "player", samePlayer: true, sameSubject: false },
+  { overlap: "pair", samePlayer: true, sameSubject: true },
+])("handles Google links racing for the same $overlap", async ({
+  samePlayer,
+  sameSubject,
+}) => {
+  const first = await playerGoogleFixture();
+  const second = await playerGoogleFixture();
+  const invitation = samePlayer ? first.invitation : second.invitation;
+  const identity = sameSubject ? first.identity : second.identity;
+
+  const { pending } = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE "PlayerGoogleIdentity" IN SHARE MODE`;
+    const calls = Promise.allSettled([
+      linkPlayerGoogle(db, first.identity, first.invitation),
+      linkPlayerGoogle(db, identity, invitation),
+    ]);
+    await vi.waitFor(async () => {
+      const locks = await tx.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting
+        FROM pg_locks l
+        JOIN pg_stat_activity a ON a.pid = l.pid
+        WHERE NOT l.granted AND a.datname = current_database()
+      `;
+      expect(locks).toEqual([{ waiting: 2 }]);
+    });
+    return { pending: calls };
+  });
+
+  const results = await pending;
+  if (samePlayer && sameSubject) {
+    expect(results).toEqual([
+      { status: "fulfilled", value: true },
+      { status: "fulfilled", value: true },
+    ]);
+  } else {
+    expect(results).toEqual(
+      expect.arrayContaining([
+        { status: "fulfilled", value: true },
+        { status: "fulfilled", value: false },
+      ])
+    );
+  }
+  expect(await db.playerGoogleIdentity.count()).toBe(1);
+});
+
+it("requires the exact player invitation and a player without a legacy user", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const other = await playerGoogleFixture();
+  for (const invalid of [
+    { ...invitation, token: other.invitation.token },
+    { ...invitation, playerId: other.invitation.playerId },
+    { ...invitation, clubId: other.invitation.clubId },
+  ]) {
+    expect(await linkPlayerGoogle(db, identity, invalid)).toBe(false);
+  }
+
+  const user = await db.user.create({ data: { email: other.identity.email } });
+  cleanup(async () => {
+    await db.user.delete({ where: { id: user.id } });
+  });
+  await db.player.update({
+    where: { id: invitation.playerId },
+    data: { userId: user.id },
+  });
+
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+});
+
+it("rejects a normalized staff email or an existing Google account subject", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const staffSubject = randomUUID();
+  const user = await db.user.create({
+    data: {
+      email: identity.email.toUpperCase(),
+      accounts: {
+        create: {
+          provider: "google",
+          providerAccountId: staffSubject,
+          type: "oauth",
+        },
+      },
+    },
+  });
+  cleanup(async () => {
+    await db.user.delete({ where: { id: user.id } });
+  });
+  expect(
+    await linkPlayerGoogle(
+      db,
+      { ...identity, email: ` ${identity.email} ` },
+      invitation
+    )
+  ).toBe(false);
+  expect(
+    await linkPlayerGoogle(
+      db,
+      { subject: staffSubject, email: `other-${identity.email}` },
+      invitation
+    )
+  ).toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(await googlePlayerToken(db, staffSubject)).toBeNull();
+});
+
+it("resolves only active players in the club that authorized the Google link", async () => {
+  const { identity, invitation, teamId } = await playerGoogleFixture();
+  const other = await playerGoogleFixture();
+  const where = { id: invitation.playerId };
+
+  await db.player.update({ where, data: { isArchived: true } });
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(false);
+  await db.player.update({ where, data: { isArchived: false } });
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+  expect(await googlePlayerToken(db, identity.subject)).toBe(invitation.token);
+
+  await db.player.update({ where, data: { isArchived: true } });
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(await linkPlayerGoogle(db, identity, other.invitation)).toBe(false);
+
+  await db.player.update({
+    where,
+    data: { isArchived: false, teamId: other.teamId },
+  });
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(
+    await linkPlayerGoogle(db, identity, {
+      ...invitation,
+      clubId: other.invitation.clubId,
+    })
+  ).toBe(false);
+
+  await db.player.update({ where, data: { teamId } });
+  expect(await googlePlayerToken(db, identity.subject)).toBe(invitation.token);
+});
+
+it("rejects a Google link when a concurrent archive commits first", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const { pending } = await db.$transaction(async (tx) => {
+    await tx.player.update({
+      where: { id: invitation.playerId },
+      data: { isArchived: true },
+    });
+    const link = linkPlayerGoogle(db, identity, invitation);
+    await waitForBlockedWriter();
+    return { pending: link };
+  });
+  await expect(pending).resolves.toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+});
+
+it("deletes the Google binding with the player", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+
+  await db.player.delete({ where: { id: invitation.playerId } });
+
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(
+    await db.playerGoogleIdentity.count({
+      where: { subject: identity.subject },
+    })
+  ).toBe(0);
 });

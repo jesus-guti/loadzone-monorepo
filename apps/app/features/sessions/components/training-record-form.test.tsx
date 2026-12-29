@@ -149,6 +149,25 @@ describe("TrainingRecordForm", () => {
     );
   });
 
+  it("keeps unsaved minutes while attendance is collapsed", async () => {
+    show();
+    type(ANA, "45");
+
+    press("Asistencia");
+    expect(screen.queryByRole("textbox", { name: ANA })).toBeNull();
+    press("Asistencia");
+
+    expect(screen.getByRole("textbox", { name: ANA })).toHaveProperty(
+      "value",
+      "45"
+    );
+    expect((await sent())?.players[0]).toEqual({
+      playerId: "ana",
+      status: "PRESENT",
+      minutesPlayed: 45,
+    });
+  });
+
   it("sends one player's exception and null for the others", async () => {
     show();
     type(ANA, "45");

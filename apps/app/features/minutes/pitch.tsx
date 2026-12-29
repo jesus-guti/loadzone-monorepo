@@ -22,7 +22,7 @@ type PitchProps = {
   readonly slots: Slots;
   readonly selectedId: string | null;
   readonly chip: (playerId: string) => PlayerChip;
-  readonly onSlot: (index: number) => void;
+  readonly onSlot?: (index: number) => void;
   readonly drag?: boolean;
 };
 
@@ -276,6 +276,7 @@ function DragPitchSlot(props: {
 /** The eleven drawn on the pitch, attack on top. */
 export function Pitch(props: PitchProps): ReactElement {
   const drag = props.drag === true;
+  const { onSlot } = props;
   return (
     <section
       aria-label="Campo"
@@ -292,8 +293,18 @@ export function Pitch(props: PitchProps): ReactElement {
                 playerId !== null && playerId === props.selectedId;
               const label = slotName(index, chip);
               const bubble = <PlayerBubble chip={chip} selected={selected} />;
+              if (onSlot === undefined) {
+                return (
+                  <div
+                    className="flex min-h-21 min-w-0 flex-1 flex-col items-center"
+                    key={index}
+                  >
+                    {chip ? bubble : null}
+                  </div>
+                );
+              }
               const onPress = (): void => {
-                props.onSlot(index);
+                onSlot(index);
               };
               if (playerId !== null && drag) {
                 return (
