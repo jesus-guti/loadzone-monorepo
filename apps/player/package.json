@@ -19,6 +19,7 @@
     "@repo/database": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",
+    "@repo/push-notifications": "workspace:*",
     "@repo/storage": "workspace:*",
     "@repo/streak-cromo": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.8",

@@ -1,14 +1,12 @@
-import { DEFAULT_AGE_BAND_POLICY } from "@repo/database/age-band-policy";
-import { DEFAULT_REMINDER_CONSENT_POLICY } from "@repo/database/reminder-consent";
 import { describe, expect, it } from "vitest";
 import {
   assertCanSendReminder,
   isAutomatedReminderDue,
   isInQuietHours,
   isObligationComplete,
-  mayDeliverPlayerReminder,
   PLAYER_REMINDER_COPY,
   resolveDeferredInstant,
+  secondsUntilQuietHours,
   utcInstantForLocalDateTime,
 } from "../anti-nag";
 
@@ -327,49 +325,38 @@ describe("isObligationComplete / PRE vs POST", () => {
   });
 });
 
-describe("mayDeliverPlayerReminder (JES-45 gate)", () => {
-  const resolvedAge = {
-    ageBand: "INDEPENDENT" as const,
-    ageYearsComplete: 17,
-    parentalSupervisionActive: false,
-    policy: DEFAULT_AGE_BAND_POLICY,
-  };
-
-  it("requires an active subscription", () => {
+describe("targets close to quiet hours", () => {
+  it.each([
+    { target: "21:30", at: "2026-08-04T19:30:00Z", due: true },
+    { target: "21:30", at: "2026-08-05T05:59:00Z", due: false },
+    { target: "21:30", at: "2026-08-05T06:00:00Z", due: true },
+    { target: "21:30", at: "2026-08-05T20:00:00Z", due: false },
+    { target: "20:59", at: "2026-08-04T19:59:00Z", due: true },
+    { target: "20:59", at: "2026-08-05T06:00:00Z", due: false },
+  ])("a $target target at $at is due: $due", ({ target, at, due }) => {
     expect(
-      mayDeliverPlayerReminder({
-        resolvedAge,
-        reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
-        playerConsentState: "OPTED_IN",
-        hasActiveSubscription: false,
+      isAutomatedReminderDue({
+        configuredTarget: new Date(`2026-08-04T${target}:00+02:00`),
+        now: new Date(at),
+        timeZone: TZ,
       })
-    ).toBe(false);
+    ).toBe(due);
   });
+});
 
-  it("allows opted-in independent with subscription", () => {
-    expect(
-      mayDeliverPlayerReminder({
-        resolvedAge,
-        reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
-        playerConsentState: "OPTED_IN",
-        hasActiveSubscription: true,
-      })
-    ).toBe(true);
-  });
-
-  it("blocks guardian-blocked players", () => {
-    expect(
-      mayDeliverPlayerReminder({
-        resolvedAge: {
-          ...resolvedAge,
-          ageBand: "ASSISTED",
-          ageYearsComplete: 8,
-        },
-        reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
-        playerConsentState: "GUARDIAN_BLOCKED",
-        hasActiveSubscription: true,
-      })
-    ).toBe(false);
+describe("secondsUntilQuietHours", () => {
+  it.each([
+    { local: "midday", at: "2026-08-04T10:00:00Z", seconds: 36_000 },
+    { local: "21:59:30", at: "2026-08-04T19:59:30Z", seconds: 30 },
+    { local: "late evening", at: "2026-08-04T21:00:00Z", seconds: 0 },
+    { local: "early morning", at: "2026-08-04T00:00:00Z", seconds: 0 },
+    {
+      local: "the clock change day",
+      at: "2026-10-25T07:00:00Z",
+      seconds: 50_400,
+    },
+  ])("counts to the next 22:00 from $local", ({ at, seconds }) => {
+    expect(secondsUntilQuietHours(new Date(at), TZ)).toBe(seconds);
   });
 });
 

@@ -1,8 +1,10 @@
 import { database } from "@repo/database";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signedInPlayerToken } from "@/lib/player-auth";
+import { LINK_SEARCH_HEADER } from "@/lib/player-link";
 import { loadPlayerPwaIcons, playerIconMetadata } from "@/lib/pwa-icons";
 import { InstallPromptLazy } from "../components/install-prompt-lazy";
 import { TokenPersistence } from "./components/token-persistence";
@@ -54,7 +56,7 @@ const TokenLayout = async ({ children, params }: TokenLayoutProperties) => {
   }
 
   if ((await signedInPlayerToken()) === token) {
-    redirect("/");
+    redirect(`/${(await headers()).get(LINK_SEARCH_HEADER) ?? ""}`);
   }
 
   return (

@@ -1,40 +1,7 @@
 const CACHE_NAME = "loadzone-v2";
-const TOKEN_STORE = "player-token";
-
-async function getStoredToken() {
-  try {
-    const db = await openIndexedDB();
-    const tx = db.transaction(TOKEN_STORE, "readonly");
-    const store = tx.objectStore(TOKEN_STORE);
-    return new Promise((resolve) => {
-      const request = store.get("token");
-      request.onsuccess = () => resolve(request.result?.value ?? null);
-      request.onerror = () => resolve(null);
-    });
-  } catch {
-    return null;
-  }
-}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
-});
-
-self.addEventListener("message", (event) => {
-  if (event.data?.type === "SET_TOKEN") {
-    const { token } = event.data;
-    event.waitUntil(
-      openIndexedDB().then((db) => {
-        const tx = db.transaction(TOKEN_STORE, "readwrite");
-        const store = tx.objectStore(TOKEN_STORE);
-        if (token) {
-          store.put({ id: "token", value: token });
-        } else {
-          store.delete("token");
-        }
-      })
-    );
-  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -110,21 +77,26 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const dataUrl = event.notification.data?.url || "/";
+  const target = new URL(
+    event.notification.data?.url || "/",
+    self.location.origin
+  );
 
   event.waitUntil(
-    getStoredToken().then((token) => {
-      const url = token && dataUrl === "/" ? `/${token}` : dataUrl;
-      const { pathname } = new URL(url, self.location.origin);
-
-      return self.clients.matchAll({ type: "window" }).then((clients) => {
-        for (const client of clients) {
-          if (new URL(client.url).pathname === pathname && "focus" in client) {
-            return client.focus();
-          }
-        }
-        return self.clients.openWindow(url);
-      });
+    self.clients.matchAll({ type: "window" }).then(async (clients) => {
+      const client = clients.find(
+        ({ url }) => new URL(url).pathname === target.pathname
+      );
+      if (!client) {
+        return self.clients.openWindow(target.href);
+      }
+      const day = target.searchParams.get("date");
+      const shownDay = new URL(client.url).searchParams.get("date");
+      if (day && shownDay && day !== shownDay) {
+        const moved = await client.navigate(target.href);
+        return (moved ?? client).focus();
+      }
+      return client.focus();
     })
   );
 });
@@ -174,9 +146,6 @@ function openIndexedDB() {
           keyPath: "id",
           autoIncrement: true,
         });
-      }
-      if (!db.objectStoreNames.contains(TOKEN_STORE)) {
-        db.createObjectStore(TOKEN_STORE, { keyPath: "id" });
       }
     };
     request.onsuccess = () => resolve(request.result);

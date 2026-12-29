@@ -70,10 +70,6 @@ export function SignOutButton() {
     <AccessButton
       onAccess={() => {
         clearPlayerToken();
-        navigator.serviceWorker?.controller?.postMessage({
-          type: "SET_TOKEN",
-          token: null,
-        });
         return signOut({ callbackUrl: "/" });
       }}
       variant="ghost"

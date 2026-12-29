@@ -33,26 +33,14 @@ it("persists and clears the cookie when local storage is blocked", () => {
   expect(getPlayerToken()).toBeNull();
 });
 
-it("only sends the latest mounted token to a late service worker", async () => {
-  const postMessage = vi.fn();
-  vi.stubGlobal("navigator", {
-    serviceWorker: { ready: Promise.resolve({ active: { postMessage } }) },
-  });
+it("persists the latest mounted player link", () => {
   const view = render(<TokenPersistence token="first" />);
   view.rerender(<TokenPersistence token="latest" />);
-  await act(async () => {
-    await Promise.resolve();
-  });
-  expect(postMessage.mock.calls).toEqual([
-    [{ type: "SET_TOKEN", token: "latest" }],
-  ]);
+
+  expect(getPlayerToken()).toBe("latest");
 });
 
-it("forgets the saved link in the browser and the worker on sign-out", async () => {
-  const postMessage = vi.fn();
-  vi.stubGlobal("navigator", {
-    serviceWorker: { controller: { postMessage } },
-  });
+it("forgets the saved link on sign-out", async () => {
   savePlayerToken("old-link");
   render(<SignOutButton />);
   await act(async () => {
@@ -60,19 +48,5 @@ it("forgets the saved link in the browser and the worker on sign-out", async () 
     await Promise.resolve();
   });
   expect(getPlayerToken()).toBeNull();
-  expect(postMessage.mock.calls).toEqual([
-    [{ type: "SET_TOKEN", token: null }],
-  ]);
   expect(signOut).toHaveBeenCalledWith({ callbackUrl: "/" });
-});
-
-it("retains the browser token when worker messaging fails", async () => {
-  vi.stubGlobal("navigator", {
-    serviceWorker: { ready: Promise.reject(new Error("not available")) },
-  });
-  render(<TokenPersistence token="online" />);
-  await act(async () => {
-    await Promise.resolve();
-  });
-  expect(getPlayerToken()).toBe("online");
 });

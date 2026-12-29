@@ -418,7 +418,7 @@ async function main(): Promise<void> {
     resolvedAgeBand: string;
     parentalSupervisionActive: boolean;
     consentBandKey: string;
-    pushUiMode: string;
+    pushOffer: string;
     caseIds: string[];
     notes: string;
   }> = [];
@@ -492,7 +492,6 @@ async function main(): Promise<void> {
       reminderConsentPolicy: reminderPolicy,
       playerConsentState:
         row.reminderConsentState as PlayerReminderConsentState,
-      hasActiveSubscription: false,
     });
 
     playersOut.push({
@@ -514,7 +513,7 @@ async function main(): Promise<void> {
         resolved.ageYearsComplete,
         resolved.policy
       ),
-      pushUiMode: consent.uiMode,
+      pushOffer: consent.offer,
       caseIds: spec.caseIds,
       notes: spec.notes,
     });

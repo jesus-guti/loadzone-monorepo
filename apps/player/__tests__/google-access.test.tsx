@@ -12,6 +12,7 @@ const ORIGIN = "https://player.example.test";
 const state = vi.hoisted(() => ({
   jar: new Map<string, string>(),
   linkedSubject: "google-ana",
+  linkSearch: "",
   player: null as null | Record<string, unknown>,
 }));
 
@@ -33,6 +34,7 @@ vi.mock("next/headers", () => ({
     Promise.resolve(
       new Headers({
         cookie: [...state.jar].map((entry) => entry.join("=")).join("; "),
+        "x-lz-link-search": state.linkSearch,
       })
     ),
 }));
@@ -102,6 +104,7 @@ async function connectPage(error?: string) {
 beforeEach(() => {
   state.jar.clear();
   state.linkedSubject = "google-ana";
+  state.linkSearch = "";
   state.player = {
     id: "player-1",
     name: "Ana López",
@@ -258,6 +261,23 @@ it("moves a personal link to the root only for that player's own session", async
   await expect(visit()).rejects.toThrow("redirect /");
   await signInAs("google-stranger");
   await expect(visit()).resolves.toBeTruthy();
+});
+
+it("keeps the reminder's day when a personal link moves to the root", async () => {
+  await configured();
+  const { default: TokenLayout } = await import("../app/[token]/layout");
+  await signInAs("google-ana");
+  state.linkSearch =
+    middleware(
+      new NextRequest(`${ORIGIN}/${LINK_TOKEN}?date=2026-12-22`)
+    ).headers.get("x-middleware-request-x-lz-link-search") ?? "";
+
+  await expect(
+    TokenLayout({
+      children: null,
+      params: Promise.resolve({ token: LINK_TOKEN }),
+    })
+  ).rejects.toThrow("redirect /?date=2026-12-22");
 });
 
 it("serves cromo media for the Google session, not for the saved link", async () => {

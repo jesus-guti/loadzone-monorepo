@@ -8,18 +8,12 @@ import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { config as loadEnv } from "dotenv";
 import ws from "ws";
-import {
-  resolveAgeBandPolicy,
-  resolveEffectiveAgeBandPolicy,
-} from "../age-band-policy";
-import {
-  type PlayerReminderConsentState,
-  PrismaClient,
-} from "../generated/client";
+import { PrismaClient } from "../generated/client";
 import { keys } from "../keys";
 import {
-  resolveEffectiveReminderConsentPolicy,
-  resolvePushConsent,
+  mayDeliverPush,
+  playerPushConsentSelect,
+  resolvePlayerPushConsent,
 } from "../reminder-consent";
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,43 +25,12 @@ const database = new PrismaClient({
   adapter: new PrismaNeon({ connectionString: keys().DATABASE_URL }),
 });
 
-function mayDeliverFromConsent(input: {
-  canSubscribeOrManage: boolean;
-  state: PlayerReminderConsentState;
-  hasActiveSubscription: boolean;
-  uiMode: string;
-}): boolean {
-  // Mirror packages/push-notifications/anti-nag mayDeliverPlayerReminder:
-  // needs active sub + not blocked/opted-out/OFF.
-  if (!input.hasActiveSubscription) {
-    return false;
-  }
-  if (input.state === "GUARDIAN_BLOCKED" || input.state === "OPTED_OUT") {
-    return false;
-  }
-  if (input.uiMode === "blocked") {
-    return false;
-  }
-  return true;
-}
-
 async function gateFor(name: string): Promise<Record<string, unknown>> {
   const player = await database.player.findFirst({
     where: { name },
     select: {
-      id: true,
       name: true,
-      dateOfBirth: true,
-      ageBandOverride: true,
-      reminderConsentState: true,
-      team: {
-        select: {
-          timezone: true,
-          ageBandPolicy: true,
-          reminderConsentPolicy: true,
-          club: { select: { ageBandPolicy: true } },
-        },
-      },
+      ...playerPushConsentSelect,
       subscriptions: { select: { id: true }, take: 1 },
     },
   });
@@ -75,45 +38,17 @@ async function gateFor(name: string): Promise<Record<string, unknown>> {
     return { name, error: "missing" };
   }
 
-  const effectiveAge = resolveEffectiveAgeBandPolicy({
-    teamPolicy: player.team.ageBandPolicy,
-    clubPolicy: player.team.club.ageBandPolicy,
-  });
-  const resolvedAge = resolveAgeBandPolicy({
-    policy: effectiveAge.policy,
-    policySource: effectiveAge.source,
-    dateOfBirth: player.dateOfBirth,
-    ageBandOverride: player.ageBandOverride,
-    teamTimezone: player.team.timezone,
-  });
-  const { policy: reminderConsentPolicy } =
-    resolveEffectiveReminderConsentPolicy({
-      teamPolicy: player.team.reminderConsentPolicy,
-    });
-
-  const hasSub = player.subscriptions.length > 0;
-  const decision = resolvePushConsent({
-    resolvedAge,
-    reminderConsentPolicy,
-    playerConsentState:
-      player.reminderConsentState as PlayerReminderConsentState,
-    hasActiveSubscription: hasSub,
-  });
-  const mayDeliver = mayDeliverFromConsent({
-    canSubscribeOrManage: decision.canSubscribe || decision.canOptOut,
-    state: decision.state,
-    hasActiveSubscription: hasSub,
-    uiMode: decision.uiMode,
-  });
+  const decision = resolvePlayerPushConsent(player);
+  const hasSubscription = player.subscriptions.length > 0;
 
   return {
     name: player.name,
     consent: player.reminderConsentState,
     bandKey: decision.bandKey,
     mode: decision.mode,
-    uiMode: decision.uiMode,
-    hasSubscription: hasSub,
-    mayDeliver,
+    offer: decision.offer,
+    hasSubscription,
+    mayDeliver: hasSubscription && mayDeliverPush(decision),
   };
 }
 
