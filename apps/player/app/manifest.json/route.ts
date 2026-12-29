@@ -1,7 +1,7 @@
-import { database } from "@repo/database";
 import type { MetadataRoute } from "next";
 import { NextResponse } from "next/server";
-import { resolvePlayerPwaIcons } from "@/lib/pwa-icons";
+import { signedInPlayerToken } from "@/lib/player-auth";
+import { loadPlayerPwaIcons } from "@/lib/pwa-icons";
 
 const CUID_PATTERN = /^c[a-z0-9]{24,}$/;
 
@@ -54,50 +54,16 @@ function manifestIconsFromUrls(
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const token = url.searchParams.get("token") ?? "";
-
-  if (!CUID_PATTERN.test(token)) {
-    const fallback = resolvePlayerPwaIcons({ team: null, club: null });
-    return NextResponse.json(
-      baseManifest(
-        "/",
-        undefined,
-        manifestIconsFromUrls(
-          fallback.icon192,
-          fallback.icon512,
-          fallback.icon512Maskable
-        )
-      )
-    );
-  }
-
-  const player = await database.player.findUnique({
-    where: { token, isArchived: false },
-    select: {
-      team: {
-        select: {
-          id: true,
-          logoUrl: true,
-          club: {
-            select: {
-              id: true,
-              logoUrl: true,
-            },
-          },
-        },
-      },
-    },
-  });
-
-  const urls = resolvePlayerPwaIcons({
-    team: player?.team ?? null,
-    club: player?.team?.club ?? null,
-  });
+  const isPersonalLink = CUID_PATTERN.test(token);
+  const icons = await loadPlayerPwaIcons(
+    isPersonalLink ? token : await signedInPlayerToken()
+  );
 
   return NextResponse.json(
     baseManifest(
-      `/${token}`,
-      `/${token}/`,
-      manifestIconsFromUrls(urls.icon192, urls.icon512, urls.icon512Maskable)
+      isPersonalLink ? `/${token}` : "/",
+      isPersonalLink ? `/${token}/` : undefined,
+      manifestIconsFromUrls(icons.icon192, icons.icon512, icons.icon512Maskable)
     )
   );
 }

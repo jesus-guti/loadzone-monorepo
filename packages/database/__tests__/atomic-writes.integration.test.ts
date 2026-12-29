@@ -18,6 +18,7 @@ import { ensureLiveQuestionnaireVersion } from "../check-in-questionnaire-store"
 import { previewCatapultImport, replaceCatapultImport } from "../external-load";
 import { type Prisma, PrismaClient } from "../generated/client";
 import { playerHasActiveInjury } from "../injury-status";
+import { googlePlayerToken, linkPlayerGoogle } from "../player-google";
 import { recomputeAndPersistPlayerStreak } from "../recompute-player-streak";
 import {
   acceptStaffInvitation,
@@ -1055,4 +1056,198 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
     text: partial.text.split("\n").slice(0, 5).join("\n"),
   });
   expect(await readLoads()).toEqual(initial);
+});
+
+async function playerGoogleFixture() {
+  const slug = randomUUID();
+  cleanup(async () => {
+    await db.club.deleteMany({ where: { slug } });
+  });
+  const player = await db.player.create({
+    data: {
+      name: "Player",
+      team: {
+        create: { name: "Team", club: { create: { name: "Club", slug } } },
+      },
+    },
+    include: { team: true },
+  });
+  return {
+    identity: { subject: slug, email: `${slug}@example.test` },
+    invitation: {
+      playerId: player.id,
+      clubId: player.team.clubId,
+      token: player.token,
+    },
+    teamId: player.teamId,
+  };
+}
+
+it.each([
+  { overlap: "subject", samePlayer: false, sameSubject: true },
+  { overlap: "player", samePlayer: true, sameSubject: false },
+  { overlap: "pair", samePlayer: true, sameSubject: true },
+])("handles Google links racing for the same $overlap", async ({
+  samePlayer,
+  sameSubject,
+}) => {
+  const first = await playerGoogleFixture();
+  const second = await playerGoogleFixture();
+  const invitation = samePlayer ? first.invitation : second.invitation;
+  const identity = sameSubject ? first.identity : second.identity;
+
+  const { pending } = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE "PlayerGoogleIdentity" IN SHARE MODE`;
+    const calls = Promise.allSettled([
+      linkPlayerGoogle(db, first.identity, first.invitation),
+      linkPlayerGoogle(db, identity, invitation),
+    ]);
+    await vi.waitFor(async () => {
+      const locks = await tx.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting
+        FROM pg_locks l
+        JOIN pg_stat_activity a ON a.pid = l.pid
+        WHERE NOT l.granted AND a.datname = current_database()
+      `;
+      expect(locks).toEqual([{ waiting: 2 }]);
+    });
+    return { pending: calls };
+  });
+
+  const results = await pending;
+  if (samePlayer && sameSubject) {
+    expect(results).toEqual([
+      { status: "fulfilled", value: true },
+      { status: "fulfilled", value: true },
+    ]);
+  } else {
+    expect(results).toEqual(
+      expect.arrayContaining([
+        { status: "fulfilled", value: true },
+        { status: "fulfilled", value: false },
+      ])
+    );
+  }
+  expect(await db.playerGoogleIdentity.count()).toBe(1);
+});
+
+it("requires the exact player invitation and a player without a legacy user", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const other = await playerGoogleFixture();
+  for (const invalid of [
+    { ...invitation, token: other.invitation.token },
+    { ...invitation, playerId: other.invitation.playerId },
+    { ...invitation, clubId: other.invitation.clubId },
+  ]) {
+    expect(await linkPlayerGoogle(db, identity, invalid)).toBe(false);
+  }
+
+  const user = await db.user.create({ data: { email: other.identity.email } });
+  cleanup(async () => {
+    await db.user.delete({ where: { id: user.id } });
+  });
+  await db.player.update({
+    where: { id: invitation.playerId },
+    data: { userId: user.id },
+  });
+
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+});
+
+it("rejects a normalized staff email or an existing Google account subject", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const staffSubject = randomUUID();
+  const user = await db.user.create({
+    data: {
+      email: identity.email.toUpperCase(),
+      accounts: {
+        create: {
+          provider: "google",
+          providerAccountId: staffSubject,
+          type: "oauth",
+        },
+      },
+    },
+  });
+  cleanup(async () => {
+    await db.user.delete({ where: { id: user.id } });
+  });
+  expect(
+    await linkPlayerGoogle(
+      db,
+      { ...identity, email: ` ${identity.email} ` },
+      invitation
+    )
+  ).toBe(false);
+  expect(
+    await linkPlayerGoogle(
+      db,
+      { subject: staffSubject, email: `other-${identity.email}` },
+      invitation
+    )
+  ).toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(await googlePlayerToken(db, staffSubject)).toBeNull();
+});
+
+it("resolves only active players in the club that authorized the Google link", async () => {
+  const { identity, invitation, teamId } = await playerGoogleFixture();
+  const other = await playerGoogleFixture();
+  const where = { id: invitation.playerId };
+
+  await db.player.update({ where, data: { isArchived: true } });
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(false);
+  await db.player.update({ where, data: { isArchived: false } });
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+  expect(await googlePlayerToken(db, identity.subject)).toBe(invitation.token);
+
+  await db.player.update({ where, data: { isArchived: true } });
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(await linkPlayerGoogle(db, identity, other.invitation)).toBe(false);
+
+  await db.player.update({
+    where,
+    data: { isArchived: false, teamId: other.teamId },
+  });
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(
+    await linkPlayerGoogle(db, identity, {
+      ...invitation,
+      clubId: other.invitation.clubId,
+    })
+  ).toBe(false);
+
+  await db.player.update({ where, data: { teamId } });
+  expect(await googlePlayerToken(db, identity.subject)).toBe(invitation.token);
+});
+
+it("rejects a Google link when a concurrent archive commits first", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  const { pending } = await db.$transaction(async (tx) => {
+    await tx.player.update({
+      where: { id: invitation.playerId },
+      data: { isArchived: true },
+    });
+    const link = linkPlayerGoogle(db, identity, invitation);
+    await waitForBlockedWriter();
+    return { pending: link };
+  });
+  await expect(pending).resolves.toBe(false);
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+});
+
+it("deletes the Google binding with the player", async () => {
+  const { identity, invitation } = await playerGoogleFixture();
+  expect(await linkPlayerGoogle(db, identity, invitation)).toBe(true);
+
+  await db.player.delete({ where: { id: invitation.playerId } });
+
+  expect(await googlePlayerToken(db, identity.subject)).toBeNull();
+  expect(
+    await db.playerGoogleIdentity.count({
+      where: { subject: identity.subject },
+    })
+  ).toBe(0);
 });

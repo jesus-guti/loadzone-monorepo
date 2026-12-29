@@ -23,6 +23,9 @@ import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { env } from "@/env";
+import { playerAuthOptions, signedInPlayerToken } from "@/lib/player-auth";
+import { SignOutButton } from "../components/google-access-button";
+import { GoogleNotice } from "./components/google-notice";
 import { SessionPage } from "./components/session-page";
 import { toPlayerFormTemplate } from "./lib/check-in-template";
 import {
@@ -212,11 +215,13 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
     activeSeasonId,
   });
   const openGraceDate = streakWrite?.openGraceDate ?? null;
+  const signedInWithGoogle = (await signedInPlayerToken()) === token;
+  const mediaAccess = signedInWithGoogle ? "&session=1" : "";
   const imageUrl = player.imageUrl
-    ? cromoMediaUrl("photo", player.imageUrl)
+    ? `${cromoMediaUrl("photo", player.imageUrl)}${mediaAccess}`
     : null;
   const clubCrestUrl = player.team.club.logoUrl
-    ? cromoMediaUrl("crest", player.team.club.logoUrl)
+    ? `${cromoMediaUrl("crest", player.team.club.logoUrl)}${mediaAccess}`
     : null;
 
   const teammates = await database.player.findMany({
@@ -291,12 +296,14 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
 
   return (
     <SessionPage
+      accountControls={signedInWithGoogle ? <SignOutButton /> : null}
       ageBand={resolvedAge.ageBand}
       apiUrl={env.NEXT_PUBLIC_API_URL ?? ""}
       clubCrestUrl={clubCrestUrl}
       currentStreak={displayStreak}
       graceNote={openGraceDate ? graceNoteCopy(openGraceDate) : null}
       imageUrl={imageUrl}
+      notice={playerAuthOptions ? <GoogleNotice playerId={player.id} /> : null}
       parentalSupervisionActive={resolvedAge.parentalSupervisionActive}
       playerName={player.name}
       playingPosition={player.playingPosition}
