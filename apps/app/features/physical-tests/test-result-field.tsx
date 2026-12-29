@@ -45,7 +45,7 @@ export function testRowClass(kind: PhysicalTestKind): string {
   return cn(
     "grid items-center gap-x-3 gap-y-2 py-3",
     PHYSICAL_TESTS[kind].maxAttempts > 1
-      ? "sm:grid-cols-[minmax(0,1fr)_auto]"
+      ? "@lg:grid-cols-[minmax(0,1fr)_auto]"
       : "grid-cols-[minmax(0,1fr)_auto]"
   );
 }
@@ -88,6 +88,7 @@ type TestResultFieldProperties = {
   readonly playerId: string;
   readonly playerName: string;
   readonly kind: PhysicalTestKind;
+  readonly sessionId: string;
   readonly date: string;
   readonly savedAttempts: readonly number[];
   readonly previousValue: number | null;
@@ -103,6 +104,7 @@ export function TestResultField({
   playerId,
   playerName,
   kind,
+  sessionId,
   date,
   savedAttempts,
   previousValue,
@@ -163,13 +165,15 @@ export function TestResultField({
     let error: string | null = null;
     try {
       const result = await savePhysicalTestResult({
+        sessionId,
+        date,
         playerId,
         kind,
-        date,
         attempts: [...attempts],
       });
       error = result.success ? null : result.error;
-    } catch {
+    } catch (cause) {
+      console.error("Could not save physical test result", cause);
       error = "No se pudo guardar. Revisa la conexión.";
     }
     if (inFlight.current === request) {

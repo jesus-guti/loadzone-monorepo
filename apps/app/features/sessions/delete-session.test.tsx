@@ -69,7 +69,7 @@ function renderSession(status: SessionDetailModel["status"]): void {
         preReminderMinutes: null,
         postReminderMinutes: null,
       }}
-      tests={{ kinds: [], date: "2026-12-30", today: "2026-12-28" }}
+      tests={{ kinds: [], sheets: [], date: "2026-12-30" }}
       training={null}
     />
   );

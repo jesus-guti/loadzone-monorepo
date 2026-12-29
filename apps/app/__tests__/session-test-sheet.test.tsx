@@ -7,26 +7,33 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  SessionTestSheet,
   SquadTestRow,
-  UpcomingSession,
 } from "@/features/physical-tests/queries";
-import { SquadTestSheet } from "@/features/physical-tests/squad-test-sheet";
+import { TestSheet } from "@/features/physical-tests/session-test-sheet";
+import {
+  type SessionTests,
+  SessionTestsSection,
+} from "@/features/physical-tests/session-tests-section";
 import { TestResultField } from "@/features/physical-tests/test-result-field";
 
-const stubs = vi.hoisted(() => ({ save: vi.fn(), plan: vi.fn() }));
+const stubs = vi.hoisted(() => ({
+  save: vi.fn(),
+  plan: vi.fn(),
+  toastError: vi.fn(),
+}));
 
 vi.mock("@/features/physical-tests/actions", () => ({
   savePhysicalTestResult: stubs.save,
   setSessionTest: stubs.plan,
 }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+vi.mock("@repo/design-system/components/sonner", () => ({
+  toast: { error: stubs.toastError },
 }));
 
 const ANA_LINK = /Ana/;
-const NEXT_LINK = /Próximo/;
-const MD4 = /MD-4/;
-const MD2 = /MD-2/;
+const CMJ_TRIGGER = /^CMJ\s*\d/;
+const WEIGHT_TRIGGER = /^Peso\s*\d/;
 
 const rows: SquadTestRow[] = [
   {
@@ -45,17 +52,14 @@ const rows: SquadTestRow[] = [
   },
 ];
 
-function sheet(
-  sheetRows: SquadTestRow[] = rows,
-  upcomingSessions: UpcomingSession[] = []
-) {
+function sheet(sheetRows: SquadTestRow[] = rows) {
   return (
-    <SquadTestSheet
+    <TestSheet
       date="2026-12-23"
       kind="CMJ"
       rows={sheetRows}
-      today="2026-12-23"
-      upcomingSessions={upcomingSessions}
+      sessionId="session-1"
+      startsOpen
     />
   );
 }
@@ -87,12 +91,15 @@ function holdNextSave(): (result: { success: true }) => void {
 }
 
 beforeEach(() => {
+  stubs.plan.mockReset();
+  stubs.plan.mockResolvedValue({ success: true });
+  stubs.toastError.mockReset();
   stubs.save.mockReset();
   stubs.save.mockResolvedValue({ success: true });
 });
 afterEach(cleanup);
 
-describe("squad test sheet", () => {
+describe("session test sheet", () => {
   it("saves on Enter, moves to the next player and counts the result", async () => {
     render(sheet());
     screen.getByText("1 de 2 anotados");
@@ -105,7 +112,15 @@ describe("squad test sheet", () => {
 
     expect(document.activeElement).toBe(field("Bea"));
     expect(stubs.save.mock.calls).toEqual([
-      [{ playerId: "ana", kind: "CMJ", date: "2026-12-23", attempts: [34.2] }],
+      [
+        {
+          sessionId: "session-1",
+          date: "2026-12-23",
+          playerId: "ana",
+          kind: "CMJ",
+          attempts: [34.2],
+        },
+      ],
     ]);
     expect(field("Ana").value).toBe("34,2");
     screen.getByText("+1,2 cm");
@@ -162,7 +177,15 @@ describe("squad test sheet", () => {
     await leave(field("Bea"));
 
     expect(stubs.save.mock.calls).toEqual([
-      [{ playerId: "bea", kind: "CMJ", date: "2026-12-23", attempts: [] }],
+      [
+        {
+          sessionId: "session-1",
+          date: "2026-12-23",
+          playerId: "bea",
+          kind: "CMJ",
+          attempts: [],
+        },
+      ],
     ]);
     expect(field("Bea").value).toBe("");
     screen.getByText("0 de 2 anotados");
@@ -172,6 +195,7 @@ describe("squad test sheet", () => {
     stubs.save
       .mockResolvedValueOnce({ success: false, error: "Sin conexión" })
       .mockRejectedValueOnce(new Error("offline"));
+    const report = vi.spyOn(console, "error").mockReturnValue(undefined);
     render(sheet());
 
     type(field("Ana"), "34");
@@ -189,6 +213,8 @@ describe("squad test sheet", () => {
     expect(stubs.save).toHaveBeenCalledTimes(3);
     expect(field("Ana").value).toBe("34,0");
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    expect(report).toHaveBeenCalledTimes(1);
+    report.mockRestore();
   });
 
   it("keeps the draft and offers a retry when applying a blur save throws", async () => {
@@ -207,6 +233,7 @@ describe("squad test sheet", () => {
           playerName="Ana"
           previousValue={null}
           savedAttempts={[]}
+          sessionId="session-1"
         />
       );
 
@@ -275,18 +302,15 @@ describe("squad test sheet", () => {
     expect(field("Bea").value).toBe("41,0");
   });
 
-  it("links each player to the Tests tab and marks the selected test", () => {
+  it("links each player to their Tests tab and explains the attempts", () => {
     render(sheet());
 
     expect(
       screen.getByRole("link", { name: ANA_LINK }).getAttribute("href")
     ).toBe("/players/ana?tab=tests");
-    expect(
-      screen.getByRole("link", { name: "CMJ" }).getAttribute("aria-current")
-    ).toBe("page");
-    expect(
-      screen.getByRole("link", { name: "Peso" }).getAttribute("href")
-    ).toBe("/tests?test=body_weight");
+    screen.getByText(
+      "Salto con contramovimiento, manos en la cadera. Anota hasta 3 intentos y se guarda la media. Con uno basta."
+    );
   });
 
   it("saves each attempt as it is left and shows the mean", async () => {
@@ -337,53 +361,128 @@ describe("squad test sheet", () => {
     expect(stubs.save).toHaveBeenCalledTimes(1);
   });
 
-  it("plans the test in an upcoming session", async () => {
-    stubs.plan.mockResolvedValue({ success: true });
-    render(
-      sheet(rows, [
-        {
-          id: "s1",
-          title: "MD-4",
-          date: "2026-12-30",
-          time: "18:00",
-          tests: ["CMJ"],
-        },
-        {
-          id: "s2",
-          title: "MD-2",
-          date: "2027-01-01",
-          time: "18:00",
-          tests: ["BODY_WEIGHT"],
-        },
-      ])
-    );
-    expect(
-      screen.getByRole("link", { name: NEXT_LINK }).getAttribute("href")
-    ).toBe("/sessions/s1");
-
-    fireEvent.click(screen.getByRole("button", { name: "Programar" }));
-    expect(
-      screen.getByRole("button", { name: MD4 }).getAttribute("aria-pressed")
-    ).toBe("true");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: MD2 }));
-    });
-
-    expect(stubs.plan.mock.calls).toEqual([
-      [{ sessionId: "s2", kind: "CMJ", planned: true }],
-    ]);
-    expect(
-      screen
-        .getByRole("link", { name: "Nueva sesión con CMJ" })
-        .getAttribute("href")
-    ).toBe("/sessions/new?test=cmj");
-  });
-
   it("points to player creation when the team is empty", () => {
     render(sheet([]));
 
     expect(
       screen.getByRole("link", { name: "Añadir jugador" }).getAttribute("href")
     ).toBe("/players/new");
+  });
+});
+
+const sheets: SessionTestSheet[] = [
+  { kind: "CMJ", rows },
+  {
+    kind: "BODY_WEIGHT",
+    rows: rows.map((row) => ({ ...row, attempts: [], previous: null })),
+  },
+];
+
+function section(tests: Partial<SessionTests> = {}) {
+  return (
+    <SessionTestsSection
+      sessionId="session-1"
+      tests={{
+        kinds: ["CMJ", "BODY_WEIGHT"],
+        sheets,
+        date: "2026-12-23",
+        ...tests,
+      }}
+    />
+  );
+}
+
+function press(name: string | RegExp) {
+  return act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
+describe("session tests section", () => {
+  it("opens only the first marked test", async () => {
+    render(section());
+
+    expect(
+      screen
+        .getByRole("button", { name: CMJ_TRIGGER })
+        .getAttribute("aria-expanded")
+    ).toBe("true");
+    screen.getByText("Los resultados se guardan al escribirlos.");
+    expect(screen.queryByRole("textbox", { name: "Peso de Ana" })).toBeNull();
+
+    await press(WEIGHT_TRIGGER);
+    screen.getByRole("textbox", { name: "Peso de Ana" });
+  });
+
+  it("keeps a failed value while its test is collapsed", async () => {
+    stubs.save.mockResolvedValue({ success: false, error: "Sin conexión" });
+    render(section());
+
+    type(field("Ana"), "34");
+    await leave(field("Ana"));
+    await press(CMJ_TRIGGER);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await press(CMJ_TRIGGER);
+
+    expect(field("Ana").value).toBe("34");
+    screen.getByText("Sin conexión");
+  });
+
+  it("marks and unmarks a test with a single press", async () => {
+    render(section());
+
+    await press("Cooper");
+    await press("CMJ");
+
+    expect(stubs.plan.mock.calls).toEqual([
+      [{ sessionId: "session-1", kind: "COOPER", planned: true }],
+      [{ sessionId: "session-1", kind: "CMJ", planned: false }],
+    ]);
+    expect(stubs.toastError).not.toHaveBeenCalled();
+  });
+
+  it("shows why a test cannot be unmarked", async () => {
+    stubs.plan.mockResolvedValue({
+      success: false,
+      error: "Borra antes sus resultados para quitar este test.",
+    });
+    render(section());
+
+    await press("CMJ");
+
+    expect(stubs.toastError).toHaveBeenCalledWith(
+      "Borra antes sus resultados para quitar este test."
+    );
+    expect(
+      screen.getByRole("button", { name: "CMJ" }).getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("reports a lost connection when marking", async () => {
+    const report = vi.spyOn(console, "error").mockReturnValue(undefined);
+    stubs.plan.mockRejectedValue(new Error("offline"));
+    render(section());
+
+    await press("Cooper");
+
+    expect(stubs.toastError).toHaveBeenCalledWith(
+      "No se pudo guardar. Revisa la conexión."
+    );
+    expect(report).toHaveBeenCalled();
+    report.mockRestore();
+  });
+
+  it("asks to mark tests when none is marked", () => {
+    render(section({ kinds: [], sheets: [] }));
+
+    screen.getByText("Marca los tests que se hacen en esta sesión.");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("waits for the session's day before asking for results", () => {
+    render(section({ sheets: null }));
+
+    screen.getByText("Podrás anotar los resultados el día de la sesión.");
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });

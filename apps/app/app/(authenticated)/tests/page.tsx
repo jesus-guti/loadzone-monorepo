@@ -2,12 +2,10 @@ import { toCivilDateString } from "@repo/database/recoverable-streak";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layouts/header";
-import {
-  loadSquadTestRows,
-  loadUpcomingSessions,
-} from "@/features/physical-tests/queries";
-import { SquadTestSheet } from "@/features/physical-tests/squad-test-sheet";
-import { parseTestsSearchParams } from "@/features/physical-tests/url";
+import { loadSquad, loadTestResults } from "@/features/physical-tests/queries";
+import { latestTestKind } from "@/features/physical-tests/test-history";
+import { TestsAnalysis } from "@/features/physical-tests/tests-analysis";
+import { parseTestsView } from "@/features/physical-tests/url";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
@@ -17,7 +15,7 @@ export const metadata: Metadata = {
 type TestsPageProperties = {
   searchParams: Promise<{
     test?: string | string[];
-    fecha?: string | string[];
+    jugador?: string | string[];
   }>;
 };
 
@@ -31,22 +29,22 @@ const TestsPage = async ({
 
   const teamId = staffContext.activeTeam.id;
   const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
-  const today = toCivilDateString(new Date(), timeZone);
-  const { kind, date } = parseTestsSearchParams(await searchParams, today);
-  const [rows, upcomingSessions] = await Promise.all([
-    loadSquadTestRows({ teamId, kind, date }),
-    loadUpcomingSessions(teamId),
-  ]);
+  const players = await loadSquad(teamId);
+  const playerIds = players.map((player) => player.id);
+  const results = await loadTestResults({ teamId, playerIds });
+  const view = parseTestsView(await searchParams, {
+    playerIds,
+    fallbackKind: latestTestKind(results),
+  });
 
   return (
     <>
       <Header page="Tests" pages={["LoadZone"]} />
-      <SquadTestSheet
-        date={date}
-        kind={kind}
-        rows={rows}
-        today={today}
-        upcomingSessions={upcomingSessions}
+      <TestsAnalysis
+        players={players}
+        results={results}
+        today={toCivilDateString(new Date(), timeZone)}
+        view={view}
       />
     </>
   );
