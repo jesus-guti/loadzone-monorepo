@@ -71,7 +71,6 @@ function lineupInput(minute?: number): SavedLineup {
   };
 }
 
-// Vercel runs the server in UTC: a match typed as 17:00 is stored as 17:00Z.
 const originalTimeZone = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -148,7 +147,7 @@ describe("saveMatchLineup", () => {
   });
 
   it("rejects a new change before kickoff and allows the same list", async () => {
-    const stored = new Date("2026-12-13T17:00:00.000Z");
+    const stored = new Date("2026-12-13T16:00:00.000Z");
     const before = new Date("2026-12-13T15:59:00.000Z");
     const saved: SubstitutionInput = {
       minute: 60,
@@ -188,16 +187,16 @@ describe("saveMatchLineup", () => {
   });
 
   it.each([
-    ["winter (CET)", "2026-12-13T17:00:00.000Z", "2026-12-13T16:00:00.000Z"],
-    ["summer (CEST)", "2026-06-13T17:00:00.000Z", "2026-06-13T15:00:00.000Z"],
-  ])("opens changes at 17:00 Madrid in %s, not before", async (_season, storedIso, kickoffIso) => {
+    ["winter (CET)", "2026-12-13T16:00:00.000Z"],
+    ["summer (CEST)", "2026-06-13T15:00:00.000Z"],
+  ])("opens changes at 17:00 Madrid in %s, not before", async (_season, kickoffIso) => {
     const kickoff = new Date(kickoffIso);
     stubs.sessionFindFirst.mockResolvedValue({
       id: "session-1",
       teamId: "team-1",
       type: "MATCH",
       status: "SCHEDULED",
-      startsAt: new Date(storedIso),
+      startsAt: kickoff,
       team: { timezone: "Europe/Madrid" },
       lineup: null,
     });
@@ -225,7 +224,7 @@ describe("saveMatchLineup", () => {
   });
 
   it("saves the lineup before kickoff when the changes are untouched", async () => {
-    const kickoff = new Date("2026-12-13T17:00:00.000Z");
+    const kickoff = new Date("2026-12-13T16:00:00.000Z");
     stubs.sessionFindFirst.mockResolvedValue({
       id: "session-1",
       teamId: "team-1",

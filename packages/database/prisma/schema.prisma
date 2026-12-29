@@ -742,6 +742,7 @@ model TeamSession {
   status                TeamSessionStatus     @default(SCHEDULED)
   startsAt              DateTime
   endsAt                DateTime
+  timeNormalizedAt      DateTime?             @default(now())
   /// Shared session minutes for a non-match session. Null until staff log them.
   sharedMinutes         Int?
   durationMinutes       Int?

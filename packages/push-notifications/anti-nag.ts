@@ -11,6 +11,11 @@
  * Pure module — no `server-only` so scheduler tests can import freely.
  */
 
+import {
+  readLocalParts,
+  utcInstantForLocalDateTime,
+} from "@repo/database/team-time";
+
 export type ReminderDispatchKind = "PRE_SESSION" | "POST_SESSION";
 export type ReminderDispatchOrigin = "AUTOMATED" | "STAFF_RE_NUDGE";
 
@@ -18,70 +23,6 @@ export type ReminderDispatchOrigin = "AUTOMATED" | "STAFF_RE_NUDGE";
 export const QUIET_HOURS_START_HOUR = 22;
 export const QUIET_HOURS_END_HOUR = 8;
 const CRON_INTERVAL_MS = 60 * 60 * 1000;
-
-type LocalParts = {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-};
-
-function readLocalParts(date: Date, timeZone: string): LocalParts {
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const parts = formatter.formatToParts(date);
-  const read = (type: Intl.DateTimeFormatPartTypes): number => {
-    const value = parts.find((part) => part.type === type)?.value;
-    return value ? Number(value) : Number.NaN;
-  };
-  return {
-    year: read("year"),
-    month: read("month"),
-    day: read("day"),
-    hour: read("hour"),
-    minute: read("minute"),
-  };
-}
-
-/**
- * Approximate UTC instant for a civil local datetime in `timeZone`.
- * Iterates a few times to absorb DST offsets.
- */
-export function utcInstantForLocalDateTime(
-  timeZone: string,
-  civil: {
-    year: number;
-    month: number;
-    day: number;
-    hour: number;
-    minute: number;
-  }
-): Date {
-  const { year, month, day, hour, minute } = civil;
-  let guess = Date.UTC(year, month - 1, day, hour, minute, 0);
-  for (let i = 0; i < 4; i += 1) {
-    const local = readLocalParts(new Date(guess), timeZone);
-    const asUtc = Date.UTC(
-      local.year,
-      local.month - 1,
-      local.day,
-      local.hour,
-      local.minute,
-      0
-    );
-    const targetAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
-    guess += targetAsUtc - asUtc;
-  }
-  return new Date(guess);
-}
 
 function addLocalCalendarDays(
   timeZone: string,

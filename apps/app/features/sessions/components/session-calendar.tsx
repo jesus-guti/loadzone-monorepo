@@ -19,6 +19,7 @@ import {
   DotsSixVerticalIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
+import { clockTime } from "@repo/database/team-time";
 import { Button } from "@repo/design-system/components/button";
 import { toast } from "@repo/design-system/components/sonner";
 import { cn } from "@repo/design-system/lib/utils";
@@ -32,9 +33,8 @@ import {
   useState,
   useTransition,
 } from "react";
-import { formatYmd, toWallClock } from "@/lib/wall-clock";
+import { formatYmd } from "@/lib/wall-clock";
 import { moveSession } from "../actions/session-actions";
-import { sameTimeOnDay } from "../quick-session";
 
 export type CalendarSession = {
   id: string;
@@ -89,13 +89,6 @@ const TYPE_LEGEND_SWATCH: Record<CalendarSession["type"], string> = {
   RECOVERY: "bg-success/50 dark:bg-success/45",
   OTHER: "bg-chart-3/48 dark:bg-chart-3/42",
 };
-
-function formatSessionTime(iso: string): string {
-  return new Intl.DateTimeFormat("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
 
 const TYPE_LABEL: Record<CalendarSession["type"], string> = {
   TRAINING: "Entreno",
@@ -249,7 +242,7 @@ function SessionChipLabel({ event }: { readonly event: CalendarSession }) {
         {event.title}
       </span>
       <span className="shrink-0 text-[10px] text-text-secondary leading-tight md:ml-auto md:text-[11px]">
-        {formatSessionTime(event.startsAt)}
+        {clockTime(event.startsAt)}
       </span>
     </>
   );
@@ -499,25 +492,13 @@ export function SessionCalendar({
     if (!(source && targetYmd)) {
       return;
     }
-    const sourceStart = new Date(source.startsAt);
-    if (targetYmd === formatYmd(sourceStart)) {
+    if (source.startsAt.startsWith(targetYmd)) {
       return;
     }
-    const [yearText, monthText, dayText] = targetYmd.split("-");
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const dayOfMonth = Number(dayText);
-    if (!(year && month && dayOfMonth)) {
-      return;
-    }
-    const startsAt = sameTimeOnDay(
-      sourceStart,
-      new Date(year, month - 1, dayOfMonth)
-    );
     startTransition(async () => {
       const result = await moveSession({
         sessionId: source.id,
-        startsAt: toWallClock(startsAt),
+        startsAt: `${targetYmd}T${clockTime(source.startsAt)}`,
       });
       if (result.success) {
         toast.success("Sesión movida");

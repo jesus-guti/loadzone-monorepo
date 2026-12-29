@@ -83,72 +83,67 @@ const cases = [
   {
     start: "2026-07-06T18:00",
     end: "2026-07-06T19:00",
-    startsAt: "2026-07-06T18:00:00.000Z",
-    endsAt: "2026-07-06T19:00:00.000Z",
-    matchAt: "2026-07-09T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-07-06T16:00:00.000Z",
+    endsAt: "2026-07-06T17:00:00.000Z",
+    matchAt: "2026-07-09T16:00:00.000Z",
   },
   {
     start: "2026-07-06T22:30",
     end: "2026-07-06T23:30",
-    startsAt: "2026-07-06T22:30:00.000Z",
-    endsAt: "2026-07-06T23:30:00.000Z",
-    matchAt: "2026-07-09T18:00:00.000Z",
-    title: "MD-2",
+    startsAt: "2026-07-06T20:30:00.000Z",
+    endsAt: "2026-07-06T21:30:00.000Z",
+    matchAt: "2026-07-09T16:00:00.000Z",
   },
   {
     start: "2026-12-07T18:00",
     end: "2026-12-07T19:00",
-    startsAt: "2026-12-07T18:00:00.000Z",
-    endsAt: "2026-12-07T19:00:00.000Z",
-    matchAt: "2026-12-10T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-12-07T17:00:00.000Z",
+    endsAt: "2026-12-07T18:00:00.000Z",
+    matchAt: "2026-12-10T17:00:00.000Z",
   },
   {
     start: "2026-12-07T22:30",
     end: "2026-12-07T23:30",
-    startsAt: "2026-12-07T22:30:00.000Z",
-    endsAt: "2026-12-07T23:30:00.000Z",
-    matchAt: "2026-12-10T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-12-07T21:30:00.000Z",
+    endsAt: "2026-12-07T22:30:00.000Z",
+    matchAt: "2026-12-10T17:00:00.000Z",
   },
   {
     start: "2026-03-29T18:00",
     end: "2026-03-29T19:00",
-    startsAt: "2026-03-29T18:00:00.000Z",
-    endsAt: "2026-03-29T19:00:00.000Z",
-    matchAt: "2026-04-01T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-03-29T16:00:00.000Z",
+    endsAt: "2026-03-29T17:00:00.000Z",
+    matchAt: "2026-04-01T16:00:00.000Z",
   },
   {
     start: "2026-03-29T22:30",
     end: "2026-03-29T23:30",
-    startsAt: "2026-03-29T22:30:00.000Z",
-    endsAt: "2026-03-29T23:30:00.000Z",
-    matchAt: "2026-04-01T18:00:00.000Z",
-    title: "MD-2",
+    startsAt: "2026-03-29T20:30:00.000Z",
+    endsAt: "2026-03-29T21:30:00.000Z",
+    matchAt: "2026-04-01T16:00:00.000Z",
   },
   {
     start: "2026-10-25T18:00",
     end: "2026-10-25T19:00",
-    startsAt: "2026-10-25T18:00:00.000Z",
-    endsAt: "2026-10-25T19:00:00.000Z",
-    matchAt: "2026-10-28T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-10-25T17:00:00.000Z",
+    endsAt: "2026-10-25T18:00:00.000Z",
+    matchAt: "2026-10-28T17:00:00.000Z",
   },
   {
     start: "2026-10-25T22:30",
     end: "2026-10-25T23:30",
-    startsAt: "2026-10-25T22:30:00.000Z",
-    endsAt: "2026-10-25T23:30:00.000Z",
-    matchAt: "2026-10-28T18:00:00.000Z",
-    title: "MD-3",
+    startsAt: "2026-10-25T21:30:00.000Z",
+    endsAt: "2026-10-25T22:30:00.000Z",
+    matchAt: "2026-10-28T17:00:00.000Z",
   },
 ];
 
-describe("Madrid session times on a UTC server, wrong until JES-224", () => {
+describe.each([
+  "UTC",
+  "Europe/Madrid",
+])("Madrid session times on a %s server", (serverZone) => {
   beforeEach(() => {
-    vi.stubEnv("TZ", "UTC");
+    vi.stubEnv("TZ", serverZone);
     rows.clear();
   });
 
@@ -156,12 +151,11 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(cases)("creates $start as $startsAt, titled $title", async ({
+  it.each(cases)("creates $start as $startsAt, titled MD-3", async ({
     start,
     startsAt,
     endsAt,
     matchAt,
-    title,
   }) => {
     store("match", matchAt, matchAt);
 
@@ -171,7 +165,7 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
     );
 
     expect(stored("created")).toEqual([startsAt, endsAt]);
-    expect(rows.get("created")?.title).toBe(title);
+    expect(rows.get("created")?.title).toBe("MD-3");
   });
 
   it.each(cases)("moves a session to $start as $startsAt", async ({
@@ -209,10 +203,30 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
     expect(stored("edited")).toEqual([startsAt, endsAt]);
   });
 
-  it("edits a series across the March clock change to one UTC hour", async () => {
-    store("past", "2026-03-15T18:00:00.000Z", "2026-03-15T19:00:00.000Z");
-    store("current", "2026-03-22T18:00:00.000Z", "2026-03-22T19:00:00.000Z");
-    store("next", "2026-03-29T18:00:00.000Z", "2026-03-29T19:00:00.000Z");
+  it.each([
+    {
+      edit: "one hour later",
+      startsAt: "2026-03-22T19:00",
+      endsAt: "2026-03-22T20:00",
+      current: ["2026-03-22T18:00:00.000Z", "2026-03-22T19:00:00.000Z"],
+      next: ["2026-03-29T17:00:00.000Z", "2026-03-29T18:00:00.000Z"],
+    },
+    {
+      edit: "eight days later",
+      startsAt: "2026-03-30T18:00",
+      endsAt: "2026-03-30T19:00",
+      current: ["2026-03-30T16:00:00.000Z", "2026-03-30T17:00:00.000Z"],
+      next: ["2026-04-06T16:00:00.000Z", "2026-04-06T17:00:00.000Z"],
+    },
+  ])("keeps a series on one clock time across the March change, $edit", async ({
+    startsAt,
+    endsAt,
+    current,
+    next,
+  }) => {
+    store("past", "2026-03-15T17:00:00.000Z", "2026-03-15T18:00:00.000Z");
+    store("current", "2026-03-22T17:00:00.000Z", "2026-03-22T18:00:00.000Z");
+    store("next", "2026-03-29T16:00:00.000Z", "2026-03-29T17:00:00.000Z");
 
     await updateSession(
       { success: false },
@@ -221,16 +235,52 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
         title: "Entrenamiento",
         type: "TRAINING",
         visibility: "TEAM_PRIVATE",
-        startsAt: "2026-03-22T19:00",
-        endsAt: "2026-03-22T20:00",
+        startsAt,
+        endsAt,
         scope: "futureAndCurrent",
       })
     );
 
     expect(["past", "current", "next"].map(stored)).toEqual([
-      ["2026-03-15T18:00:00.000Z", "2026-03-15T19:00:00.000Z"],
-      ["2026-03-22T19:00:00.000Z", "2026-03-22T20:00:00.000Z"],
-      ["2026-03-29T19:00:00.000Z", "2026-03-29T20:00:00.000Z"],
+      ["2026-03-15T17:00:00.000Z", "2026-03-15T18:00:00.000Z"],
+      current,
+      next,
+    ]);
+  });
+
+  it.each([
+    "2026-07-06T18:00:00.000Z",
+    "2026-07-06T18:00+02:00",
+    "2026-02-31T18:00",
+    "",
+  ])("refuses %j as a start", async (startsAt) => {
+    store("kept", "2026-02-02T10:00:00.000Z", "2026-02-02T11:00:00.000Z");
+
+    const results = await Promise.all([
+      createSession({ success: false }, form({ type: "TRAINING", startsAt })),
+      moveSession({ sessionId: "kept", startsAt }),
+      updateSession(
+        { success: false },
+        form({
+          sessionId: "kept",
+          title: "Entrenamiento",
+          type: "TRAINING",
+          visibility: "TEAM_PRIVATE",
+          startsAt,
+          endsAt: "2026-07-06T23:00",
+        })
+      ),
+    ]);
+
+    expect(results.map((result) => result.success)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(stored("created")).toBeUndefined();
+    expect(stored("kept")).toEqual([
+      "2026-02-02T10:00:00.000Z",
+      "2026-02-02T11:00:00.000Z",
     ]);
   });
 });

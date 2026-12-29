@@ -1,10 +1,15 @@
+import {
+  addCivilDays,
+  toCivilDateString,
+} from "@repo/database/recoverable-streak";
+import { clockTime, toWallClock } from "@repo/database/team-time";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { SessionForm } from "@/features/sessions";
 import { parseYmd } from "@/features/sessions/selected-day";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import { formatYmd } from "@/lib/wall-clock";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Nueva sesión | LoadZone",
@@ -14,16 +19,15 @@ type PageProps = {
   searchParams: Promise<{ date?: string }>;
 };
 
-const DEFAULT_START_HOUR = 18;
+const DEFAULT_START = "18:00";
 
 /** Today, or tomorrow once today's default start has passed. */
-function defaultDay(): Date {
-  const start = new Date();
-  start.setHours(DEFAULT_START_HOUR, 0, 0, 0);
-  if (start.getTime() < Date.now()) {
-    start.setDate(start.getDate() + 1);
-  }
-  return start;
+function defaultDay(timeZone: string): string {
+  const now = new Date();
+  const today = toCivilDateString(now, timeZone);
+  return clockTime(toWallClock(now, timeZone)) > DEFAULT_START
+    ? addCivilDays(today, 1)
+    : today;
 }
 
 const NewSessionPage = async ({
@@ -36,10 +40,11 @@ const NewSessionPage = async ({
 
   const { date } = await searchParams;
   if (!(date && parseYmd(date))) {
-    redirect(`/sessions/new?date=${formatYmd(defaultDay())}`);
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
+    redirect(`/sessions/new?date=${defaultDay(timeZone)}`);
   }
 
-  return <SessionForm date={date} defaultTime={`${DEFAULT_START_HOUR}:00`} />;
+  return <SessionForm date={date} defaultTime={DEFAULT_START} />;
 };
 
 export default NewSessionPage;

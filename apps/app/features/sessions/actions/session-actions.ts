@@ -6,12 +6,14 @@ import {
   type PhysicalTestKind,
 } from "@repo/database/physical-tests";
 import { toCivilDateString } from "@repo/database/recoverable-streak";
+import { fromWallClock, toWallClock } from "@repo/database/team-time";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
 import { optionalFormEntry } from "@/lib/optional-form-entry";
 import { sessionOpenHref } from "@/lib/session-href";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 import { buildQuickSessionDraft, movedSessionWindow } from "../quick-session";
 import { SESSION_MINUTES_MAX, SESSION_MINUTES_MIN } from "../session-duration";
 import { createdSessionHref } from "../session-open";
@@ -24,9 +26,15 @@ type ActionResult = {
   href?: string;
 };
 
+const wallClockSchema = z.templateLiteral([
+  z.iso.date(),
+  "T",
+  z.iso.time({ precision: -1 }),
+]);
+
 const createSessionSchema = z.object({
   type: z.enum(["TRAINING", "MATCH"]),
-  startsAt: z.string().min(1),
+  startsAt: wallClockSchema,
   opponent: z.string().max(80).optional(),
   plannedMinutes: z.coerce
     .number()
@@ -39,20 +47,24 @@ const createSessionSchema = z.object({
 
 const moveSessionSchema = z.object({
   sessionId: z.string().min(1),
-  startsAt: z.string().min(1),
+  startsAt: wallClockSchema,
 });
 
-function toDraftStart(value: string): Date | null {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+function shiftWallClock(
+  wallClock: string,
+  edit: { readonly from: string; readonly to: string }
+): string {
+  const [start, from, to] = [wallClock, edit.from, edit.to].map((value) =>
+    Date.parse(`${value}Z`)
+  );
+  return new Date(start + to - from).toISOString().slice(0, 16);
 }
 
 async function trainingNameForNewSession(
   teamId: string,
-  teamTimezone: string,
+  timeZone: string,
   startsAt: Date
 ): Promise<TrainingDayName | null> {
-  const timeZone = teamTimezone || "Europe/Madrid";
   const matches = await database.teamSession.findMany({
     where: { teamId, type: "MATCH" },
     select: { startsAt: true, status: true, timezone: true },
@@ -87,20 +99,21 @@ export async function createSession(
       plannedMinutes: formData.get("plannedMinutes") ?? undefined,
       physicalTests: formData.getAll("physicalTests"),
     });
-    const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
-    if (!(parsed.success && startsAt)) {
+    if (!parsed.success) {
       return { success: false, error: "Elige el tipo y la hora." };
     }
 
+    const team = staffContext.activeTeam;
+    const timeZone = resolveTeamTimeZone(team.timezone);
+    const startsAt = fromWallClock(parsed.data.startsAt, timeZone);
     const draft = buildQuickSessionDraft(
       parsed.data.type,
       startsAt,
       parsed.data.type === "TRAINING" ? parsed.data.plannedMinutes : undefined
     );
-    const team = staffContext.activeTeam;
     const named =
       parsed.data.type === "TRAINING"
-        ? await trainingNameForNewSession(team.id, team.timezone, startsAt)
+        ? await trainingNameForNewSession(team.id, timeZone, startsAt)
         : null;
     const opponent =
       parsed.data.type === "MATCH" ? parsed.data.opponent : undefined;
@@ -154,8 +167,7 @@ export async function moveSession(input: {
     }
 
     const parsed = moveSessionSchema.safeParse(input);
-    const startsAt = parsed.success ? toDraftStart(parsed.data.startsAt) : null;
-    if (!(parsed.success && startsAt)) {
+    if (!parsed.success) {
       return { success: false, error: "Datos no válidos" };
     }
 
@@ -170,7 +182,13 @@ export async function moveSession(input: {
       return { success: false, error: "No se puede mover esta sesión." };
     }
 
-    const window = movedSessionWindow(source, startsAt);
+    const window = movedSessionWindow(
+      source,
+      fromWallClock(
+        parsed.data.startsAt,
+        resolveTeamTimeZone(staffContext.activeTeam.timezone)
+      )
+    );
     await database.teamSession.update({
       where: { id: source.id },
       data: {
@@ -204,20 +222,16 @@ const updateSessionSchema = z
     visibility: z.enum(["TEAM_PRIVATE", "CLUB_SHARED"]),
     location: z.string().max(150).nullish(),
     notes: z.string().max(1000).nullish(),
-    startsAt: z.string().min(1),
-    endsAt: z.string().min(1),
+    startsAt: wallClockSchema,
+    endsAt: wallClockSchema,
     preReminderMinutes: reminderMinutesSchema,
     postReminderMinutes: reminderMinutesSchema,
     scope: z.enum(["instance", "futureAndCurrent"]).default("instance"),
   })
-  .refine(
-    (data) =>
-      new Date(data.startsAt).getTime() < new Date(data.endsAt).getTime(),
-    {
-      message: "La sesión debe terminar después de empezar.",
-      path: ["endsAt"],
-    }
-  );
+  .refine((data) => data.startsAt < data.endsAt, {
+    message: "La sesión debe terminar después de empezar.",
+    path: ["endsAt"],
+  });
 
 export async function updateSession(
   _prev: ActionResult,
@@ -268,8 +282,9 @@ export async function updateSession(
       return { success: false, error: "Sesión no encontrada." };
     }
 
-    const startsAt = new Date(parsed.data.startsAt);
-    const endsAt = new Date(parsed.data.endsAt);
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
+    const startsAt = fromWallClock(parsed.data.startsAt, timeZone);
+    const endsAt = fromWallClock(parsed.data.endsAt, timeZone);
 
     const sharedData = {
       title: parsed.data.title,
@@ -283,7 +298,10 @@ export async function updateSession(
     };
 
     if (parsed.data.scope === "futureAndCurrent" && session.seriesId) {
-      const offsetMs = startsAt.getTime() - session.startsAt.getTime();
+      const edit = {
+        from: toWallClock(session.startsAt, timeZone),
+        to: parsed.data.startsAt,
+      };
       const durationMs = endsAt.getTime() - startsAt.getTime();
       const futureSessions = await database.teamSession.findMany({
         where: {
@@ -295,7 +313,10 @@ export async function updateSession(
 
       await database.$transaction(
         futureSessions.map((entry) => {
-          const newStart = new Date(entry.startsAt.getTime() + offsetMs);
+          const newStart = fromWallClock(
+            shiftWallClock(toWallClock(entry.startsAt, timeZone), edit),
+            timeZone
+          );
           const newEnd = new Date(newStart.getTime() + durationMs);
           return database.teamSession.update({
             where: { id: entry.id },

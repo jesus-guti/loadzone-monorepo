@@ -10,7 +10,6 @@ import { cn } from "@repo/design-system/lib/utils";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { nameInitials } from "@/lib/name-initials";
-import { kickoffLabel } from "./changes-window";
 import { FORMATION_LABEL, type Formation } from "./derive";
 import { formationLines, type Slots } from "./lineup";
 import { Pitch, type PlayerChip } from "./pitch";
@@ -58,11 +57,10 @@ export function LineupReport(props: LineupReportProps): ReactElement | null {
   }
   const { heading } = props;
   const spaciousBench = props.bench.length <= SPACIOUS_BENCH_LIMIT;
-  const date = kickoffLabel(
-    new Date(props.startsAt),
-    props.timeZone,
-    MATCH_DATE
-  );
+  const date = new Intl.DateTimeFormat("es-ES", {
+    ...MATCH_DATE,
+    timeZone: props.timeZone,
+  }).format(new Date(props.startsAt));
 
   return createPortal(
     <article aria-label="Informe de alineación" className="lineup-report">

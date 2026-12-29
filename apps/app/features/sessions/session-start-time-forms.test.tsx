@@ -1,3 +1,4 @@
+import { toWallClock } from "@repo/database/team-time";
 import {
   act,
   cleanup,
@@ -6,7 +7,6 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toWallClock } from "@/lib/wall-clock";
 import {
   type EditableSession,
   EditSessionForm,
@@ -85,7 +85,9 @@ async function submit(name: string): Promise<void> {
 
 function savedTimes(): string[] {
   return saved.current
-    ? [toWallClock(saved.current.startsAt), toWallClock(saved.current.endsAt)]
+    ? [saved.current.startsAt, saved.current.endsAt].map((instant) =>
+        toWallClock(instant, "Europe/Madrid")
+      )
     : [];
 }
 

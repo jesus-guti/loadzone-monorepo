@@ -62,7 +62,7 @@ describe("session open routes", () => {
   it("returns the lineup route when a match is created", async () => {
     const form = new FormData();
     form.set("type", "MATCH");
-    form.set("startsAt", "2026-12-13T18:00:00");
+    form.set("startsAt", "2026-12-13T18:00");
 
     const result = await createSession({ success: false }, form);
 
@@ -76,7 +76,7 @@ describe("session open routes", () => {
   it("returns the calendar when a training is created", async () => {
     const form = new FormData();
     form.set("type", "TRAINING");
-    form.set("startsAt", "2026-12-13T18:00:00");
+    form.set("startsAt", "2026-12-13T18:00");
 
     const result = await createSession({ success: false }, form);
 
@@ -89,8 +89,8 @@ describe("session open routes", () => {
     form.set("title", "Partido");
     form.set("type", "MATCH");
     form.set("visibility", "TEAM_PRIVATE");
-    form.set("startsAt", "2026-12-13T18:00:00");
-    form.set("endsAt", "2026-12-13T19:35:00");
+    form.set("startsAt", "2026-12-13T18:00");
+    form.set("endsAt", "2026-12-13T19:35");
 
     const result = await updateSession({ success: false }, form);
 

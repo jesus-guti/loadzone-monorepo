@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { parseCatapultCsv } from "@repo/football-data/catapult";
 import {
@@ -90,6 +90,100 @@ beforeAll(async () => {
   }
 });
 afterAll(() => db.$disconnect());
+
+it("normalizes legacy staff session times once using the team's timezone", async () => {
+  const conversion = readFileSync(
+    "prisma/migrations/20261229140000_normalize_staff_session_times/migration.sql",
+    "utf8"
+  );
+  const id = randomUUID();
+  await db.$transaction(async (tx) => {
+    const staffClub = await tx.club.create({
+      data: { slug: id, name: "Staff club" },
+    });
+    const demoClub = await tx.club.create({
+      data: { slug: "loadzone-demo", name: "Loadzone Demo" },
+    });
+    const user = await tx.user.create({
+      data: { email: `${id}@example.test` },
+    });
+
+    async function sessionFixture(clubId: string) {
+      const team = await tx.team.create({
+        data: { clubId, name: "First team", timezone: "Europe/Madrid" },
+      });
+      const staff = await tx.membership.create({
+        data: { clubId, userId: user.id, role: "STAFF" },
+      });
+      return {
+        clubId,
+        teamId: team.id,
+        createdByMembershipId: staff.id,
+        title: "Training",
+        type: "TRAINING" as const,
+        timezone: "UTC",
+      };
+    }
+
+    const staff = await sessionFixture(staffClub.id);
+    const demo = await sessionFixture(demoClub.id);
+    const dates = (day: string, startHour: string, endHour: string) => ({
+      startsAt: new Date(`${day}T${startHour}:00:00Z`),
+      endsAt: new Date(`${day}T${endHour}:00:00Z`),
+    });
+    async function saveSession(data: Prisma.TeamSessionUncheckedCreateInput) {
+      const row = await tx.teamSession.create({ data, select: { id: true } });
+      return row.id;
+    }
+
+    const winter = await saveSession({
+      ...staff,
+      ...dates("2026-01-15", "18", "20"),
+      timeNormalizedAt: null,
+    });
+    const summer = await saveSession({
+      ...staff,
+      ...dates("2026-07-15", "18", "20"),
+      timeNormalizedAt: null,
+    });
+    const demoSession = await saveSession({
+      ...demo,
+      ...dates("2026-07-15", "16", "18"),
+      timeNormalizedAt: null,
+    });
+
+    const expectTimes = async (
+      sessionId: string,
+      expected: ReturnType<typeof dates>
+    ) => {
+      const row = await tx.teamSession.findUniqueOrThrow({
+        where: { id: sessionId },
+        select: { startsAt: true, endsAt: true },
+      });
+      expect(row).toEqual(expected);
+    };
+
+    await tx.$executeRawUnsafe(conversion);
+    await expectTimes(winter, dates("2026-01-15", "17", "19"));
+    await expectTimes(summer, dates("2026-07-15", "16", "18"));
+    await expectTimes(demoSession, dates("2026-07-15", "16", "18"));
+
+    const newlySaved = await saveSession({
+      ...staff,
+      ...dates("2026-07-16", "16", "18"),
+    });
+    await tx.$executeRawUnsafe(conversion);
+    await expectTimes(newlySaved, dates("2026-07-16", "16", "18"));
+    await expectTimes(winter, dates("2026-01-15", "17", "19"));
+    await expectTimes(summer, dates("2026-07-15", "16", "18"));
+    await expectTimes(demoSession, dates("2026-07-15", "16", "18"));
+
+    await tx.club.deleteMany({
+      where: { id: { in: [staffClub.id, demoClub.id] } },
+    });
+    await tx.user.delete({ where: { id: user.id } });
+  });
+});
 
 it("rolls back the first club insert when the second violates uniqueness", async ({
   onTestFinished,

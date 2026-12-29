@@ -15,3 +15,8 @@ export const teamTimezoneSchema = z
       return false;
     }
   }, invalidTimezone);
+
+export function resolveTeamTimeZone(timezone: string): string {
+  const parsed = teamTimezoneSchema.safeParse(timezone);
+  return parsed.success ? parsed.data : "Europe/Madrid";
+}

@@ -37,96 +37,87 @@ async function labels(date: string) {
     searchParams: Promise.resolve({ date }),
   });
   const server = renderToStaticMarkup(page).match(SESSION_TIMES)?.[0];
-  vi.stubEnv("TZ", "Europe/Madrid");
-  const phone = renderToStaticMarkup(page).match(SESSION_TIMES)?.[0];
-  return { server, phone };
+  vi.stubEnv("TZ", "America/New_York");
+  const phoneAbroad = renderToStaticMarkup(page).match(SESSION_TIMES)?.[0];
+  return { server, phoneAbroad };
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("Madrid session times on a UTC server, wrong until JES-224", () => {
+describe("Madrid session times on a UTC server", () => {
   it.each([
     {
       typed: "2026-07-06 18:00",
-      startsAt: "2026-07-06T18:00:00.000Z",
-      endsAt: "2026-07-06T19:00:00.000Z",
+      startsAt: "2026-07-06T16:00:00.000Z",
+      endsAt: "2026-07-06T17:00:00.000Z",
       shownOn: "2026-07-06",
       missingOn: "2026-07-07",
-      server: "18:00 – 19:00",
-      phone: "20:00 – 21:00",
+      shown: "18:00 – 19:00",
     },
     {
       typed: "2026-07-06 22:30",
-      startsAt: "2026-07-06T22:30:00.000Z",
-      endsAt: "2026-07-06T23:30:00.000Z",
-      shownOn: "2026-07-07",
-      missingOn: "2026-07-06",
-      server: "22:30 – 23:30",
-      phone: "00:30 – 01:30",
+      startsAt: "2026-07-06T20:30:00.000Z",
+      endsAt: "2026-07-06T21:30:00.000Z",
+      shownOn: "2026-07-06",
+      missingOn: "2026-07-07",
+      shown: "22:30 – 23:30",
     },
     {
       typed: "2026-12-07 18:00",
-      startsAt: "2026-12-07T18:00:00.000Z",
-      endsAt: "2026-12-07T19:00:00.000Z",
+      startsAt: "2026-12-07T17:00:00.000Z",
+      endsAt: "2026-12-07T18:00:00.000Z",
       shownOn: "2026-12-07",
       missingOn: "2026-12-08",
-      server: "18:00 – 19:00",
-      phone: "19:00 – 20:00",
+      shown: "18:00 – 19:00",
     },
     {
       typed: "2026-12-07 22:30",
-      startsAt: "2026-12-07T22:30:00.000Z",
-      endsAt: "2026-12-07T23:30:00.000Z",
+      startsAt: "2026-12-07T21:30:00.000Z",
+      endsAt: "2026-12-07T22:30:00.000Z",
       shownOn: "2026-12-07",
       missingOn: "2026-12-08",
-      server: "22:30 – 23:30",
-      phone: "23:30 – 00:30",
+      shown: "22:30 – 23:30",
     },
     {
       typed: "2026-03-29 18:00",
-      startsAt: "2026-03-29T18:00:00.000Z",
-      endsAt: "2026-03-29T19:00:00.000Z",
+      startsAt: "2026-03-29T16:00:00.000Z",
+      endsAt: "2026-03-29T17:00:00.000Z",
       shownOn: "2026-03-29",
       missingOn: "2026-03-30",
-      server: "18:00 – 19:00",
-      phone: "20:00 – 21:00",
+      shown: "18:00 – 19:00",
     },
     {
       typed: "2026-03-29 22:30",
-      startsAt: "2026-03-29T22:30:00.000Z",
-      endsAt: "2026-03-29T23:30:00.000Z",
-      shownOn: "2026-03-30",
-      missingOn: "2026-03-29",
-      server: "22:30 – 23:30",
-      phone: "00:30 – 01:30",
+      startsAt: "2026-03-29T20:30:00.000Z",
+      endsAt: "2026-03-29T21:30:00.000Z",
+      shownOn: "2026-03-29",
+      missingOn: "2026-03-30",
+      shown: "22:30 – 23:30",
     },
     {
       typed: "2026-10-25 18:00",
-      startsAt: "2026-10-25T18:00:00.000Z",
-      endsAt: "2026-10-25T19:00:00.000Z",
+      startsAt: "2026-10-25T17:00:00.000Z",
+      endsAt: "2026-10-25T18:00:00.000Z",
       shownOn: "2026-10-25",
       missingOn: "2026-10-26",
-      server: "18:00 – 19:00",
-      phone: "19:00 – 20:00",
+      shown: "18:00 – 19:00",
     },
     {
       typed: "2026-10-25 22:30",
-      startsAt: "2026-10-25T22:30:00.000Z",
-      endsAt: "2026-10-25T23:30:00.000Z",
+      startsAt: "2026-10-25T21:30:00.000Z",
+      endsAt: "2026-10-25T22:30:00.000Z",
       shownOn: "2026-10-25",
       missingOn: "2026-10-26",
-      server: "22:30 – 23:30",
-      phone: "23:30 – 00:30",
+      shown: "22:30 – 23:30",
     },
-  ])("shows $typed on $shownOn as $phone", async ({
+  ])("shows $typed on $shownOn as $shown", async ({
     startsAt,
     endsAt,
     shownOn,
     missingOn,
-    server,
-    phone,
+    shown,
   }) => {
     const session = {
       id: "session-1",
@@ -155,10 +146,13 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
       )
     );
 
-    expect(await labels(shownOn)).toEqual({ server, phone });
+    expect(await labels(shownOn)).toEqual({
+      server: shown,
+      phoneAbroad: shown,
+    });
     expect(await labels(missingOn)).toEqual({
       server: undefined,
-      phone: undefined,
+      phoneAbroad: undefined,
     });
   });
 });

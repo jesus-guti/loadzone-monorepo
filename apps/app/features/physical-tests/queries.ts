@@ -7,9 +7,9 @@ import {
   type PhysicalTestKind,
 } from "@repo/database/physical-tests";
 import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
+import { toWallClock } from "@repo/database/team-time";
 import { resolveStorageUrl } from "@repo/storage/shared";
 import type { DashboardPlayer } from "@/features/dashboard/dashboard-state";
-import { toWallClock } from "@/lib/wall-clock";
 import {
   attachSessions,
   type DatedTestValue,
@@ -122,9 +122,11 @@ export async function loadSessionTestSheets({
 
 export async function loadTestResults({
   teamId,
+  timeZone,
   playerIds,
 }: {
   teamId: string;
+  timeZone: string;
   playerIds: readonly string[];
 }): Promise<TestResult[]> {
   const [rows, sessions] = await Promise.all([
@@ -169,7 +171,7 @@ export async function loadTestResults({
       session: {
         id: session.id,
         title: session.title,
-        startsAt: toWallClock(session.startsAt),
+        startsAt: toWallClock(session.startsAt, timeZone),
       },
       kinds: session.physicalTests.map((test) => test.kind),
     }))

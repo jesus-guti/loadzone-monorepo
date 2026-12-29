@@ -102,7 +102,7 @@ describe("createSession", () => {
 
     const result = await createSession(
       { success: false },
-      form("TRAINING", "2026-12-16T17:30:00.000Z")
+      form("TRAINING", "2026-12-16T18:30")
     );
 
     expect(result).toEqual({
@@ -122,7 +122,7 @@ describe("createSession", () => {
   it("keeps Entrenamiento and writes no description when no match is close", async () => {
     const result = await createSession(
       { success: false },
-      form("TRAINING", "2026-12-16T17:30:00.000Z")
+      form("TRAINING", "2026-12-16T18:30")
     );
 
     expect(result.success).toBe(true);
@@ -141,7 +141,7 @@ describe("createSession", () => {
 
     const result = await createSession(
       { success: false },
-      form("TRAINING", "2026-12-16T17:30:00.000Z")
+      form("TRAINING", "2026-12-16T18:30")
     );
 
     expect(result.success).toBe(true);
@@ -160,7 +160,7 @@ describe("createSession", () => {
 
     const result = await createSession(
       { success: false },
-      form("MATCH", "2026-12-19T23:30:00.000Z")
+      form("MATCH", "2026-12-20T00:30")
     );
 
     expect(result.success).toBe(true);
@@ -172,7 +172,7 @@ describe("createSession", () => {
 
   it("titles a match after the opponent staff typed", async () => {
     stubs.findMany.mockResolvedValue([]);
-    const data = form("MATCH", "2026-12-19T16:00:00.000Z");
+    const data = form("MATCH", "2026-12-19T17:00");
     data.set("opponent", "  CD Leganés  ");
 
     const result = await createSession({ success: false }, data);
@@ -183,7 +183,7 @@ describe("createSession", () => {
 
   it("ignores an opponent on a training", async () => {
     stubs.findMany.mockResolvedValue([]);
-    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    const data = form("TRAINING", "2026-12-16T17:00");
     data.set("opponent", "CD Leganés");
 
     await createSession({ success: false }, data);
@@ -192,7 +192,7 @@ describe("createSession", () => {
   });
 
   it("ends a training after the planned minutes and logs none", async () => {
-    const data = form("TRAINING", "2026-12-16T17:30:00.000Z");
+    const data = form("TRAINING", "2026-12-16T18:30");
     data.set("plannedMinutes", "75");
 
     await createSession({ success: false }, data);
@@ -204,7 +204,7 @@ describe("createSession", () => {
   });
 
   it("keeps a match at its own length", async () => {
-    const data = form("MATCH", "2026-12-16T17:30:00.000Z");
+    const data = form("MATCH", "2026-12-16T18:30");
     data.set("plannedMinutes", "75");
 
     await createSession({ success: false }, data);
@@ -214,7 +214,7 @@ describe("createSession", () => {
   });
 
   it.each(["0", "301", ""])("rejects %j planned minutes", async (planned) => {
-    const data = form("TRAINING", "2026-12-16T17:30:00.000Z");
+    const data = form("TRAINING", "2026-12-16T18:30");
     data.set("plannedMinutes", planned);
 
     const result = await createSession({ success: false }, data);
@@ -224,7 +224,7 @@ describe("createSession", () => {
   });
 
   it("stores the tests staff picked once each", async () => {
-    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    const data = form("TRAINING", "2026-12-16T17:00");
     for (const kind of ["CMJ", "BODY_WEIGHT", "CMJ"]) {
       data.append("physicalTests", kind);
     }
@@ -237,7 +237,7 @@ describe("createSession", () => {
   });
 
   it("refuses an unknown test", async () => {
-    const data = form("TRAINING", "2026-12-16T16:00:00.000Z");
+    const data = form("TRAINING", "2026-12-16T17:00");
     data.append("physicalTests", "VERTICAL_JUMP");
 
     expect((await createSession({ success: false }, data)).success).toBe(false);
@@ -247,7 +247,7 @@ describe("createSession", () => {
   it("does not create a recovery under a new title", async () => {
     const result = await createSession(
       { success: false },
-      form("RECOVERY", "2026-12-14T17:30:00.000Z")
+      form("RECOVERY", "2026-12-14T18:30")
     );
 
     expect(result).toEqual({

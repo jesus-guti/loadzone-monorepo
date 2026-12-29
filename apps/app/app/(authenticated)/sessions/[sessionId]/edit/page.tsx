@@ -1,11 +1,12 @@
 import { database } from "@repo/database";
+import { toWallClock } from "@repo/database/team-time";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { EditSessionForm } from "@/features/sessions";
 import type { EditableSession } from "@/features/sessions/components/edit-session-form";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import { toWallClock } from "@/lib/wall-clock";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Editar sesión | LoadZone",
@@ -62,6 +63,7 @@ const EditSessionPage = async ({
     .map((r) => r.location)
     .filter((loc): loc is string => Boolean(loc));
 
+  const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
   const editableSession: EditableSession = {
     id: session.id,
     title: session.title,
@@ -70,8 +72,8 @@ const EditSessionPage = async ({
     visibility: session.visibility,
     location: session.location ?? "",
     notes: session.notes ?? "",
-    startsAt: toWallClock(session.startsAt),
-    endsAt: toWallClock(session.endsAt),
+    startsAt: toWallClock(session.startsAt, timeZone),
+    endsAt: toWallClock(session.endsAt, timeZone),
     preReminderMinutes: session.preReminderMinutes,
     postReminderMinutes: session.postReminderMinutes,
     isRecurring: Boolean(session.seriesId),

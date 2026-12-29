@@ -108,6 +108,7 @@ const PlayerDetailPage = async ({
 
   const testResults = await loadTestResults({
     teamId: staffContext.activeTeam.id,
+    timeZone: teamTimezone,
     playerIds: [player.id],
   });
 

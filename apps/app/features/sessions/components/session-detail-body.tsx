@@ -1,4 +1,5 @@
 import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
+import { clockTime } from "@repo/database/team-time";
 import { Badge } from "@repo/design-system/components/badge";
 import { buttonVariants } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
@@ -64,8 +65,8 @@ export type SessionDetailModel = {
   readonly notes: string | null;
   readonly type: SessionType;
   readonly status: SessionStatus;
-  readonly startsAt: Date;
-  readonly endsAt: Date;
+  readonly startsAt: string;
+  readonly endsAt: string;
   readonly seriesId: string | null;
   readonly preReminderMinutes: number | null;
   readonly postReminderMinutes: number | null;
@@ -79,11 +80,6 @@ type SessionDetailBodyProps = {
   readonly training: TrainingRecord | null;
   readonly tests: SessionTests;
 };
-
-const TIME = new Intl.DateTimeFormat("es-ES", {
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export function SessionDetailBody({
   session,
@@ -138,7 +134,7 @@ export function SessionDetailBody({
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-text-secondary text-xs tabular-nums">
-            {TIME.format(session.startsAt)} - {TIME.format(session.endsAt)}
+            {clockTime(session.startsAt)} - {clockTime(session.endsAt)}
             {session.location ? ` · ${session.location}` : null}
           </p>
           <Badge className="text-text-secondary" variant="outline">

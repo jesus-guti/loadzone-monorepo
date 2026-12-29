@@ -61,7 +61,7 @@ beforeEach(() => {
   });
   stubs.playerFindFirst.mockResolvedValue({ id: "player-1" });
   stubs.sessionFindFirst.mockResolvedValue({
-    startsAt: new Date("2026-12-23T18:00:00"),
+    startsAt: new Date("2026-12-23T17:00:00.000Z"),
   });
 });
 
@@ -102,8 +102,8 @@ describe("savePhysicalTestResult", () => {
     ]);
   });
 
-  it("stores the local day of a session that is still the day before in UTC", async () => {
-    vi.stubEnv("TZ", "Europe/Madrid");
+  it("stores the team's day of a session that is still the day before in UTC", async () => {
+    vi.stubEnv("TZ", "UTC");
     stubs.sessionFindFirst.mockResolvedValue({
       startsAt: new Date("2026-12-15T23:30:00.000Z"),
     });
@@ -123,7 +123,7 @@ describe("savePhysicalTestResult", () => {
     [[]],
   ])("writes nothing for %j once the session has moved to another day", async (attempts) => {
     stubs.sessionFindFirst.mockResolvedValue({
-      startsAt: new Date("2026-12-22T18:00:00"),
+      startsAt: new Date("2026-12-22T17:00:00.000Z"),
     });
     expect(await savePhysicalTestResult({ ...input, attempts })).toEqual({
       success: false,
@@ -166,7 +166,7 @@ describe("savePhysicalTestResult", () => {
 
   it("refuses a session after today in the team timezone", async () => {
     stubs.sessionFindFirst.mockResolvedValue({
-      startsAt: new Date("2026-12-24T18:00:00"),
+      startsAt: new Date("2026-12-24T17:00:00.000Z"),
     });
     expect(
       await savePhysicalTestResult({ ...input, date: "2026-12-24" })
@@ -214,7 +214,7 @@ describe("setSessionTest", () => {
   const planKey = { teamSessionId: "session-1", kind: "CMJ" };
 
   const unmark = { ...plan, planned: false };
-  const startsAt = new Date("2026-12-23T18:00:00");
+  const startsAt = new Date("2026-12-23T17:00:00.000Z");
 
   it("plans a test in a session of the active team", async () => {
     expect(await setSessionTest(plan)).toEqual({ success: true });
@@ -267,8 +267,8 @@ describe("setSessionTest", () => {
         teamId: "team-1",
         status: { not: "CANCELLED" },
         startsAt: {
-          gte: new Date("2026-12-23T00:00:00"),
-          lt: new Date("2026-12-24T00:00:00"),
+          gte: new Date("2026-12-22T23:00:00.000Z"),
+          lt: new Date("2026-12-23T23:00:00.000Z"),
         },
         physicalTests: { some: { kind: "CMJ" } },
       },

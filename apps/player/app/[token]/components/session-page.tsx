@@ -4,6 +4,7 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/CalendarBlank";
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
 import type { PlayingPosition } from "@repo/database/playing-position";
+import { clockTime } from "@repo/database/team-time";
 import { Button } from "@repo/design-system/components/button";
 import {
   Sheet,
@@ -325,18 +326,9 @@ export function SessionPage({
                 {selectedSession.title}
               </p>
               <p className="text-text-secondary text-xs">
-                {new Date(selectedSession.startsAt).toLocaleTimeString(
-                  "es-ES",
-                  {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }
-                )}
+                {clockTime(selectedSession.startsAt)}
                 {" – "}
-                {new Date(selectedSession.endsAt).toLocaleTimeString("es-ES", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {clockTime(selectedSession.endsAt)}
               </p>
               {selectedSession.tests ? (
                 <p className="text-text-secondary text-xs">
