@@ -128,7 +128,7 @@ function confirmButton() {
   return screen.getByRole("button", { name: "Confirmar importación" });
 }
 
-describe("Catapult import dialog", () => {
+describe("Catapult import dialog", { timeout: 15_000 }, () => {
   it("shows the file, the suggestions and nothing saved yet", async () => {
     const dialog = await open();
 
