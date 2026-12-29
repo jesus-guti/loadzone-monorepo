@@ -2,6 +2,7 @@ import "./styles.css";
 import { Toaster } from "@repo/design-system/components/sonner";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { cn } from "@repo/design-system/lib/utils";
+import { ScrollbarActivity } from "@repo/design-system/providers/scrollbar-activity";
 import { cromoInstrument } from "@repo/streak-cromo/fonts";
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
@@ -56,6 +57,7 @@ const RootLayout = ({ children }: RootLayoutProperties) => (
         <main className="mx-auto min-h-dvh max-w-md">{children}</main>
         <Toaster />
         <ServiceWorkerRegister />
+        <ScrollbarActivity />
       </ThemeProvider>
     </body>
   </html>
