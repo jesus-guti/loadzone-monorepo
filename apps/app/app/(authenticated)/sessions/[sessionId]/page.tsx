@@ -26,7 +26,7 @@ const SessionDetailPage = async ({
   params,
 }: PageProps): Promise<ReactElement> => {
   const staffContext = await getCurrentStaffContext();
-  if (!staffContext?.activeTeam) {
+  if (!(staffContext?.activeTeam && staffContext.club)) {
     notFound();
   }
 
@@ -132,9 +132,17 @@ const SessionDetailPage = async ({
           }),
         };
 
+  const heading = {
+    club: staffContext.club.name,
+    team: staffContext.activeTeam.name,
+    crestUrl: staffContext.activeTeam.logoUrl ?? staffContext.club.logoUrl,
+    title: session.title,
+    location: session.location,
+  };
+
   return (
     <SessionDetailBody
-      lineup={lineup}
+      lineup={lineup === null ? null : { ...lineup, heading }}
       session={session}
       tests={{ kinds: testKinds, sheets: testSheets, date: testDate }}
       training={training}

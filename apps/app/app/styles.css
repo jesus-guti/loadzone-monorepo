@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@repo/design-system/styles/globals.css";
 @import "./globals.css";
+@import "./print.css";
 
 @source "../../../packages/auth/**/*.{ts,tsx}";
 

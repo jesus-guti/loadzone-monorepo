@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SubstitutionInput } from "./derive";
 import { MatchLineupEditor } from "./match-lineup-editor";
@@ -16,6 +16,13 @@ const AVISAR_RE = /Avisar a partir de las/;
 const ANA_RE = /Ana G\./;
 const LUIS_RE = /Luis P\./;
 const kickoff = "2026-12-13T17:00:00.000Z";
+const heading = {
+  club: "Club Norte",
+  team: "Juvenil A",
+  crestUrl: null,
+  title: "Partido vs Club Sur",
+  location: null,
+};
 const players = [
   ...Array.from({ length: 11 }, (_, index) => ({
     id: `p${index}`,
@@ -34,6 +41,7 @@ const savedChange: SubstitutionInput = {
 function renderLineup(now: Date, subs: readonly SubstitutionInput[]): void {
   render(
     <MatchLineupEditor
+      heading={heading}
       initialBench={["bench-1"]}
       initialFormation="F_4_4_2"
       initialStarters={players.slice(0, 11).map((player) => player.id)}
@@ -106,9 +114,35 @@ describe("MatchLineupEditor", () => {
     expect(screen.queryByText(AVISAR_RE)).toBeNull();
   });
 
+  it("prints a report once someone is in the lineup", () => {
+    render(
+      <MatchLineupEditor
+        heading={heading}
+        initialBench={[]}
+        initialFormation="F_4_4_2"
+        initialStarters={[]}
+        initialSubs={[]}
+        players={players}
+        sessionId="session-1"
+        startsAt={kickoff}
+        timeZone="Europe/Madrid"
+      />
+    );
+    expect(screen.queryByLabelText("Informe de alineación")).toBeNull();
+
+    cleanup();
+    renderLineup(new Date(kickoff), []);
+    expect(
+      within(screen.getByLabelText("Informe de alineación")).getByText(
+        "Partido vs Club Sur"
+      )
+    ).toBeTruthy();
+  });
+
   it("shows the photo on a starter who has one and initials on one who does not", () => {
     render(
       <MatchLineupEditor
+        heading={heading}
         initialBench={[]}
         initialFormation="F_4_3_3"
         initialStarters={["p1", "p2"]}
