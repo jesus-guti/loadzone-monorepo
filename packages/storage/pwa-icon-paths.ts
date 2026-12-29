@@ -17,6 +17,13 @@ export type PwaIconUrls = {
   readonly icon512Maskable: string;
 };
 
+export function pwaIconLinks(icons: PwaIconUrls) {
+  return {
+    icon: [{ url: icons.icon192, sizes: "192x192", type: "image/png" }],
+    apple: [{ url: icons.appleTouch, sizes: "180x180", type: "image/png" }],
+  };
+}
+
 export type PwaIconSource = "team" | "club" | "loadzone";
 
 export function pwaIconOpaqueHash(
