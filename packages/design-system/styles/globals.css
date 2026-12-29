@@ -3,6 +3,16 @@
 @source "../**/*.{ts,tsx}";
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:is(.dark *));
+@property --scrollbar-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --scrollbar-inset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 2px;
+}
 :root {
   --bg-primary: oklch(0.985 0.004 165);
   --bg-secondary: oklch(0.969 0.006 165);
@@ -225,16 +235,32 @@
     @apply cursor-pointer;
   }
 
-  /* Standard properties replace ::-webkit-scrollbar, so Firefox takes them
-     alone and Chromium, Arc, Edge, and Safari keep the pseudo-elements. */
+  :not(body) {
+    --scrollbar-thumb: initial;
+    --scrollbar-inset: initial;
+  }
+
+  [data-scrollbar="scrolling"] {
+    --scrollbar-thumb: var(--text-tertiary);
+  }
+
+  [data-scrollbar="hover"] {
+    --scrollbar-thumb: var(--text-secondary);
+    --scrollbar-inset: 1px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scrollbar] {
+      transition:
+        --scrollbar-thumb 180ms ease-in,
+        --scrollbar-inset 180ms ease-in;
+    }
+  }
+
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-width: thin;
-      scrollbar-color: var(--text-tertiary) transparent;
-    }
-
-    *:hover {
-      scrollbar-color: var(--text-secondary) transparent;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
     }
   }
 
@@ -249,12 +275,10 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: var(--text-tertiary);
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+    border: var(--scrollbar-inset) solid transparent;
     border-radius: 0.5rem;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: var(--text-secondary);
   }
 }
 
