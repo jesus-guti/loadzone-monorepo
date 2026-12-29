@@ -65,7 +65,7 @@ describe("SignInCollage", () => {
   });
 
   it(
-    "shows the real cromo, load sheet and injury figure on wide screens",
+    "shows the real cromo, load comparison and injury figure on wide screens",
     async () => {
       mockViewport({ wide: true });
       const { container } = render(<SignInCollage />);
@@ -78,7 +78,12 @@ describe("SignInCollage", () => {
       expect(
         container.querySelector("[data-streak-cromo-tier]")
       ).not.toBeNull();
-      expect(container.querySelector("th[data-carga-day]")).not.toBeNull();
+      expect(container.querySelectorAll('tbody th[scope="row"]')).toHaveLength(
+        12
+      );
+      expect(container.querySelector("tfoot")?.textContent).toContain(
+        "Media del equipo"
+      );
       expect(
         container.querySelector('img[alt="Silueta frente"]')
       ).not.toBeNull();

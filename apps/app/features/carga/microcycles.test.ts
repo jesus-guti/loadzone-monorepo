@@ -3,12 +3,7 @@ import {
   SHARED_SESSION_MINUTES_DEFAULT,
 } from "@repo/database/session-minutes";
 import { describe, expect, it } from "vitest";
-import {
-  abbreviatePlayerName,
-  acBand,
-  anchorDayKey,
-  buildMicrocycleSheet,
-} from "./microcycles";
+import { buildMicrocycleSheet, openingMicrocycle } from "./microcycles";
 
 describe("buildMicrocycleSheet", () => {
   it("starts microcycle 1 on the Monday of a midweek season start", () => {
@@ -87,9 +82,19 @@ describe("buildMicrocycleSheet", () => {
       matchDates: [],
       sessionDates: ["2026-08-03"],
       players: [
-        { id: "a", name: "Aitor", rpeByDate: { "2026-08-03": 6 } },
-        { id: "b", name: "Bruno", rpeByDate: { "2026-08-03": 8 } },
-        { id: "c", name: "Carlos", rpeByDate: {} },
+        {
+          id: "a",
+          name: "Aitor",
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 6 },
+        },
+        {
+          id: "b",
+          name: "Bruno",
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 8 },
+        },
+        { id: "c", name: "Carlos", shirtNumber: null, rpeByDate: {} },
       ],
     });
 
@@ -100,10 +105,10 @@ describe("buildMicrocycleSheet", () => {
       Math.round(((6 + 8) / 2) * SHARED_SESSION_MINUTES_DEFAULT)
     );
     expect(sheet.players.map((player) => player.rpe[0])).toEqual([6, 8, null]);
-    expect(sheet.players.map((player) => player.loads[0])).toEqual([
-      6 * SHARED_SESSION_MINUTES_DEFAULT,
-      8 * SHARED_SESSION_MINUTES_DEFAULT,
-      0,
+    expect(sheet.players.map((player) => player.minutes.slice(0, 2))).toEqual([
+      [80, null],
+      [80, null],
+      [80, null],
     ]);
     expect(tuesday?.minutes).toBe(0);
     expect(tuesday?.teamLoad).toBe(0);
@@ -117,10 +122,17 @@ describe("buildMicrocycleSheet", () => {
       seasonEnd: "2026-08-03",
       matchDates: ["2026-08-03"],
       sessionDates: ["2026-08-03"],
-      players: [{ id: "a", name: "Aitor", rpeByDate: { "2026-08-03": 7 } }],
+      players: [
+        {
+          id: "a",
+          name: "Aitor",
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 7 },
+        },
+      ],
     });
     expect(matchDay.days[0]?.minutes).toBe(FULL_MATCH_LENGTH_DEFAULT);
-    expect(matchDay.players[0]?.loads[0]).toBe(7 * FULL_MATCH_LENGTH_DEFAULT);
+    expect(matchDay.players[0]?.minutes[0]).toBe(FULL_MATCH_LENGTH_DEFAULT);
   });
 
   it("leaves a reported RPE of 0 out of the team mean", () => {
@@ -133,16 +145,21 @@ describe("buildMicrocycleSheet", () => {
         {
           id: "a",
           name: "Aitor",
+          shirtNumber: null,
           rpeByDate: { "2026-08-03": 6, "2026-08-04": 0 },
         },
-        { id: "b", name: "Bruno", rpeByDate: { "2026-08-03": 0 } },
+        {
+          id: "b",
+          name: "Bruno",
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 0 },
+        },
       ],
     });
 
     expect(sheet.days[0]?.teamLoad).toBe(6 * SHARED_SESSION_MINUTES_DEFAULT);
     expect(sheet.days[1]?.teamLoad).toBe(0);
     expect(sheet.players[1]?.rpe[0]).toBe(0);
-    expect(sheet.players[1]?.loads[0]).toBe(0);
   });
 
   it("uses logged team day minutes, including the sum of two matches", () => {
@@ -152,57 +169,75 @@ describe("buildMicrocycleSheet", () => {
       matchDates: ["2026-08-03"],
       sessionDates: ["2026-08-03"],
       minutesByDate: { "2026-08-03": 96 + 90 },
-      players: [{ id: "a", name: "Aitor", rpeByDate: { "2026-08-03": 5 } }],
-    });
-    expect(sheet.days[0]?.minutes).toBe(186);
-    expect(sheet.players[0]?.loads[0]).toBe(5 * 186);
-  });
-
-  it("flags a day-over-day team load rise of at least 15%", () => {
-    const sheet = buildMicrocycleSheet({
-      seasonStart: "2026-08-03",
-      seasonEnd: "2026-08-04",
-      matchDates: [],
-      sessionDates: ["2026-08-03", "2026-08-04"],
       players: [
         {
           id: "a",
           name: "Aitor",
-          rpeByDate: { "2026-08-03": 4, "2026-08-04": 5 },
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 5 },
+        },
+      ],
+    });
+    expect(sheet.days[0]?.minutes).toBe(186);
+    expect(sheet.days[0]?.teamLoad).toBe(5 * 186);
+  });
+
+  it("keeps a player's own minutes out of the team load", () => {
+    const sheet = buildMicrocycleSheet({
+      seasonStart: "2026-08-03",
+      seasonEnd: "2026-08-04",
+      matchDates: [],
+      sessionDates: ["2026-08-03"],
+      players: [
+        {
+          id: "a",
+          name: "Aitor",
+          shirtNumber: 4,
+          rpeByDate: { "2026-08-03": 6, "2026-08-04": 5 },
+          minutesByDate: { "2026-08-03": 30, "2026-08-04": 45 },
+        },
+        {
+          id: "b",
+          name: "Bruno",
+          shirtNumber: null,
+          rpeByDate: { "2026-08-03": 8 },
+          minutesByDate: { "2026-08-03": 0 },
         },
       ],
     });
 
-    expect(sheet.days[0]?.jump).toBe(false);
-    expect(sheet.days[1]?.jump).toBe(true);
-    expect(acBand(0.7)).toBe("bajo");
-    expect(acBand(1.3)).toBe("optimo");
-    expect(acBand(1.4)).toBe("transicion");
-    expect(acBand(1.6)).toBe("peligro");
+    expect(sheet.players.map((player) => player.minutes.slice(0, 2))).toEqual([
+      [30, 45],
+      [0, null],
+    ]);
+    expect(sheet.players.map((player) => player.shirtNumber)).toEqual([
+      4,
+      null,
+    ]);
+    expect(sheet.days[0]?.teamLoad).toBe(560);
+    expect(sheet.days[1]?.teamLoad).toBe(0);
   });
 });
 
-describe("abbreviatePlayerName", () => {
-  it("uses the initial and the first surname", () => {
-    expect(abbreviatePlayerName("Aitor García López")).toBe("A. García");
+describe("openingMicrocycle", () => {
+  const { microcycles } = buildMicrocycleSheet({
+    seasonStart: "2026-08-03",
+    seasonEnd: "2026-08-23",
+    matchDates: [],
+    sessionDates: [],
+    players: [],
   });
 
-  it("truncates a long surname or a single word", () => {
-    expect(abbreviatePlayerName("Ana Villarrealdegómez")).toBe(
-      "A. Villarreald…"
-    );
-    expect(abbreviatePlayerName("Constantino")).toBe("Constanti…");
-  });
-});
-
-describe("anchorDayKey", () => {
-  const days = [{ key: "2026-09-01" }, { key: "2026-09-30" }];
-
-  it("lands on today when that column exists", () => {
-    expect(anchorDayKey(days, "2026-09-30")).toBe("2026-09-30");
+  it.each([
+    ["before the season", "2026-08-02", 1],
+    ["during the second week", "2026-08-12", 2],
+    ["on the last Sunday", "2026-08-23", 3],
+    ["after the season", "2026-09-30", 3],
+  ])("opens %s", (_label, today, expected) => {
+    expect(openingMicrocycle(microcycles, today)?.index).toBe(expected);
   });
 
-  it("lands on the next column when today is missing", () => {
-    expect(anchorDayKey(days, "2026-09-15")).toBe("2026-09-30");
+  it("has nothing to open without weeks", () => {
+    expect(openingMicrocycle([], "2026-08-12")).toBeUndefined();
   });
 });

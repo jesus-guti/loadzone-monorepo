@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MicrocycleSheetView } from "@/features/carga/screen";
+import { MicrocycleComparisonView } from "@/features/carga/screen";
 import { InjuryBodyFigure } from "@/features/injuries/injury-body-figure";
 import { SIGN_IN_FIXTURE } from "./sign-in-fixture";
 
@@ -19,8 +19,6 @@ import { SIGN_IN_FIXTURE } from "./sign-in-fixture";
 const CANVAS = { width: 640, height: 606 } as const;
 /** The real sheet is drawn at this fraction of its size so more of it shows. */
 const SHEET_ZOOM = 0.72;
-/** First day column shown in the sheet, right after the player names. */
-const SHEET_FIRST_DAY = "2026-10-07";
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.2;
 
@@ -209,21 +207,6 @@ function InjuriesCard(): ReactElement {
   );
 }
 
-/**
- * Opens the real sheet on a fixed day column. The sheet's own anchoring
- * measures screen rects, which the entrance animation and the stage scale
- * distort, so the framing would differ per run. Layout offsets ignore
- * transforms, so this one is exact.
- */
-function frameSheet(root: HTMLElement | null, day: string): void {
-  const dayHead = root?.querySelector<HTMLElement>(`[data-carga-day="${day}"]`);
-  const nameHead = root?.querySelector<HTMLElement>("[data-carga-name]");
-  const scroller = dayHead?.closest("table")?.parentElement;
-  if (dayHead && scroller) {
-    scroller.scrollLeft = dayHead.offsetLeft - (nameHead?.offsetWidth ?? 0);
-  }
-}
-
 export function SignInSceneContent(): ReactElement {
   const frame = useRef<HTMLDivElement>(null);
   const sheetLayer = useRef<HTMLDivElement>(null);
@@ -239,9 +222,6 @@ export function SignInSceneContent(): ReactElement {
       ] as const
   );
   useParallax(layers);
-  useEffect(() => {
-    frameSheet(sheetLayer.current, SHEET_FIRST_DAY);
-  }, []);
 
   const stage: CSSProperties = {
     width: CANVAS.width,
@@ -264,14 +244,14 @@ export function SignInSceneContent(): ReactElement {
         >
           <div className={`${CARD} flex h-full flex-col`}>
             <div
-              className="flex origin-top-left flex-col [&_section]:hidden"
+              className="flex origin-top-left flex-col"
               style={{
                 width: `${100 / SHEET_ZOOM}%`,
                 height: `${100 / SHEET_ZOOM}%`,
                 transform: `scale(${SHEET_ZOOM})`,
               }}
             >
-              <MicrocycleSheetView
+              <MicrocycleComparisonView
                 sheet={SIGN_IN_FIXTURE.sheet}
                 today={SIGN_IN_FIXTURE.today}
               />

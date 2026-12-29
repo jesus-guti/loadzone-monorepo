@@ -140,16 +140,42 @@ export type DaySessionMinutes = {
   readonly sharedMinutes: number | null;
 };
 
-export function teamDayMinutes(sessions: readonly DaySessionMinutes[]): number {
+export type PlayerSessionMinutes = DaySessionMinutes & {
+  readonly attendance: readonly {
+    readonly playerId: string;
+    readonly minutesPlayed: number | null;
+  }[];
+};
+
+function countedSessions<Session extends DaySessionMinutes>(
+  sessions: readonly Session[]
+): readonly Session[] {
   const matches = sessions.filter((session) => session.type === "MATCH");
-  if (matches.length > 0) {
-    return matches.length * fullMatchLength();
+  return matches.length > 0 ? matches : sessions;
+}
+
+function teamSessionMinutes(session: DaySessionMinutes): number {
+  if (session.type === "MATCH") {
+    return fullMatchLength();
   }
-  return sessions.reduce(
-    (sum, session) =>
-      sum + (session.sharedMinutes ?? SHARED_SESSION_MINUTES_DEFAULT),
+  return session.sharedMinutes ?? SHARED_SESSION_MINUTES_DEFAULT;
+}
+
+export function teamDayMinutes(sessions: readonly DaySessionMinutes[]): number {
+  return countedSessions(sessions).reduce(
+    (sum, session) => sum + teamSessionMinutes(session),
     0
   );
+}
+
+export function playerDayMinutes(
+  sessions: readonly PlayerSessionMinutes[],
+  playerId: string
+): number {
+  return countedSessions(sessions).reduce((sum, session) => {
+    const own = session.attendance.find((row) => row.playerId === playerId);
+    return sum + (own?.minutesPlayed ?? teamSessionMinutes(session));
+  }, 0);
 }
 
 export type BannerSession = {
