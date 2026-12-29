@@ -15,6 +15,7 @@ const sheet = buildMicrocycleSheet({
     {
       id: "p1",
       name: "Ana Ruiz",
+      shirtNumber: null,
       rpeByDate: { "2026-08-04": 5, "2026-08-06": 5, "2026-08-11": 3 },
     },
   ],
@@ -24,6 +25,11 @@ afterEach(cleanup);
 
 function noop(): void {
   // intentionally empty
+}
+
+const [, secondWeek] = sheet.microcycles;
+if (!secondWeek) {
+  throw new Error("The fixture season has three weeks");
 }
 
 describe("microcycleStatus", () => {
@@ -45,6 +51,7 @@ describe("MicrocycleChart", () => {
       <MicrocycleChart
         microcycles={sheet.microcycles}
         onSelect={noop}
+        selected={secondWeek}
         today="2026-08-12"
       />
     );
@@ -59,19 +66,22 @@ describe("MicrocycleChart", () => {
     expect(screen.getByText(MICROCYCLE_LABEL_PATTERN)).toBeTruthy();
   });
 
-  it("selects a week and asks the grid to show its Monday", () => {
+  it("asks to select the week of the pressed bar", () => {
     const onSelect = vi.fn();
     render(
       <MicrocycleChart
         microcycles={sheet.microcycles}
         onSelect={onSelect}
+        selected={secondWeek}
         today="2026-08-12"
       />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Microciclo 1: 800" }));
 
-    expect(onSelect).toHaveBeenCalledWith("2026-08-03");
-    expect(screen.getByText("Microciclo 1 · 800")).toBeTruthy();
+    expect(onSelect).toHaveBeenCalledWith(1);
+    expect(
+      screen.getByRole("button", { pressed: true }).getAttribute("aria-label")
+    ).toBe("Microciclo 2: 240, en curso");
   });
 });

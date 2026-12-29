@@ -1,5 +1,11 @@
 "use client";
 
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/design-system/components/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -12,6 +18,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@repo/design-system/components/sidebar";
 import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
@@ -19,6 +28,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Fragment, type ReactNode, useEffect } from "react";
 import { PrimerosPasosPanel } from "@/features/primeros-pasos";
 import {
+  type AdminNavChild,
+  type AdminNavItem,
   clubsNavItem,
   configurationNavItem,
   operationalNavigation,
@@ -53,9 +64,9 @@ type GlobalSidebarProperties = {
 
 const sidebarPrefetchHrefs = Array.from(
   new Set(
-    [...operationalNavigation, configurationNavItem, ...settingsNavigation]
-      .filter((item) => !("disabled" in item && item.disabled))
-      .map((item) => item.href)
+    [...operationalNavigation, configurationNavItem, ...settingsNavigation].map(
+      (item) => item.href
+    )
   )
 );
 
@@ -79,6 +90,71 @@ function SidebarBrandingHeader({
         </div>
       </div>
     </SidebarHeader>
+  );
+}
+
+function SidebarNavChild({
+  child,
+  pathname,
+}: {
+  readonly child: AdminNavChild;
+  readonly pathname: string;
+}) {
+  return (
+    <SidebarMenuSubItem>
+      {child.kind === "link" ? (
+        <SidebarMenuSubButton
+          isActive={child.match(pathname)}
+          render={
+            <Link href={child.href} prefetch>
+              <span>{child.label}</span>
+            </Link>
+          }
+        />
+      ) : (
+        <SidebarMenuSubButton
+          aria-disabled="true"
+          className="w-full"
+          render={<button type="button" />}
+        >
+          <span className="flex-1 truncate text-left">{child.label}</span>
+          <span className="shrink-0 overflow-visible rounded-full bg-bg-tertiary px-1.5 py-0.5 font-medium text-[10px] text-text-secondary uppercase tracking-wide">
+            pronto
+          </span>
+        </SidebarMenuSubButton>
+      )}
+    </SidebarMenuSubItem>
+  );
+}
+
+function SidebarNavGroup({
+  item,
+  items,
+  pathname,
+}: {
+  readonly item: AdminNavItem;
+  readonly items: readonly AdminNavChild[];
+  readonly pathname: string;
+}) {
+  return (
+    <Collapsible defaultOpen render={<SidebarMenuItem />}>
+      <CollapsibleTrigger render={<SidebarMenuButton tooltip={item.label} />}>
+        <item.icon weight="fill" />
+        <span className="flex-1">{item.label}</span>
+        <CaretDownIcon className="transition-transform group-data-[panel-open]/menu-button:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <SidebarMenuSub>
+          {items.map((child) => (
+            <SidebarNavChild
+              child={child}
+              key={child.label}
+              pathname={pathname}
+            />
+          ))}
+        </SidebarMenuSub>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -148,23 +224,16 @@ export const GlobalSidebar = ({
                 <SidebarGroupLabel>Operación</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {operationalNavigation.map((item) => (
-                      <SidebarMenuItem key={item.href}>
-                        {item.disabled ? (
-                          <SidebarMenuButton
-                            aria-disabled="true"
-                            className="pointer-events-none opacity-60"
-                            tooltip={item.label}
-                          >
-                            <item.icon weight="fill" />
-                            <span className="flex-1">{item.label}</span>
-                            {item.badge ? (
-                              <span className="ml-auto shrink-0 overflow-visible rounded-full bg-bg-tertiary px-1.5 py-0.5 font-medium text-[10px] text-text-secondary uppercase tracking-wide">
-                                {item.badge}
-                              </span>
-                            ) : null}
-                          </SidebarMenuButton>
-                        ) : (
+                    {operationalNavigation.map((item) =>
+                      item.children ? (
+                        <SidebarNavGroup
+                          item={item}
+                          items={item.children}
+                          key={item.href}
+                          pathname={pathname}
+                        />
+                      ) : (
+                        <SidebarMenuItem key={item.href}>
                           <SidebarMenuButton
                             isActive={item.match(pathname)}
                             render={
@@ -175,9 +244,9 @@ export const GlobalSidebar = ({
                             }
                             tooltip={item.label}
                           />
-                        )}
-                      </SidebarMenuItem>
-                    ))}
+                        </SidebarMenuItem>
+                      )
+                    )}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>

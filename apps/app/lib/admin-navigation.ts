@@ -10,14 +10,21 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
 
+export type AdminNavChild =
+  | {
+      kind: "link";
+      href: string;
+      label: string;
+      match: (pathname: string) => boolean;
+    }
+  | { kind: "soon"; label: string };
+
 export type AdminNavItem = {
   href: string;
   icon: Icon;
   label: string;
   match: (pathname: string) => boolean;
-  /** Shown in the sidebar; the destination stays unreachable. */
-  disabled?: boolean;
-  badge?: string;
+  children?: readonly AdminNavChild[];
   /** Hidden unless the signed-in User is a Super Admin. */
   superAdminOnly?: boolean;
 };
@@ -49,6 +56,15 @@ export const mobilePrimaryNavigation: AdminNavItem[] = [
     icon: ChartBarIcon,
     label: "Carga",
     match: (pathname: string) => matchesPath(pathname, "/carga"),
+    children: [
+      {
+        kind: "link",
+        href: "/carga",
+        label: "Carga interna",
+        match: (pathname: string) => matchesPath(pathname, "/carga"),
+      },
+      { kind: "soon", label: "Carga externa" },
+    ],
   },
 ];
 

@@ -114,19 +114,19 @@ _Avoid_: Treating every form field as a WellnessMetric; filling omitted metrics 
 
 **PlayerDailyStats**:
 Daily aggregated load and risk metrics for a player within a season (e.g. acute/chronic loads, ratios). Feeds player-level views on the staff **Carga** surface.
-_Avoid_: “Stats” without player, day, and season context; naming the staff nav tab “Estadísticas” — product UI label is **Carga**; using these per-player sums as the team microcycle sheet (**Team daily load**, **Acute team load**, **Chronic team load**, **A:C**).
+_Avoid_: “Stats” without player, day, and season context; naming the staff nav tab “Estadísticas” — product UI label is **Carga**; using these per-player sums in **Carga interna** or its export (**Player daily load**, **Team daily load**, **Acute team load**, **Chronic team load**, **A:C**).
 
 **Carga**:
-Staff product surface (Spanish UI) for interactive load insight — microcycles, acute/chronic load, minutes rankings, and related **PlayerDailyStats** views. Primary destination for load analysis; CSV export is an escape hatch, not the main job.
+Staff product surface (Spanish UI) for interactive load insight. The sidebar splits it into **Carga interna** (RPE × minutes) and **Carga externa** (announced, not open yet). Carga interna compares every **Player** with the team for one **Microcycle** at a time. Primary destination for load analysis; CSV export is an escape hatch, not the main job.
 _Avoid_: Calling this surface “Estadísticas”; treating export-to-Excel as the intended load workflow.
 
 **Match Day**:
-Football calendar anchor for planning: the competition day (**MD**) and relative training days (**MD-1**, **MD-2**, …). On the **Carga** microcycle sheet the labels sit on the Monday–Sunday week: each match is **MD**, the next day is **MD+1**, and later days count down toward the next match. A Monday–Sunday week that contains no match shows the weekday only.
+Football calendar anchor for planning: the competition day (**MD**) and relative training days (**MD-1**, **MD-2**, …). In **Carga** the labels sit on the Monday–Sunday week: each match is **MD**, the next day is **MD+1**, and later days count down toward the next match. A Monday–Sunday week that contains no match shows the weekday only.
 _Avoid_: Generic “D-day” without the Match Day / MD±n vocabulary when the UI is match-centric; regrouping the **Microcycle** itself around the match; carrying MD±n onto a week with no match.
 
 **Microcycle**:
-A Monday–Sunday calendar week used to lay out team load in **Carga**. **Microcycle** 1 is the first Monday–Sunday of preseason. Day headers may also show **Match Day** labels. Columns stay for all seven days, including days with no session and days before activity starts midweek.
-_Avoid_: A variable-length span from one match to the next; dropping empty days from the grid; starting a microcycle on a day other than Monday.
+A Monday–Sunday calendar week used to lay out load in **Carga**. **Microcycle** 1 is the first Monday–Sunday of preseason. A detail shows all seven days, with **Match Day** labels, including days with no session and days before activity starts midweek.
+_Avoid_: A variable-length span from one match to the next; dropping empty days from a detail; starting a microcycle on a day other than Monday.
 
 **Shared session minutes**:
 The team minutes of a non-match **Session** (training, recovery, or other). Every **Player** on that Session is credited these minutes unless staff recorded an exception for that Player, for example because the Player left early. An exception wins in that Player’s sRPE; a value equal to the team minutes is not an exception. Team minutes and exceptions are edited in the session sheet, with ±1 and ±5 steps and an exact typed value. Unset means not logged.
@@ -156,17 +156,37 @@ _Avoid_: Minutes played; per-player duration; a separate staff field beside the 
 That civil day’s team load: the mean RPE of players who reported an RPE above 0, multiplied by the **Team day minutes**. A reported 0 means the player did not train and stays out of the mean. A civil day with no RPE above 0 is 0.
 _Avoid_: Player sRPE; **PlayerDailyStats** acute load; omitting a rest day from the mean.
 
+**Player daily load**:
+A **Player**’s reported RPE multiplied by that Player’s own minutes for the civil day: **Minutes played** in a match, the training exception when there is one, otherwise the **Team day minutes**. A Player reports one RPE per civil day, so two sessions on one day are one observation with their minutes added. On a day with no Session the check-in duration applies. A day with no reported RPE has no load; it is not 0.
+_Avoid_: Treating a missing report as 0; splitting one RPE between two sessions; **Team day minutes** for a Player who has their own.
+
+**Microcycle load**:
+The sum of the daily loads of one **Microcycle**, for a **Player** (**Player daily load**) or for the team (**Team daily load**). Its mean and its population standard deviation use the same daily series: each reported day, plus 0 for each day with no Session. Days without a report and days still to come stay out of the series.
+_Avoid_: A fixed number of sessions as divisor; a mean of training days only; averaging the Players’ results to get the team’s.
+
+**IM**:
+Monotony index of a **Microcycle**: mean daily load divided by its standard deviation. It needs at least two reported days and a deviation above 0; otherwise it is not calculable, and neither are **IFA** and the **Load level**.
+_Avoid_: Showing infinity or a green level when it is not calculable.
+
+**IFA**:
+**Microcycle load** multiplied by **IM**.
+_Avoid_: Averaging the Players’ IFA to get the team’s.
+
+**Load level**:
+The traffic light in the shirt-number square of **Carga interna**. It takes the highest level that either index reaches, before rounding: red from **IM** 2.5 or **IFA** 6000, orange from 2 or 4500, yellow from 1.5 or 3000, green below both.
+_Avoid_: Confusing it with **RiskLevel** on **PlayerDailyStats**; color without its text.
+
 **Acute team load**:
-The mean of **Team daily load** over the last 7 civil days on the **Carga** microcycle sheet, counting a rest day as 0.
+The mean of **Team daily load** over the last 7 civil days in the **Carga** export, counting a rest day as 0.
 _Avoid_: The per-player acute sum on **PlayerDailyStats**; a mean of training days only.
 
 **Chronic team load**:
-The mean of **Team daily load** over the last 28 civil days on the **Carga** microcycle sheet (fewer days only while that window is still filling), counting a rest day as 0.
+The mean of **Team daily load** over the last 28 civil days in the **Carga** export (fewer days only while that window is still filling), counting a rest day as 0.
 _Avoid_: The per-player chronic figure on **PlayerDailyStats** (a sum divided by 4); a mean of training days only.
 
 **A:C**:
-**Acute team load** divided by **Chronic team load** on the **Carga** microcycle sheet. Below 0.8 is under-stimulus, 0.8–1.3 is the **Sweet spot**, 1.3–1.5 is the transition zone, and above 1.5 is the danger zone. A rise of 15% from one civil day to the next is the brusque-jump warning. Staff UI names the row **A:C** and puts **punto dulce** on that same row, so the ratio and its sweet spot read as one label.
-_Avoid_: Calling this the per-player ACWR on **PlayerDailyStats** without saying which one; treating 1.25 as the top of the sweet spot; naming the row only “sweet spot” or only “punto dulce” (that name is the 0.8–1.3 band, not the ratio).
+**Acute team load** divided by **Chronic team load** in the **Carga** export. Below 0.8 is under-stimulus, 0.8–1.3 is the **Sweet spot**, 1.3–1.5 is the transition zone, and above 1.5 is the danger zone. **Carga interna** does not show it on screen.
+_Avoid_: Calling this the per-player ACWR on **PlayerDailyStats** without saying which one; treating 1.25 as the top of the sweet spot.
 
 **PushSubscription**:
 One device of one **Player** that receives session reminders through the browser. A **Player** may have several. Enabling a shared device for another **Player** moves it. Turning a device off removes only that device; an opted-in **Player** becomes opted out only when no device is left. A device the push provider reports as gone is deleted without changing consent.

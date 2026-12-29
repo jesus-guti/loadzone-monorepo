@@ -5,6 +5,7 @@ import {
   fullMatchLength,
   matchLineupStart,
   minutesPlayedByPlayer,
+  playerDayMinutes,
   shouldPromptMinutes,
   teamDayMinutes,
 } from "./derive";
@@ -74,6 +75,59 @@ describe("teamDayMinutes", () => {
         { type: "RECOVERY", sharedMinutes: 40 },
       ])
     ).toBe(120);
+  });
+});
+
+describe("playerDayMinutes", () => {
+  it("uses the player's own match minutes, including none played", () => {
+    const sessions = [
+      {
+        type: "MATCH" as const,
+        sharedMinutes: null,
+        attendance: [
+          { playerId: "a", minutesPlayed: 62 },
+          { playerId: "b", minutesPlayed: 0 },
+          { playerId: "c", minutesPlayed: null },
+        ],
+      },
+      {
+        type: "TRAINING" as const,
+        sharedMinutes: 80,
+        attendance: [{ playerId: "a", minutesPlayed: 80 }],
+      },
+    ];
+
+    expect(playerDayMinutes(sessions, "a")).toBe(62);
+    expect(playerDayMinutes(sessions, "b")).toBe(0);
+    expect(playerDayMinutes(sessions, "c")).toBe(95);
+    expect(playerDayMinutes(sessions, "absent")).toBe(95);
+  });
+
+  it("applies a training exception only to that player", () => {
+    const sessions = [
+      {
+        type: "TRAINING" as const,
+        sharedMinutes: 90,
+        attendance: [{ playerId: "a", minutesPlayed: 45 }],
+      },
+    ];
+
+    expect(playerDayMinutes(sessions, "a")).toBe(45);
+    expect(playerDayMinutes(sessions, "b")).toBe(90);
+  });
+
+  it("adds both sessions of a double day", () => {
+    const sessions = [
+      {
+        type: "TRAINING" as const,
+        sharedMinutes: null,
+        attendance: [{ playerId: "a", minutesPlayed: 30 }],
+      },
+      { type: "RECOVERY" as const, sharedMinutes: 40, attendance: [] },
+    ];
+
+    expect(playerDayMinutes(sessions, "a")).toBe(70);
+    expect(playerDayMinutes(sessions, "b")).toBe(120);
   });
 });
 

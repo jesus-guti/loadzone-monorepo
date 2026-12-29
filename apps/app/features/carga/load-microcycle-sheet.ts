@@ -5,7 +5,11 @@ import {
   civilDateToUtcMidnight,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
-import { teamDayMinutes } from "@/features/minutes/derive";
+import {
+  type PlayerSessionMinutes,
+  playerDayMinutes,
+  teamDayMinutes,
+} from "@/features/minutes/derive";
 import { buildMicrocycleSheet, type MicrocycleSheet } from "./microcycles";
 
 export async function loadMicrocycleSheet(
@@ -32,7 +36,7 @@ export async function loadMicrocycleSheet(
     database.player.findMany({
       where: { teamId, isArchived: false },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, shirtNumber: true },
     }),
     database.teamSession.findMany({
       where: {
@@ -44,6 +48,7 @@ export async function loadMicrocycleSheet(
         type: true,
         startsAt: true,
         sharedMinutes: true,
+        attendance: { select: { playerId: true, minutesPlayed: true } },
       },
     }),
     database.dailyEntry.findMany({
@@ -55,30 +60,13 @@ export async function loadMicrocycleSheet(
           lte: queryEnd,
         },
       },
-      select: { playerId: true, date: true, rpe: true },
+      select: { playerId: true, date: true, rpe: true, duration: true },
     }),
   ]);
 
-  const rpeByPlayer = new Map<string, Record<string, number>>();
-  for (const entry of entries) {
-    if (entry.rpe === null) {
-      continue;
-    }
-    const date = toCivilDateString(entry.date, "UTC");
-    const current = rpeByPlayer.get(entry.playerId) ?? {};
-    current[date] = entry.rpe;
-    rpeByPlayer.set(entry.playerId, current);
-  }
-
   const matchDates: string[] = [];
   const sessionDates: string[] = [];
-  const sessionsByDate = new Map<
-    string,
-    {
-      type: "MATCH" | "TRAINING" | "RECOVERY" | "OTHER";
-      sharedMinutes: number | null;
-    }[]
-  >();
+  const sessionsByDate = new Map<string, PlayerSessionMinutes[]>();
   for (const session of sessions) {
     const date = toCivilDateString(session.startsAt, timeZone);
     sessionDates.push(date);
@@ -86,16 +74,35 @@ export async function loadMicrocycleSheet(
       matchDates.push(date);
     }
     const bucket = sessionsByDate.get(date) ?? [];
-    bucket.push({
-      type: session.type,
-      sharedMinutes: session.sharedMinutes,
-    });
+    bucket.push(session);
     sessionsByDate.set(date, bucket);
   }
 
   const minutesByDate: Record<string, number> = {};
   for (const [date, daySessions] of sessionsByDate) {
     minutesByDate[date] = teamDayMinutes(daySessions);
+  }
+
+  const rpeByPlayer = new Map<string, Record<string, number>>();
+  const minutesByPlayer = new Map<string, Record<string, number>>();
+  for (const entry of entries) {
+    if (entry.rpe === null) {
+      continue;
+    }
+    const date = toCivilDateString(entry.date, "UTC");
+    const rpe = rpeByPlayer.get(entry.playerId) ?? {};
+    rpe[date] = entry.rpe;
+    rpeByPlayer.set(entry.playerId, rpe);
+
+    const daySessions = sessionsByDate.get(date);
+    const ownMinutes = daySessions
+      ? playerDayMinutes(daySessions, entry.playerId)
+      : entry.duration;
+    if (ownMinutes !== null) {
+      const minutes = minutesByPlayer.get(entry.playerId) ?? {};
+      minutes[date] = ownMinutes;
+      minutesByPlayer.set(entry.playerId, minutes);
+    }
   }
 
   return buildMicrocycleSheet({
@@ -107,7 +114,9 @@ export async function loadMicrocycleSheet(
     players: players.map((player) => ({
       id: player.id,
       name: player.name,
+      shirtNumber: player.shirtNumber,
       rpeByDate: rpeByPlayer.get(player.id) ?? {},
+      minutesByDate: minutesByPlayer.get(player.id),
     })),
   });
 }

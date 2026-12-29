@@ -1,9 +1,3 @@
-/**
- * FIXTURE. Every person, club, number and date in this file is invented, and
- * none of it comes from the database. It feeds the real cromo, injury figure
- * and load sheet shown behind the sign-in form.
- */
-
 import type { BodyRegionCatalogId } from "@repo/database/body-region-catalog";
 import type { PlayingPosition } from "@repo/database/playing-position";
 import {
@@ -52,6 +46,8 @@ const PLAYER_NAMES = [
   "Pau Herrera",
   "Rubén Gallego",
 ] as const;
+
+const SHIRT_NUMBERS = [8, 5, 10, 7, 11, 4, 6, 9, 3, 1, 2, 14] as const;
 
 /** (player index, day offset from season start) pairs with no RPE reported. */
 const MISSED_REPORTS = new Set([
@@ -103,7 +99,12 @@ function buildSheet(): MicrocycleSheet {
           RPE_NUDGE[(playerIndex * WEEK_DAYS + offset) % RPE_NUDGE.length] ?? 0;
         rpeByDate[isoDay(offset)] = Math.min(10, Math.max(1, base + nudge));
       }
-      return { id: `fixture-${playerIndex}`, name, rpeByDate };
+      return {
+        id: `fixture-${playerIndex}`,
+        name,
+        shirtNumber: SHIRT_NUMBERS[playerIndex] ?? null,
+        rpeByDate,
+      };
     }),
   });
 }
