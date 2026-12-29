@@ -1,9 +1,10 @@
+import { pwaIconLinks } from "@repo/storage/pwa-icon-paths";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { playerAuthOptions, signedInPlayerToken } from "@/lib/player-auth";
 import { PLAYER_TOKEN_COOKIE } from "@/lib/player-cookies";
-import { loadPlayerPwaIcons, playerIconMetadata } from "@/lib/pwa-icons";
+import { loadPlayerPwaIcons } from "@/lib/pwa-icons";
 import PlayerPage from "./[token]/page";
 import { GoogleSignInButton } from "./components/google-access-button";
 import { InstallPromptLazy } from "./components/install-prompt-lazy";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return token
     ? {
         manifest: null,
-        icons: playerIconMetadata(await loadPlayerPwaIcons(token)),
+        icons: pwaIconLinks(await loadPlayerPwaIcons(token)),
       }
     : {};
 }

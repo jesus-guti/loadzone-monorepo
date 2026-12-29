@@ -3,21 +3,15 @@ import "./styles.css";
 import { AuthProvider } from "@repo/auth/provider";
 import { DesignSystemProvider } from "@repo/design-system";
 import { fonts } from "@repo/design-system/lib/fonts";
-import { LOADZONE_PWA_ICON_URLS } from "@repo/storage/pwa-icon-paths";
+import {
+  LOADZONE_PWA_ICON_URLS,
+  pwaIconLinks,
+} from "@repo/storage/pwa-icon-paths";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/brand/mark.svg",
-    apple: [
-      {
-        url: LOADZONE_PWA_ICON_URLS.appleTouch,
-        sizes: "180x180",
-        type: "image/png",
-      },
-    ],
-  },
+  icons: pwaIconLinks(LOADZONE_PWA_ICON_URLS),
   appleWebApp: { title: "LoadZone" },
 };
 

@@ -1,11 +1,12 @@
 import { database } from "@repo/database";
+import { pwaIconLinks } from "@repo/storage/pwa-icon-paths";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signedInPlayerToken } from "@/lib/player-auth";
 import { LINK_SEARCH_HEADER } from "@/lib/player-link";
-import { loadPlayerPwaIcons, playerIconMetadata } from "@/lib/pwa-icons";
+import { loadPlayerPwaIcons } from "@/lib/pwa-icons";
 import { InstallPromptLazy } from "../components/install-prompt-lazy";
 import { TokenPersistence } from "./components/token-persistence";
 import { isPrototypeLabToken } from "./prototype-dd-05/constants";
@@ -28,7 +29,7 @@ export async function generateMetadata({
 
   return {
     manifest: `/manifest.json?token=${encodeURIComponent(token)}`,
-    icons: playerIconMetadata(icons),
+    icons: pwaIconLinks(icons),
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",

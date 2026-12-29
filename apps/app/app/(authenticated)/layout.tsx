@@ -1,4 +1,5 @@
 import { SidebarProvider } from "@repo/design-system/components/sidebar";
+import { pwaIconLinks } from "@repo/storage/pwa-icon-paths";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,12 +19,7 @@ type AppLayoutProperties = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const icons = await resolveCurrentStaffPwaIcons();
-  return {
-    icons: {
-      apple: [{ url: icons.appleTouch, sizes: "180x180", type: "image/png" }],
-    },
-  };
+  return { icons: pwaIconLinks(await resolveCurrentStaffPwaIcons()) };
 }
 
 async function AuthenticatedShell({
