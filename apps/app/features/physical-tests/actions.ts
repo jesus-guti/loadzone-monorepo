@@ -7,13 +7,15 @@ import {
   testAttemptsError,
 } from "@repo/database/physical-tests";
 import {
+  addCivilDays,
   civilDateToUtcMidnight,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
+import { fromWallClock } from "@repo/database/team-time";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-import { formatYmd } from "@/lib/wall-clock";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 const resultSchema = z.object({
   sessionId: z.string().min(1),
@@ -63,13 +65,13 @@ export async function savePhysicalTestResult(input: {
       return { success: false, error: "Sesión no encontrada." };
     }
 
-    if (formatYmd(session.startsAt) !== date) {
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
+    if (toCivilDateString(session.startsAt, timeZone) !== date) {
       return {
         success: false,
         error: "La sesión ha cambiado de día. Recarga la página.",
       };
     }
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
     if (date > toCivilDateString(new Date(), timeZone)) {
       return { success: false, error: "La fecha no puede ser futura." };
     }
@@ -119,24 +121,21 @@ const sessionTestSchema = z.object({
 async function wouldOrphanResults({
   teamId,
   sessionId,
-  startsAt,
+  day,
+  timeZone,
   kind,
 }: {
   teamId: string;
   sessionId: string;
-  startsAt: Date;
+  day: string;
+  timeZone: string;
   kind: PhysicalTestKind;
 }): Promise<boolean> {
-  const dayStart = new Date(startsAt);
-  dayStart.setHours(0, 0, 0, 0);
-  const nextDayStart = new Date(startsAt);
-  nextDayStart.setHours(24, 0, 0, 0);
-
   const [result, otherSession] = await Promise.all([
     database.physicalTestResult.findFirst({
       where: {
         kind,
-        date: civilDateToUtcMidnight(formatYmd(startsAt)),
+        date: civilDateToUtcMidnight(day),
         player: { teamId, isArchived: false },
       },
       select: { id: true },
@@ -146,7 +145,10 @@ async function wouldOrphanResults({
         id: { not: sessionId },
         teamId,
         status: { not: "CANCELLED" },
-        startsAt: { gte: dayStart, lt: nextDayStart },
+        startsAt: {
+          gte: fromWallClock(`${day}T00:00`, timeZone),
+          lt: fromWallClock(`${addCivilDays(day, 1)}T00:00`, timeZone),
+        },
         physicalTests: { some: { kind } },
       },
       select: { id: true },
@@ -188,10 +190,12 @@ export async function setSessionTest(input: {
         update: {},
       });
     } else {
+      const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
       const orphans = await wouldOrphanResults({
         teamId: staffContext.activeTeam.id,
         sessionId,
-        startsAt: session.startsAt,
+        day: toCivilDateString(session.startsAt, timeZone),
+        timeZone,
         kind,
       });
       if (orphans) {

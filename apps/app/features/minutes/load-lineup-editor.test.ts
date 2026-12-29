@@ -11,7 +11,6 @@ vi.mock("@/features/minutes/previous-lineup", () => ({
 import { changeWindow } from "./changes-window";
 import { loadLineupEditorState } from "./load-lineup-editor";
 
-// Vercel runs the server in UTC: a match typed as 17:00 is stored as 17:00Z.
 const originalTimeZone = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -22,14 +21,14 @@ afterAll(() => {
 
 describe("loadLineupEditorState kickoff", () => {
   it.each([
-    ["winter (CET)", "2026-12-13T17:00:00.000Z", "2026-12-13T16:00:00.000Z"],
-    ["summer (CEST)", "2026-06-13T17:00:00.000Z", "2026-06-13T15:00:00.000Z"],
-  ])("hands the editor a 17:00 Madrid kickoff in %s", async (_season, storedIso, kickoffIso) => {
+    ["winter (CET)", "2026-12-13T16:00:00.000Z"],
+    ["summer (CEST)", "2026-06-13T15:00:00.000Z"],
+  ])("hands the editor a 17:00 Madrid kickoff in %s", async (_season, kickoffIso) => {
     const state = await loadLineupEditorState(
       {
         id: "session-1",
         type: "MATCH",
-        startsAt: new Date(storedIso),
+        startsAt: new Date(kickoffIso),
         teamId: "team-1",
         lineup: null,
       },

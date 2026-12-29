@@ -400,78 +400,69 @@ it("uses a fixed read budget for 1 or 20 players and opens a second batch at 101
   ]);
 });
 
-describe("Madrid session times on a UTC server, wrong until JES-224", () => {
+describe("Madrid session times on a UTC server", () => {
   it.each([
     {
       typed: "2026-07-06 18:00",
-      startsAt: "2026-07-06T18:00:00.000Z",
-      sentAt: "2026-07-06T16:00:00.000Z",
+      startsAt: "2026-07-06T16:00:00.000Z",
+      sentAt: "2026-07-06T14:00:00.000Z",
       typedDay: "2026-07-06",
       dayAfter: "2026-07-07",
-      reminded: "filled-day-after",
     },
     {
       typed: "2026-07-06 22:30",
-      startsAt: "2026-07-06T22:30:00.000Z",
-      sentAt: "2026-07-07T06:00:00.000Z",
+      startsAt: "2026-07-06T20:30:00.000Z",
+      sentAt: "2026-07-06T18:30:00.000Z",
       typedDay: "2026-07-06",
       dayAfter: "2026-07-07",
-      reminded: "filled-typed-day",
     },
     {
       typed: "2026-12-07 18:00",
-      startsAt: "2026-12-07T18:00:00.000Z",
-      sentAt: "2026-12-07T16:00:00.000Z",
+      startsAt: "2026-12-07T17:00:00.000Z",
+      sentAt: "2026-12-07T15:00:00.000Z",
       typedDay: "2026-12-07",
       dayAfter: "2026-12-08",
-      reminded: "filled-day-after",
     },
     {
       typed: "2026-12-07 22:30",
-      startsAt: "2026-12-07T22:30:00.000Z",
-      sentAt: "2026-12-07T20:30:00.000Z",
+      startsAt: "2026-12-07T21:30:00.000Z",
+      sentAt: "2026-12-07T19:30:00.000Z",
       typedDay: "2026-12-07",
       dayAfter: "2026-12-08",
-      reminded: "filled-day-after",
     },
     {
       typed: "2026-03-29 18:00",
-      startsAt: "2026-03-29T18:00:00.000Z",
-      sentAt: "2026-03-29T16:00:00.000Z",
+      startsAt: "2026-03-29T16:00:00.000Z",
+      sentAt: "2026-03-29T14:00:00.000Z",
       typedDay: "2026-03-29",
       dayAfter: "2026-03-30",
-      reminded: "filled-day-after",
     },
     {
       typed: "2026-03-29 22:30",
-      startsAt: "2026-03-29T22:30:00.000Z",
-      sentAt: "2026-03-30T06:00:00.000Z",
+      startsAt: "2026-03-29T20:30:00.000Z",
+      sentAt: "2026-03-29T18:30:00.000Z",
       typedDay: "2026-03-29",
       dayAfter: "2026-03-30",
-      reminded: "filled-typed-day",
     },
     {
       typed: "2026-10-25 18:00",
-      startsAt: "2026-10-25T18:00:00.000Z",
-      sentAt: "2026-10-25T16:00:00.000Z",
+      startsAt: "2026-10-25T17:00:00.000Z",
+      sentAt: "2026-10-25T15:00:00.000Z",
       typedDay: "2026-10-25",
       dayAfter: "2026-10-26",
-      reminded: "filled-day-after",
     },
     {
       typed: "2026-10-25 22:30",
-      startsAt: "2026-10-25T22:30:00.000Z",
-      sentAt: "2026-10-25T20:30:00.000Z",
+      startsAt: "2026-10-25T21:30:00.000Z",
+      sentAt: "2026-10-25T19:30:00.000Z",
       typedDay: "2026-10-25",
       dayAfter: "2026-10-26",
-      reminded: "filled-day-after",
     },
-  ])("sends the two-hour reminder for $typed at $sentAt to $reminded", async ({
+  ])("sends the two-hour reminder for $typed at $sentAt", async ({
     startsAt,
     sentAt,
     typedDay,
     dayAfter,
-    reminded,
   }) => {
     vi.stubEnv("TZ", "UTC");
     const players = [
@@ -504,7 +495,7 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
 
     vi.setSystemTime(sentAt);
     await run();
-    expect(recipients()).toEqual([`/token-${reminded}`]);
+    expect(recipients()).toEqual(["/token-filled-day-after"]);
   });
 });
 

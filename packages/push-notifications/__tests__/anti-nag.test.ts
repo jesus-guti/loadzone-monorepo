@@ -1,3 +1,4 @@
+import { utcInstantForLocalDateTime } from "@repo/database/team-time";
 import { describe, expect, it } from "vitest";
 import {
   assertCanSendReminder,
@@ -7,7 +8,6 @@ import {
   PLAYER_REMINDER_COPY,
   resolveDeferredInstant,
   secondsUntilQuietHours,
-  utcInstantForLocalDateTime,
 } from "../anti-nag";
 
 const TZ = "Europe/Madrid";

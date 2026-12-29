@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildQuickSessionDraft,
-  movedSessionWindow,
-  sameTimeOnDay,
-} from "./quick-session";
+import { buildQuickSessionDraft, movedSessionWindow } from "./quick-session";
 
 const MINUTE_MS = 60_000;
 
@@ -25,14 +21,6 @@ describe("quick session draft", () => {
 });
 
 describe("move by drag", () => {
-  it("keeps the clock time when the day changes", () => {
-    const target = sameTimeOnDay(
-      new Date(2026, 11, 10, 18, 30),
-      new Date(2026, 11, 15)
-    );
-    expect(target).toEqual(new Date(2026, 11, 15, 18, 30));
-  });
-
   it("keeps a custom duration instead of the type default", () => {
     const startsAt = new Date(2026, 11, 10, 18, 30);
     const endsAt = new Date(startsAt.getTime() + 50 * MINUTE_MS);

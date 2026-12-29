@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatYmd, toWallClock } from "@/lib/wall-clock";
+import { formatYmd } from "@/lib/wall-clock";
 import { parseYmd, selectedDay } from "./selected-day";
 
-const sessions = [
-  { id: "s1", startsAt: new Date(2026, 11, 23, 18, 0).toISOString() },
-];
+const sessions = [{ id: "s1", startsAt: "2026-12-23T18:00" }];
 
 function day(pathname: string, date: string | null = null): string | null {
   const selected = selectedDay({ pathname, date, sessions });
@@ -30,11 +28,5 @@ describe("selectedDay", () => {
     expect(parseYmd("2026-02-31")).toBeNull();
     expect(parseYmd("mañana")).toBeNull();
     expect(parseYmd(undefined)).toBeNull();
-  });
-});
-
-describe("toWallClock", () => {
-  it("keeps the clock time and drops the zone", () => {
-    expect(toWallClock(new Date(2026, 11, 3, 8, 5))).toBe("2026-12-03T08:05");
   });
 });

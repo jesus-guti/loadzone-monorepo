@@ -30,6 +30,7 @@
     "./e2e-client": "./e2e-client.ts",
     "./demo-team-catchup": "./demo-team-catchup.ts",
     "./session-minutes": "./session-minutes.ts",
+    "./team-time": "./team-time.ts",
     "./external-load": "./external-load.ts",
     "./external-load-metrics": "./external-load-metrics.ts",
     "./trained-rpe": "./trained-rpe.ts",

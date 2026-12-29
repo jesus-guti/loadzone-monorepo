@@ -90,10 +90,10 @@ describe("moveSession", () => {
 
   it("updates the same session and does not create another", async () => {
     const before = rows.length;
-    const target = new Date(2026, 11, 12, 18, 30);
+    const target = new Date("2026-12-12T17:30:00.000Z");
     const result = await moveSession({
       sessionId: "ses-1",
-      startsAt: target.toISOString(),
+      startsAt: "2026-12-12T18:30",
     });
 
     expect(result).toEqual({ success: true, sessionId: "ses-1" });
@@ -115,7 +115,7 @@ describe("moveSession", () => {
     const before = rows.length;
     const result = await moveSession({
       sessionId: "missing",
-      startsAt: new Date(2026, 11, 12, 18, 30).toISOString(),
+      startsAt: "2026-12-12T18:30",
     });
 
     expect(result.success).toBe(false);
