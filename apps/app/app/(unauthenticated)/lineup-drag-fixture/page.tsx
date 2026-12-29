@@ -21,6 +21,13 @@ export default function LineupDragFixturePage(): ReactElement {
   }
   return (
     <MatchLineupEditor
+      heading={{
+        club: "Club Fixture",
+        team: "Equipo Fixture",
+        crestUrl: null,
+        title: "Partido de prueba",
+        location: null,
+      }}
       initialBench={["bench-1"]}
       initialFormation="F_4_4_2"
       initialStarters={STARTER_IDS}

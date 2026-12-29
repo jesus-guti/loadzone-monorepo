@@ -4,8 +4,10 @@ import { buttonVariants } from "@repo/design-system/components/button";
 import { cn } from "@repo/design-system/lib/utils";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import type { LineupEditorState } from "@/features/minutes/load-lineup-editor";
-import { MatchLineupEditor } from "@/features/minutes/match-lineup-editor";
+import {
+  MatchLineupEditor,
+  type MatchLineupEditorProps,
+} from "@/features/minutes/match-lineup-editor";
 import {
   type SessionTests,
   SessionTestsSection,
@@ -67,7 +69,7 @@ export type SessionDetailModel = {
 
 type SessionDetailBodyProps = {
   readonly session: SessionDetailModel;
-  readonly lineup: LineupEditorState | null;
+  readonly lineup: MatchLineupEditorProps | null;
   readonly training: TrainingRecord | null;
   readonly tests: SessionTests;
 };

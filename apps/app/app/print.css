@@ -1,0 +1,38 @@
+@page lineup-report {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.lineup-report {
+  display: none;
+}
+
+@media print {
+  body:has(> .lineup-report) {
+    min-height: 0;
+    background: #fff;
+  }
+
+  body:has(> .lineup-report) > :not(.lineup-report) {
+    display: none;
+  }
+
+  .lineup-report {
+    display: block;
+    page: lineup-report;
+    color-scheme: light;
+    color: var(--text-primary);
+    --bg-primary: #fff;
+    --bg-secondary: #fff;
+    --bg-tertiary: #fff;
+    --bg-quaternary: #fff;
+    --text-primary: #000;
+    --text-secondary: #333;
+    --text-tertiary: #555;
+    --text-brand: #000;
+    --border-primary: #8a8a8a;
+    --border-secondary: #bbb;
+    --border-tertiary: #ddd;
+    --brand: #fff;
+  }
+}

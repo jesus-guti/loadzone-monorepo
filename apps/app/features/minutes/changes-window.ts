@@ -6,21 +6,32 @@ export type ChangeWindow =
 
 const TEAM_TIME_ZONE = "Europe/Madrid";
 
-function formatKickoff(startsAt: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-ES", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(startsAt);
+const TIME_OF_DAY: Intl.DateTimeFormatOptions = {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+};
+
+function formatKickoff(
+  startsAt: Date,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions
+): string {
+  return new Intl.DateTimeFormat("es-ES", { ...options, timeZone }).format(
+    startsAt
+  );
 }
 
-function kickoffLabel(startsAt: Date, timeZone: string): string {
+export function kickoffLabel(
+  startsAt: Date,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions
+): string {
   const zone = timeZone.trim() || TEAM_TIME_ZONE;
   try {
-    return formatKickoff(startsAt, zone);
+    return formatKickoff(startsAt, zone, options);
   } catch {
-    return formatKickoff(startsAt, TEAM_TIME_ZONE);
+    return formatKickoff(startsAt, TEAM_TIME_ZONE, options);
   }
 }
 
@@ -109,7 +120,7 @@ export function changeWindow(input: {
   }
   return {
     status: "closed",
-    message: `Los cambios se pueden anotar desde las ${kickoffLabel(input.startsAt, input.timeZone)}`,
+    message: `Los cambios se pueden anotar desde las ${kickoffLabel(input.startsAt, input.timeZone, TIME_OF_DAY)}`,
   };
 }
 

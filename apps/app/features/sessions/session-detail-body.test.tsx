@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LineupEditorState } from "@/features/minutes/load-lineup-editor";
+import type { MatchLineupEditorProps } from "@/features/minutes/match-lineup-editor";
 import type { SessionTests } from "@/features/physical-tests/session-tests-section";
 import {
   SessionDetailBody,
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 const EXERCISES_RE = /ejercicios/i;
-const CAMPO_1_RE = /Campo 1/;
+const CAMPO_1_RE = /19:35 · Campo 1/;
 const startsAt = new Date("2026-12-13T18:00:00");
 const endsAt = new Date("2026-12-13T19:35:00");
 
@@ -51,7 +51,14 @@ function session(type: SessionDetailModel["type"]): SessionDetailModel {
   };
 }
 
-const lineup: LineupEditorState = {
+const lineup: MatchLineupEditorProps = {
+  heading: {
+    club: "Club Norte",
+    team: "Juvenil A",
+    crestUrl: null,
+    title: "Partido",
+    location: "Campo 1",
+  },
   sessionId: "session-1",
   players: [{ id: "p1", name: "Ana García", imageUrl: null }],
   initialFormation: "F_4_3_3",

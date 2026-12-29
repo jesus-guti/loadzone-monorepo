@@ -4,7 +4,7 @@ import { requireFixtureUrl } from "../../../scripts/e2e/fixture-url";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "lineup-drag.spec.ts",
+  testMatch: ["lineup-drag.spec.ts", "lineup-print.spec.ts"],
   outputDir: "test-results/lineup-drag",
   fullyParallel: false,
   workers: 1,
