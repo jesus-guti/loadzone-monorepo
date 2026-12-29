@@ -4,7 +4,6 @@ import PlayerPage from "../app/[token]/page";
 
 const db = vi.hoisted(() => ({
   player: { findUnique: vi.fn(), findMany: vi.fn() },
-  pushSubscription: { count: vi.fn() },
   dailyEntry: { findUnique: vi.fn() },
   teamSession: { findMany: vi.fn() },
 }));
@@ -14,7 +13,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/player-token",
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@repo/push-notifications", () => ({ readVapid: () => null }));
+vi.mock("../app/[token]/actions/push-device", () => ({
+  registerDevice: vi.fn(),
+  removeDevice: vi.fn(),
+  testDevice: vi.fn(),
+}));
 vi.mock("@repo/database", () => ({ database: db }));
 vi.mock("@repo/database/check-in-questionnaire-store", () => ({
   ensureLiveQuestionnaireVersion: async () => "version-1",
@@ -139,10 +143,10 @@ describe("Madrid session times on a UTC server, wrong until JES-224", () => {
       currentStreak: 0,
       teamId: "team-1",
       reminderConsentState: "OPTED_IN",
+      subscriptions: [],
       team: { name: "Equipo", timezone: "Europe/Madrid", club: {} },
     });
     db.player.findMany.mockResolvedValue([]);
-    db.pushSubscription.count.mockResolvedValue(0);
     db.dailyEntry.findUnique.mockResolvedValue(null);
     db.teamSession.findMany.mockImplementation(async ({ where }) =>
       [session].filter(

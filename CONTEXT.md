@@ -169,7 +169,7 @@ _Avoid_: The per-player chronic figure on **PlayerDailyStats** (a sum divided by
 _Avoid_: Calling this the per-player ACWR on **PlayerDailyStats** without saying which one; treating 1.25 as the top of the sweet spot; naming the row only “sweet spot” or only “punto dulce” (that name is the 0.8–1.3 band, not the ratio).
 
 **PushSubscription**:
-A browser push subscription tied to a **Player** (session reminders, etc.).
+One device of one **Player** that receives session reminders through the browser. A **Player** may have several. Enabling a shared device for another **Player** moves it. Turning a device off removes only that device; an opted-in **Player** becomes opted out only when no device is left. A device the push provider reports as gone is deleted without changing consent.
 _Avoid_: Treating it as the same thing as the player’s public access token—they are different mechanisms.
 
 **Exercise**:

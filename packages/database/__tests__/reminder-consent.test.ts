@@ -7,11 +7,13 @@ import {
   consentStateAfterOptOut,
   consentStateAfterSubscribe,
   DEFAULT_REMINDER_CONSENT_POLICY,
+  mayDeliverPush,
   parseReminderConsentPolicy,
   type ReminderConsentPolicy,
   reminderConsentBandKeyFor,
   reminderConsentPolicySchema,
   resolveEffectiveReminderConsentPolicy,
+  resolvePlayerPushConsent,
   resolvePushConsent,
 } from "../reminder-consent";
 
@@ -112,12 +114,10 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
     expect(decision.bandKey).toBe("assisted");
     expect(decision.mode).toBe("GUARDIAN_CONSENTS");
-    expect(decision.canSubscribe).toBe(false);
-    expect(decision.uiMode).toBe("needs_guardian_consent");
+    expect(decision.offer).toBe("needs_guardian");
   });
 
   it("Assisted: adult-present device may subscribe after staff grant", () => {
@@ -129,10 +129,8 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ASSISTED_GUARDIAN_GRANTED",
-      hasActiveSubscription: false,
     });
-    expect(decision.canSubscribe).toBe(true);
-    expect(decision.uiMode).toBe("offer_assisted_adult");
+    expect(decision.offer).toBe("adult");
   });
 
   it("Guided: Player may opt in", () => {
@@ -144,12 +142,10 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
     expect(decision.bandKey).toBe("guided");
     expect(decision.mode).toBe("PLAYER_OPT_IN");
-    expect(decision.canSubscribe).toBe(true);
-    expect(decision.uiMode).toBe("offer_opt_in");
+    expect(decision.offer).toBe("player");
   });
 
   it("Guided: staff supervision revoke blocks subscribe", () => {
@@ -161,27 +157,8 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "GUARDIAN_BLOCKED",
-      hasActiveSubscription: false,
     });
-    expect(decision.canSubscribe).toBe(false);
-    expect(decision.canOptOut).toBe(false);
-    expect(decision.uiMode).toBe("blocked");
-  });
-
-  it("GUARDIAN_BLOCKED with stale subscription shows blocked UI but allows opt-out", () => {
-    const decision = resolvePushConsent({
-      resolvedAge: resolvedAge({
-        ageBand: "GUIDED",
-        ageYearsComplete: 12,
-        parentalSupervisionActive: true,
-      }),
-      reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
-      playerConsentState: "GUARDIAN_BLOCKED",
-      hasActiveSubscription: true,
-    });
-    expect(decision.canSubscribe).toBe(false);
-    expect(decision.canOptOut).toBe(true);
-    expect(decision.uiMode).toBe("blocked");
+    expect(decision.offer).toBe("blocked");
   });
 
   it("Independent youth (14–15): Player consents", () => {
@@ -193,12 +170,10 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
     expect(decision.bandKey).toBe("independentYouth");
     expect(decision.mode).toBe("PLAYER_CONSENTS");
-    expect(decision.canSubscribe).toBe(true);
-    expect(decision.uiMode).toBe("offer_opt_in");
+    expect(decision.offer).toBe("player");
   });
 
   it("Independent majority (16+): Player consents; guardian receive off by default", () => {
@@ -210,27 +185,24 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "OPTED_OUT",
-      hasActiveSubscription: false,
     });
     expect(decision.bandKey).toBe("independentMajority");
-    expect(decision.canSubscribe).toBe(true);
+    expect(decision.offer).toBe("player");
     expect(decision.effectiveGuardianReceive).toBe(false);
     expect(decision.guardianReceivePolicyDefault).toBe(false);
   });
 
-  it("subscribed surface exposes opt-out", () => {
+  it("Assisted: an already opted-in Player keeps the adult offer", () => {
     const decision = resolvePushConsent({
       resolvedAge: resolvedAge({
-        ageBand: "INDEPENDENT",
-        ageYearsComplete: 16,
+        ageBand: "ASSISTED",
+        ageYearsComplete: 8,
+        parentalSupervisionActive: true,
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "OPTED_IN",
-      hasActiveSubscription: true,
     });
-    expect(decision.uiMode).toBe("subscribed");
-    expect(decision.canOptOut).toBe(true);
-    expect(decision.canSubscribe).toBe(false);
+    expect(decision.offer).toBe("adult");
   });
 
   it("OFF mode blocks subscribe", () => {
@@ -249,34 +221,8 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: policy,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
-    expect(decision.canSubscribe).toBe(false);
-    expect(decision.canOptOut).toBe(false);
-    expect(decision.uiMode).toBe("blocked");
-  });
-
-  it("OFF mode with stale subscription shows blocked UI but allows opt-out", () => {
-    const policy: ReminderConsentPolicy = {
-      ...DEFAULT_REMINDER_CONSENT_POLICY,
-      guided: {
-        playerRemindersMode: "OFF",
-        guardianReceiveEnabled: false,
-      },
-    };
-    const decision = resolvePushConsent({
-      resolvedAge: resolvedAge({
-        ageBand: "GUIDED",
-        ageYearsComplete: 11,
-        parentalSupervisionActive: true,
-      }),
-      reminderConsentPolicy: policy,
-      playerConsentState: "OPTED_IN",
-      hasActiveSubscription: true,
-    });
-    expect(decision.canSubscribe).toBe(false);
-    expect(decision.canOptOut).toBe(true);
-    expect(decision.uiMode).toBe("blocked");
+    expect(decision.offer).toBe("blocked");
   });
 
   it("guardian receive requires parental supervision active", () => {
@@ -288,7 +234,6 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
     expect(withLayer.effectiveGuardianReceive).toBe(true);
 
@@ -300,9 +245,67 @@ describe("resolvePushConsent matrix", () => {
       }),
       reminderConsentPolicy: DEFAULT_REMINDER_CONSENT_POLICY,
       playerConsentState: "ELIGIBLE",
-      hasActiveSubscription: false,
     });
     expect(withoutLayer.effectiveGuardianReceive).toBe(false);
+  });
+});
+
+describe("mayDeliverPush", () => {
+  it.each([
+    { offer: "player", state: "ELIGIBLE", expected: true },
+    { offer: "player", state: "OPTED_IN", expected: true },
+    { offer: "adult", state: "ASSISTED_GUARDIAN_GRANTED", expected: true },
+    { offer: "player", state: "OPTED_OUT", expected: false },
+    { offer: "needs_guardian", state: "ELIGIBLE", expected: false },
+    { offer: "blocked", state: "OPTED_IN", expected: false },
+  ] as const)("$offer and $state gives $expected", ({
+    offer,
+    state,
+    expected,
+  }) => {
+    expect(mayDeliverPush({ offer, state })).toBe(expected);
+  });
+});
+
+describe("resolvePlayerPushConsent", () => {
+  const player = {
+    dateOfBirth: new Date("2010-06-15T00:00:00.000Z"),
+    ageBandOverride: null,
+    reminderConsentState: "ELIGIBLE",
+    team: {
+      timezone: "Europe/Madrid",
+      ageBandPolicy: null,
+      reminderConsentPolicy: null,
+      club: { ageBandPolicy: null },
+    },
+  } as const;
+
+  it("offers push to the Player under the default policy", () => {
+    expect(
+      resolvePlayerPushConsent(player, new Date("2026-03-04T10:00:00Z"))
+    ).toMatchObject({
+      offer: "player",
+      mode: "PLAYER_CONSENTS",
+      resolvedAge: { ageBand: "UNASSIGNED", ageYearsComplete: 15 },
+    });
+  });
+
+  it("applies the Team reminder policy", () => {
+    expect(
+      resolvePlayerPushConsent({
+        ...player,
+        team: {
+          ...player.team,
+          reminderConsentPolicy: {
+            ...DEFAULT_REMINDER_CONSENT_POLICY,
+            independentMajority: {
+              playerRemindersMode: "OFF",
+              guardianReceiveEnabled: false,
+            },
+          },
+        },
+      }).offer
+    ).toBe("blocked");
   });
 });
 

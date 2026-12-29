@@ -2,103 +2,108 @@ import "server-only";
 
 import { database } from "@repo/database";
 import webPush from "web-push";
-import { keys } from "./keys";
+import type { Vapid } from "./vapid";
 
 const PUSH_TIMEOUT_MS = 10_000;
+const NEW_SUBSCRIPTION_MS = 60_000;
 
-type PushPayload = {
+export type PushMessage = {
   title: string;
   body: string;
-  url?: string;
+  url: string;
+  ttlSeconds: number;
 };
 
-function getWebPush(): typeof webPush {
-  const env = keys();
+type PushTarget = {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  createdAt: Date;
+};
 
-  if (!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT)) {
-    throw new Error("VAPID keys not configured");
-  }
-
-  webPush.setVapidDetails(
-    `mailto:${env.VAPID_SUBJECT}`,
-    env.VAPID_PUBLIC_KEY,
-    env.VAPID_PRIVATE_KEY
+function isGone(error: unknown): boolean {
+  return (
+    error instanceof webPush.WebPushError &&
+    (error.statusCode === 404 || error.statusCode === 410)
   );
-
-  return webPush;
 }
 
-export class PushSetupError extends Error {}
-
-async function preparePush(playerId: string) {
-  try {
-    const push = getWebPush();
-    const subscriptions = await database.pushSubscription.findMany({
-      where: { playerId },
-    });
-    return { push, subscriptions };
-  } catch (cause) {
-    throw new PushSetupError("Could not prepare push delivery", { cause });
-  }
+function mayHaveArrived(error: unknown): boolean {
+  return (
+    !(error instanceof webPush.WebPushError) ||
+    error.statusCode >= 500 ||
+    error.statusCode === 408
+  );
 }
 
-export async function sendPushToPlayer(
-  playerId: string,
-  payload: PushPayload
-): Promise<{ sent: number; failed: number; uncertain: number }> {
-  const { push, subscriptions } = await preparePush(playerId);
+function isNew(subscription: PushTarget): boolean {
+  return Date.now() - subscription.createdAt.getTime() < NEW_SUBSCRIPTION_MS;
+}
 
-  let sent = 0;
-  let failed = 0;
-  let uncertain = 0;
+function logFailure(subscription: PushTarget, error: unknown): void {
+  const host = URL.canParse(subscription.endpoint)
+    ? new URL(subscription.endpoint).host
+    : "unparseable";
+  const reason =
+    error instanceof webPush.WebPushError
+      ? `status ${error.statusCode}`
+      : String(error instanceof Error ? error.message : error).replaceAll(
+          subscription.endpoint,
+          "[endpoint]"
+        );
+  console.error(
+    `Push delivery failed: subscription ${subscription.id} at ${host}: ${reason}`
+  );
+}
 
-  for (const sub of subscriptions) {
+export async function sendPush(input: {
+  vapid: Vapid;
+  subscriptions: readonly PushTarget[];
+  message: PushMessage;
+}): Promise<{
+  sent: number;
+  failed: number;
+  uncertain: number;
+  settling: number;
+  expired: number;
+}> {
+  const { ttlSeconds, ...content } = input.message;
+  const payload = JSON.stringify(content);
+  const result = { sent: 0, failed: 0, uncertain: 0, settling: 0, expired: 0 };
+
+  for (const subscription of input.subscriptions) {
     try {
-      await push.sendNotification(
+      await webPush.sendNotification(
         {
-          endpoint: sub.endpoint,
-          keys: { p256dh: sub.p256dh, auth: sub.auth },
+          endpoint: subscription.endpoint,
+          keys: { p256dh: subscription.p256dh, auth: subscription.auth },
         },
-        JSON.stringify(payload),
-        { timeout: PUSH_TIMEOUT_MS }
+        payload,
+        {
+          vapidDetails: input.vapid,
+          TTL: ttlSeconds,
+          urgency: "high",
+          timeout: PUSH_TIMEOUT_MS,
+        }
       );
-      sent += 1;
+      result.sent += 1;
     } catch (error) {
-      failed += 1;
-      if (
-        !(error instanceof webPush.WebPushError) ||
-        error.statusCode >= 500 ||
-        error.statusCode === 408
-      ) {
-        uncertain += 1;
-      } else if (error.statusCode === 404 || error.statusCode === 410) {
+      logFailure(subscription, error);
+      if (!isGone(error)) {
+        result.failed += 1;
+        result.uncertain += mayHaveArrived(error) ? 1 : 0;
+      } else if (isNew(subscription)) {
+        result.failed += 1;
+        result.settling += 1;
+      } else {
         await database.pushSubscription.deleteMany({
-          where: { id: sub.id, playerId },
+          where: { id: subscription.id },
         });
+        result.expired += 1;
       }
     }
   }
 
-  return { sent, failed, uncertain };
-}
-
-export async function sendPushToTeam(
-  teamId: string,
-  payload: PushPayload
-): Promise<{ sent: number; failed: number }> {
-  const players = await database.player.findMany({
-    where: { teamId, isArchived: false },
-    select: { id: true },
-  });
-
-  let totalSent = 0;
-  let totalFailed = 0;
-
-  for (const player of players) {
-    const result = await sendPushToPlayer(player.id, payload);
-    totalSent += result.sent;
-    totalFailed += result.failed;
-  }
-
-  return { sent: totalSent, failed: totalFailed };
+  return result;
 }

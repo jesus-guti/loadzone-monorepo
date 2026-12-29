@@ -1,56 +1,54 @@
 import { database } from "@repo/database";
-import {
-  resolveAgeBandPolicy,
-  resolveEffectiveAgeBandPolicy,
-} from "@repo/database/age-band-policy";
 import { injuryNotDeletedWhere } from "@repo/database/injury-visibility";
 import {
   civilDateToUtcMidnight,
+  resolveDayObligations,
+  resolveTeamFillMoments,
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
 import {
-  type PlayerReminderConsentState,
-  resolveEffectiveReminderConsentPolicy,
+  mayDeliverPush,
+  playerPushConsentSelect,
+  resolvePlayerPushConsent,
 } from "@repo/database/reminder-consent";
 import {
   assertCanSendReminder,
   isAutomatedReminderDue,
   isObligationComplete,
-  mayDeliverPlayerReminder,
   PLAYER_REMINDER_COPY,
-  PushSetupError,
   type ReminderDispatchKind,
-  sendPushToPlayer,
+  readVapid,
+  secondsUntilQuietHours,
+  sendPush,
+  type Vapid,
 } from "@repo/push-notifications";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const LOOKBACK_MS = 15 * 60 * 1000;
 const REMINDER_PLAYER_BATCH_SIZE = 100;
+const HOUR_MS = 60 * 60 * 1000;
+const SESSION_HORIZON_MS = 24 * HOUR_MS;
+const SESSION_LOOKBACK_MS = 50 * HOUR_MS;
 
 function findReminderPlayers(input: {
   playerIds: string[];
   sessionId: string;
   sessionDate: Date;
+  exemptionDate: Date;
   dueKinds: ReminderDispatchKind[];
 }) {
   return database.player.findMany({
-    where: { id: { in: input.playerIds } },
+    where: { id: { in: input.playerIds }, isArchived: false },
     select: {
       id: true,
-      dateOfBirth: true,
-      ageBandOverride: true,
-      reminderConsentState: true,
-      team: {
-        select: {
-          timezone: true,
-          ageBandPolicy: true,
-          reminderConsentPolicy: true,
-          club: { select: { ageBandPolicy: true } },
-        },
-      },
+      token: true,
+      ...playerPushConsentSelect,
       subscriptions: { select: { id: true }, take: 1 },
+      excusedAbsences: {
+        where: { date: input.exemptionDate },
+        select: { id: true },
+      },
       entries: {
         where: { date: input.sessionDate },
         take: 1,
@@ -64,6 +62,27 @@ function findReminderPlayers(input: {
         },
         select: { kind: true },
       },
+    },
+  });
+}
+
+function findCurrentDevices(
+  player: Pick<ReminderPlayer, "id" | "reminderConsentState">
+) {
+  return database.pushSubscription.findMany({
+    where: {
+      playerId: player.id,
+      player: {
+        isArchived: false,
+        reminderConsentState: player.reminderConsentState,
+      },
+    },
+    select: {
+      id: true,
+      endpoint: true,
+      p256dh: true,
+      auth: true,
+      createdAt: true,
     },
   });
 }
@@ -107,6 +126,7 @@ async function loadReminderPlayers(input: {
       playerIds: eligibleIds,
       sessionId: input.sessionId,
       sessionDate: input.sessionDate,
+      exemptionDate: input.exemptionDate,
       dueKinds: input.dueKinds,
     });
 
@@ -124,45 +144,24 @@ async function dispatchReminderForPlayers(input: {
   teamSessionId: string;
   kind: ReminderDispatchKind;
   sessionTitle: string;
+  sessionDay: string;
   timeZone: string;
-  now: Date;
+  vapid: Vapid;
 }) {
-  let sent = 0;
-  let uncertain = 0;
+  const totals = { sent: 0, failed: 0, uncertain: 0, expired: 0 };
   const copy = PLAYER_REMINDER_COPY[input.kind];
-  const payload = {
-    title: copy.title,
-    body: copy.body(input.sessionTitle),
-    url: "/",
-  };
 
   for (const playerId of input.playerIds) {
     const player = input.playersById.get(playerId);
-    if (!player) {
+    if (!player || player.excusedAbsences.length > 0) {
       continue;
     }
 
+    const now = new Date();
     const entry = player.entries[0];
-    const effectiveAgePolicy = resolveEffectiveAgeBandPolicy({
-      teamPolicy: player.team.ageBandPolicy,
-      clubPolicy: player.team.club.ageBandPolicy,
-    });
-    const resolvedAge = resolveAgeBandPolicy({
-      policy: effectiveAgePolicy.policy,
-      policySource: effectiveAgePolicy.source,
-      dateOfBirth: player.dateOfBirth,
-      ageBandOverride: player.ageBandOverride,
-      teamTimezone: player.team.timezone,
-      now: input.now,
-    });
-    const { policy: reminderConsentPolicy } =
-      resolveEffectiveReminderConsentPolicy({
-        teamPolicy: player.team.reminderConsentPolicy,
-      });
-
     const gate = assertCanSendReminder({
       origin: "AUTOMATED",
-      now: input.now,
+      now,
       timeZone: input.timeZone,
       obligationComplete: isObligationComplete({
         kind: input.kind,
@@ -172,16 +171,17 @@ async function dispatchReminderForPlayers(input: {
       hasOriginDispatch: player.pushDispatches.some(
         (dispatch) => dispatch.kind === input.kind
       ),
-      mayDeliverByConsent: mayDeliverPlayerReminder({
-        resolvedAge,
-        reminderConsentPolicy,
-        playerConsentState:
-          player.reminderConsentState as PlayerReminderConsentState,
-        hasActiveSubscription: player.subscriptions.length > 0,
-      }),
+      mayDeliverByConsent:
+        player.subscriptions.length > 0 &&
+        mayDeliverPush(resolvePlayerPushConsent(player, now)),
     });
 
     if (!gate.ok) {
+      continue;
+    }
+
+    const subscriptions = await findCurrentDevices(player);
+    if (subscriptions.length === 0) {
       continue;
     }
 
@@ -199,41 +199,52 @@ async function dispatchReminderForPlayers(input: {
       continue;
     }
 
-    const release = () =>
-      database.pushDispatch.deleteMany({ where: { id: claim.id } });
-    const result = await sendPushToPlayer(playerId, payload).catch(
-      async (error: unknown) => {
-        if (error instanceof PushSetupError) {
-          await release();
-        }
-        throw error;
-      }
-    );
+    const result = await sendPush({
+      vapid: input.vapid,
+      subscriptions,
+      message: {
+        title: copy.title,
+        body: copy.body(input.sessionTitle),
+        url: `/${player.token}?date=${input.sessionDay}`,
+        ttlSeconds: secondsUntilQuietHours(now, input.timeZone),
+      },
+    });
     // A provider can accept a request before the connection times out.
     if (result.sent === 0 && result.uncertain === 0) {
-      await release();
+      await database.pushDispatch.deleteMany({ where: { id: claim.id } });
     }
-    sent += result.sent;
-    uncertain += result.uncertain;
+    totals.sent += result.sent;
+    totals.failed += result.failed;
+    totals.uncertain += result.uncertain;
+    totals.expired += result.expired;
   }
 
-  return { sent, uncertain };
+  return totals;
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    return NextResponse.json({ status: "disabled" });
+  }
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const vapid = readVapid();
+  if (!vapid) {
+    return NextResponse.json({ status: "disabled" });
   }
 
   const now = new Date();
-  const horizon = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
   const sessions = await database.teamSession.findMany({
     where: {
       status: "SCHEDULED",
       startsAt: {
-        lte: horizon,
+        lte: new Date(now.getTime() + SESSION_HORIZON_MS),
+      },
+      endsAt: {
+        gte: new Date(now.getTime() - SESSION_LOOKBACK_MS),
       },
     },
     orderBy: {
@@ -249,6 +260,11 @@ export async function GET(request: Request): Promise<NextResponse> {
       team: {
         select: {
           timezone: true,
+          checkInQuestionnaire: {
+            select: {
+              liveVersion: { select: { items: { select: { form: true } } } },
+            },
+          },
           players: {
             where: { isArchived: false },
             select: { id: true },
@@ -262,11 +278,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       },
       preReminderMinutes: true,
       postReminderMinutes: true,
+      formAssignments: {
+        where: { isActive: true },
+        select: { fillMoment: true },
+      },
     },
   });
 
-  let totalSent = 0;
-  let totalUncertain = 0;
+  const totals = { sent: 0, failed: 0, uncertain: 0, expired: 0 };
 
   for (const session of sessions) {
     const playerIds = session.appliesToAllPlayers
@@ -280,7 +299,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     const sessionTimeZone =
       session.timezone || session.team.timezone || "Europe/Madrid";
     const dueKinds: ReminderDispatchKind[] = [];
+    const obligations = resolveDayObligations(
+      [session.formAssignments.map((assignment) => assignment.fillMoment)],
+      resolveTeamFillMoments(
+        session.team.checkInQuestionnaire?.liveVersion?.items
+      )
+    );
     if (
+      obligations.requirePre &&
       session.preReminderMinutes != null &&
       isAutomatedReminderDue({
         configuredTarget: new Date(
@@ -288,12 +314,12 @@ export async function GET(request: Request): Promise<NextResponse> {
         ),
         now,
         timeZone: sessionTimeZone,
-        lookbackMs: LOOKBACK_MS,
       })
     ) {
       dueKinds.push("PRE_SESSION");
     }
     if (
+      obligations.requirePost &&
       session.postReminderMinutes != null &&
       isAutomatedReminderDue({
         configuredTarget: new Date(
@@ -301,7 +327,6 @@ export async function GET(request: Request): Promise<NextResponse> {
         ),
         now,
         timeZone: sessionTimeZone,
-        lookbackMs: LOOKBACK_MS,
       })
     ) {
       dueKinds.push("POST_SESSION");
@@ -310,13 +335,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       continue;
     }
 
+    const sessionDay = toCivilDateString(session.startsAt, sessionTimeZone);
     const teamTimeZone = session.team.timezone || "Europe/Madrid";
     const playersById = await loadReminderPlayers({
       playerIds,
       sessionId: session.id,
-      sessionDate: civilDateToUtcMidnight(
-        toCivilDateString(session.startsAt, sessionTimeZone)
-      ),
+      sessionDate: civilDateToUtcMidnight(sessionDay),
       exemptionDate: civilDateToUtcMidnight(
         toCivilDateString(session.startsAt, teamTimeZone)
       ),
@@ -329,18 +353,20 @@ export async function GET(request: Request): Promise<NextResponse> {
         teamSessionId: session.id,
         kind,
         sessionTitle: session.title,
+        sessionDay,
         timeZone: sessionTimeZone,
-        now,
+        vapid,
       });
-      totalSent += result.sent;
-      totalUncertain += result.uncertain;
+      totals.sent += result.sent;
+      totals.failed += result.failed;
+      totals.uncertain += result.uncertain;
+      totals.expired += result.expired;
     }
   }
 
   return NextResponse.json({
     success: true,
     processedSessions: sessions.length,
-    sent: totalSent,
-    uncertain: totalUncertain,
+    ...totals,
   });
 }

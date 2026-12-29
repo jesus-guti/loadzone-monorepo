@@ -19,7 +19,6 @@
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/payments": "workspace:*",
-    "@repo/push-notifications": "workspace:*",
     "@sentry/nextjs": "^10.29.0",
     "@t3-oss/env-nextjs": "^0.13.8",
     "import-in-the-middle": "^2.0.0",

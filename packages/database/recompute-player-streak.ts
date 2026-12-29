@@ -13,6 +13,7 @@ import {
   isLifesaverSessionDate,
   type RecoverableStreakResult,
   resolveDayObligations,
+  resolveTeamFillMoments,
   STREAK_RULES_START,
   toCivilDateString,
 } from "./recoverable-streak";
@@ -130,17 +131,9 @@ export async function recomputeAndPersistPlayerStreak(
     },
   });
 
-  // Which fill moments the live Questionnaire Version owes (an empty form is not owed).
-  // No questionnaire yet (pre-migration data) keeps the historical PRE + POST default.
-  const liveForms = player.team.checkInQuestionnaire?.liveVersion?.items.map(
-    (item) => item.form
+  const teamMoments = resolveTeamFillMoments(
+    player.team.checkInQuestionnaire?.liveVersion?.items
   );
-  const teamMoments = liveForms
-    ? [
-        ...(liveForms.includes("PRE") ? ["PRE_SESSION"] : []),
-        ...(liveForms.includes("POST") ? ["POST_SESSION"] : []),
-      ]
-    : ["PRE_SESSION", "POST_SESSION"];
 
   type DayBucket = {
     obligations: DayObligations;

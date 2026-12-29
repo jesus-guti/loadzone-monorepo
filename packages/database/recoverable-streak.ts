@@ -161,6 +161,18 @@ export function shouldSkipWellnessReminderForInjury(args: {
   return isInjuryActiveOnDay(args.injuryIntervals, args.civilDayIso);
 }
 
+export function resolveTeamFillMoments(
+  liveItems: readonly { readonly form: string }[] | undefined
+): string[] {
+  if (!liveItems) {
+    return ["PRE_SESSION", "POST_SESSION"];
+  }
+  return [
+    ...(liveItems.some((item) => item.form === "PRE") ? ["PRE_SESSION"] : []),
+    ...(liveItems.some((item) => item.form === "POST") ? ["POST_SESSION"] : []),
+  ];
+}
+
 export function resolveDayObligations(
   sessionFillMoments: readonly string[][],
   teamFillMoments: readonly string[]

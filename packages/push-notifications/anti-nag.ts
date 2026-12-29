@@ -11,27 +11,13 @@
  * Pure module — no `server-only` so scheduler tests can import freely.
  */
 
-import {
-  type ResolvePushConsentInput,
-  resolvePushConsent,
-} from "@repo/database/reminder-consent";
-
 export type ReminderDispatchKind = "PRE_SESSION" | "POST_SESSION";
 export type ReminderDispatchOrigin = "AUTOMATED" | "STAFF_RE_NUDGE";
 
 /** Local quiet window: [22:00, 08:00) in the session/team timezone. */
 export const QUIET_HOURS_START_HOUR = 22;
 export const QUIET_HOURS_END_HOUR = 8;
-
-/**
- * After quiet ends, deferred autos stay eligible longer than the normal cron
- * lookback so a missed 08:00 tick can still deliver the single reminder once.
- * Daytime targets use the same idea: eligible until local quiet start, because
- * a 15-minute cron slot is easy to miss and PushDispatch already caps one send.
- */
-export const DEFERRED_AUTOMATED_CATCHUP_MS = 2 * 60 * 60 * 1000;
-
-export const DEFAULT_REMINDER_LOOKBACK_MS = 15 * 60 * 1000;
+const CRON_INTERVAL_MS = 60 * 60 * 1000;
 
 type LocalParts = {
   year: number;
@@ -122,6 +108,26 @@ export function isInQuietHours(date: Date, timeZone: string): boolean {
   );
 }
 
+function localQuietStart(date: Date, timeZone: string): Date {
+  const local = readLocalParts(date, timeZone);
+  return utcInstantForLocalDateTime(timeZone, {
+    year: local.year,
+    month: local.month,
+    day: local.day,
+    hour: QUIET_HOURS_START_HOUR,
+    minute: 0,
+  });
+}
+
+export function secondsUntilQuietHours(now: Date, timeZone: string): number {
+  if (isInQuietHours(now, timeZone)) {
+    return 0;
+  }
+  return Math.floor(
+    (localQuietStart(now, timeZone).getTime() - now.getTime()) / 1000
+  );
+}
+
 /**
  * If `configuredTarget` is inside quiet hours, return the next local 08:00;
  * otherwise return `configuredTarget` unchanged.
@@ -155,25 +161,16 @@ export function resolveDeferredInstant(
   });
 }
 
-export function isWithinDispatchWindow(
-  targetDate: Date,
-  now: Date,
-  windowMs: number
-): boolean {
-  const diff = now.getTime() - targetDate.getTime();
-  return diff >= 0 && diff <= windowMs;
-}
-
 /**
  * Whether the automated PRE/POST fire should run on this cron tick.
- * Defers overnight targets to quiet-hours end and widens catch-up for deferred rows.
+ * Defers overnight targets to quiet-hours end. A target in the last hour before
+ * quiet hours can miss that day's last hourly tick, so it stays due the next day.
  * Never true while `now` is still inside quiet hours.
  */
 export function isAutomatedReminderDue(input: {
   configuredTarget: Date;
   now: Date;
   timeZone: string;
-  lookbackMs?: number;
 }): boolean {
   if (isInQuietHours(input.now, input.timeZone)) {
     return false;
@@ -183,24 +180,14 @@ export function isAutomatedReminderDue(input: {
     input.configuredTarget,
     input.timeZone
   );
-  const local = readLocalParts(effective, input.timeZone);
-  const quietStart = utcInstantForLocalDateTime(input.timeZone, {
-    year: local.year,
-    month: local.month,
-    day: local.day,
-    hour: QUIET_HOURS_START_HOUR,
-    minute: 0,
-  });
-  if (
-    input.now.getTime() < effective.getTime() ||
-    input.now.getTime() >= quietStart.getTime()
-  ) {
-    return false;
-  }
-
-  // Eligible until local 22:00. One PushDispatch still caps the send, so a
-  // missed 15-minute cron slot can deliver later the same day.
-  return true;
+  const catchUp = resolveDeferredInstant(
+    new Date(effective.getTime() + CRON_INTERVAL_MS),
+    input.timeZone
+  );
+  return [effective, catchUp].some(
+    (target) =>
+      input.now >= target && input.now < localQuietStart(target, input.timeZone)
+  );
 }
 
 export function isObligationComplete(input: {
@@ -212,26 +199,6 @@ export function isObligationComplete(input: {
     return Boolean(input.preFilledAt);
   }
   return Boolean(input.postFilledAt);
-}
-
-/**
- * Consent + subscription gate using JES-45 `resolvePushConsent`.
- * No PushSubscription → no delivery. Blocked / opted-out / OFF → no delivery.
- */
-export function mayDeliverPlayerReminder(
-  input: ResolvePushConsentInput
-): boolean {
-  if (!input.hasActiveSubscription) {
-    return false;
-  }
-  const decision = resolvePushConsent(input);
-  if (decision.mode === "OFF") {
-    return false;
-  }
-  if (decision.state === "GUARDIAN_BLOCKED" || decision.state === "OPTED_OUT") {
-    return false;
-  }
-  return true;
 }
 
 export type ReminderGateReason =

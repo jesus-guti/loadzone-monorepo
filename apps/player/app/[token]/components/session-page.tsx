@@ -31,6 +31,7 @@ import {
   shouldShowAssistedPresence,
   shouldShowCareSilentNote,
 } from "../lib/focus-copy";
+import type { PlayerPush } from "../lib/push-device";
 import type { RachaWeekDay } from "../lib/racha-week";
 import {
   sessionPageBottomPaddingClass,
@@ -40,8 +41,9 @@ import {
 import { PainAlertForm } from "./pain-alert-form";
 import { PostSessionForm } from "./post-session-form";
 import { PreSessionForm } from "./pre-session-form";
-import { PushPrompt } from "./push-prompt";
+import { PushCard } from "./push-card";
 import { RachaSheet } from "./racha-sheet";
+import { usePushDevice } from "./use-push-device";
 
 type PolicyAgeBand = "ASSISTED" | "GUIDED" | "INDEPENDENT" | "UNASSIGNED";
 
@@ -56,8 +58,6 @@ type SessionPageProperties = {
   readonly shirtNumber: number | null;
   /** Other non-archived teammates’ Recoverable Streaks (this Player excluded). */
   readonly teammateStreaks: readonly number[];
-  readonly apiUrl: string;
-  readonly vapidPublicKey: string | undefined;
   readonly selectedDate: string;
   readonly selectedEntry: {
     preFilledAt: Date | null;
@@ -77,16 +77,7 @@ type SessionPageProperties = {
   /** Resolved from Team/Club Age Band policy — never hard-coded ages in UI. */
   readonly ageBand: PolicyAgeBand;
   readonly parentalSupervisionActive: boolean;
-  readonly pushConsent: {
-    uiMode:
-      | "offer_opt_in"
-      | "offer_assisted_adult"
-      | "subscribed"
-      | "blocked"
-      | "needs_guardian_consent";
-    canSubscribe: boolean;
-    canOptOut: boolean;
-  };
+  readonly push: PlayerPush | null;
   /** Token-scoped display URL when Player.imageUrl is set. */
   readonly imageUrl?: string | null;
   /** Club.logoUrl crest only — null omits crest (never Team logo). */
@@ -130,8 +121,6 @@ export function SessionPage({
   playingPosition,
   shirtNumber,
   teammateStreaks,
-  apiUrl,
-  vapidPublicKey,
   selectedDate: date,
   selectedEntry,
   selectedSession,
@@ -139,7 +128,7 @@ export function SessionPage({
   postTemplate,
   ageBand,
   parentalSupervisionActive,
-  pushConsent,
+  push,
   imageUrl = null,
   clubCrestUrl = null,
   rachaWeekDays,
@@ -156,6 +145,7 @@ export function SessionPage({
     serverStreak: currentStreak,
   });
   const [painAlertOpen, setPainAlertOpen] = useState(false);
+  const pushDevice = usePushDevice(token, push);
 
   if (day.date !== date) {
     setDay({ date, serverStreak: currentStreak });
@@ -362,6 +352,7 @@ export function SessionPage({
       </header>
 
       {notice}
+      {pushDevice?.pinned ? <PushCard device={pushDevice} /> : null}
 
       {showCelebration ? (
         <div className="space-y-6">
@@ -413,16 +404,6 @@ export function SessionPage({
               </Button>
             </div>
           </div>
-          {isTodaySelected ? (
-            <PushPrompt
-              apiUrl={apiUrl}
-              canOptOut={pushConsent.canOptOut}
-              canSubscribe={pushConsent.canSubscribe}
-              token={token}
-              uiMode={pushConsent.uiMode}
-              vapidPublicKey={vapidPublicKey}
-            />
-          ) : null}
         </div>
       ) : (
         <Tabs
@@ -532,6 +513,8 @@ export function SessionPage({
           </TabsContent>
         </Tabs>
       )}
+
+      {pushDevice?.pinned === false ? <PushCard device={pushDevice} /> : null}
 
       <footer className="mt-auto pt-4 text-center">
         <Sheet onOpenChange={setPainAlertOpen} open={painAlertOpen}>
