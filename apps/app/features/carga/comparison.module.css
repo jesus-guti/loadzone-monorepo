@@ -1,0 +1,146 @@
+.detail,
+.rowToggle,
+.toolbarButton,
+.appear {
+  --comparison-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 200ms var(--comparison-ease-out),
+    opacity 200ms var(--comparison-ease-out),
+    visibility 0s 200ms;
+}
+
+.detail[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 250ms var(--comparison-ease-out),
+    opacity 250ms var(--comparison-ease-out),
+    visibility 0s;
+}
+
+.caret {
+  opacity: 0.65;
+  transition:
+    opacity 150ms ease,
+    rotate 200ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.rowToggle[aria-expanded="true"] .caret {
+  rotate: 180deg;
+}
+
+.icon {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.icon > svg {
+  grid-area: 1 / 1;
+  transition: opacity 150ms ease;
+}
+
+.rowToggle > span:last-child,
+.table thead button svg {
+  opacity: 0.85;
+  transition: opacity 150ms ease;
+}
+
+.rowToggle:focus-visible > span:last-child,
+.table thead button:focus-visible svg,
+.rowToggle:focus-visible .caret {
+  opacity: 1;
+}
+
+.toolbarButton:not(:disabled) {
+  opacity: 0.8;
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease,
+    translate 150ms var(--comparison-ease-out);
+}
+
+.toolbarButton:focus-visible:not(:disabled) {
+  opacity: 1;
+}
+
+.icon > svg:last-child,
+.rowToggle:focus-visible .icon > svg:first-child,
+.toolbarButton:focus-visible .icon > svg:first-child {
+  opacity: 0;
+}
+
+.rowToggle:focus-visible .icon > svg:last-child,
+.toolbarButton:focus-visible .icon > svg:last-child {
+  opacity: 1;
+}
+
+.appear {
+  opacity: 1;
+  display: inline-block;
+  transition:
+    opacity 180ms var(--comparison-ease-out),
+    transform 180ms var(--comparison-ease-out);
+}
+
+@starting-style {
+  .appear {
+    opacity: 0;
+    transform: translateY(-5%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rowToggle:hover > span:last-child,
+  .table thead button:hover svg,
+  .rowToggle:hover .caret,
+  .toolbarButton:hover:not(:disabled) {
+    opacity: 1;
+  }
+
+  .rowToggle:hover .icon > svg:first-child,
+  .toolbarButton:hover .icon > svg:first-child {
+    opacity: 0;
+  }
+
+  .rowToggle:hover .icon > svg:last-child,
+  .toolbarButton:hover .icon > svg:last-child {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail,
+  .detail[data-open="true"] {
+    transition: opacity 120ms ease;
+  }
+
+  .appear {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+
+  .caret {
+    transition: opacity 150ms ease;
+  }
+
+  .toolbarButton:not(:disabled) {
+    translate: none;
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      color 150ms ease;
+  }
+}

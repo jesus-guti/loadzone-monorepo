@@ -8,17 +8,14 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  buildMicrocycleSheet,
-  type MicrocyclePlayerInput,
-} from "./microcycles";
+import { buildMicrocycleSheet } from "./microcycles";
 import { MicrocycleComparisonView } from "./screen";
 
 const ANA = /Ana Ruiz/;
 const BRUNO = /Bruno Gil/;
 const TEAM = /Media del equipo/;
-const NO_ALERT =
-  "Verde · Sin alerta: IM por debajo de 1,5 e IFA por debajo de 3000";
+const HELPER =
+  /por debajo de|Índices no calculables|fuera del cálculo|≥|Rojo · Máxima/;
 
 const sheet = buildMicrocycleSheet({
   seasonStart: "2026-08-03",
@@ -55,7 +52,11 @@ function button(name: string | RegExp): HTMLButtonElement {
 }
 
 function rowNames(container: HTMLElement, section: "tbody" | "tfoot") {
-  return [...container.querySelectorAll(`${section} th[scope="row"] [title]`)]
+  return [
+    ...container.querySelectorAll(
+      `${section} th[scope="row"] button > span:last-child`
+    ),
+  ]
     .map((name) => name.textContent)
     .filter(Boolean);
 }
@@ -87,7 +88,7 @@ describe("MicrocycleComparisonView", () => {
     expect(button(ANA).getAttribute("aria-expanded")).toBe("true");
     expect(button(TEAM).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getAllByRole("list")).toHaveLength(2);
-    expect(screen.getAllByText(NO_ALERT)).toHaveLength(2);
+    expect(screen.queryByText(HELPER)).toBeNull();
     expect(screen.getByText("2 respuestas")).toBeTruthy();
     expect(screen.getByText("80 min · RPE medio 7")).toBeTruthy();
     expect(screen.getByText("560 UA")).toBeTruthy();
@@ -167,38 +168,14 @@ describe("MicrocycleComparisonView", () => {
 
     fireEvent.click(button(BRUNO));
 
-    expect(
-      screen.getByText(
-        "Índices no calculables: hacen falta al menos dos registros"
-      )
-    ).toBeTruthy();
-    expect(
-      screen.getByText("1 día sin registro fuera del cálculo")
-    ).toBeTruthy();
-    expect(screen.getByText("Sin registro")).toBeTruthy();
-    expect(screen.getByText("Descanso")).toBeTruthy();
-    expect(screen.getAllByText("Pendiente")).toHaveLength(4);
+    expect(screen.queryByText(HELPER)).toBeNull();
+    const detail = within(screen.getByRole("list"));
+    expect(detail.getByText("Sin registro")).toBeTruthy();
+    expect(detail.getByText("Descanso")).toBeTruthy();
+    expect(detail.getAllByText("Pendiente")).toHaveLength(4);
   });
 
-  it.each<[string, MicrocyclePlayerInput["rpeByDate"], string]>([
-    [
-      "the one threshold reached",
-      { "2026-08-03": 3, "2026-08-04": 7 },
-      "Rojo · Máxima: IM 2,50 ≥ 2,5",
-    ],
-    [
-      "both thresholds reached",
-      {
-        "2026-08-03": 10,
-        "2026-08-04": 10,
-        "2026-08-05": 10,
-        "2026-08-06": 8,
-        "2026-08-07": 8,
-        "2026-08-08": 8,
-      },
-      "Rojo · Máxima: IM 9,00 ≥ 2,5 · IFA 38.880 ≥ 6000",
-    ],
-  ])("explains the level with %s", (_case, rpeByDate, reason) => {
+  it("puts the chevron before the shirt number and keeps alerts out of the detail", () => {
     const week = buildMicrocycleSheet({
       seasonStart: "2026-08-03",
       seasonEnd: "2026-08-09",
@@ -207,13 +184,29 @@ describe("MicrocycleComparisonView", () => {
         { length: 7 },
         (_, index) => `2026-08-0${index + 3}`
       ),
-      players: [{ id: "ana", name: "Ana Ruiz", shirtNumber: 8, rpeByDate }],
+      players: [
+        {
+          id: "ana",
+          name: "Ana Ruiz",
+          shirtNumber: 8,
+          rpeByDate: { "2026-08-03": 3, "2026-08-04": 7 },
+        },
+      ],
     });
     render(<MicrocycleComparisonView sheet={week} today="2026-08-09" />);
+    const player = button(ANA);
+    const number = within(player).getByText("8");
+    expect(within(player).getByTitle("Máxima").contains(number)).toBe(true);
+    expect(player.firstElementChild?.localName).toBe("svg");
+    expect(player.firstElementChild?.nextElementSibling?.contains(number)).toBe(
+      true
+    );
+    expect(button(TEAM).firstElementChild?.localName).toBe("svg");
 
-    fireEvent.click(button(ANA));
-
-    expect(screen.getByText(reason)).toBeTruthy();
+    fireEvent.click(player);
+    expect(player.textContent).toContain("Dorsal 8. Rojo, carga máxima.");
+    expect(screen.getByRole("list").textContent).toContain("80 min · RPE 3");
+    expect(screen.queryByText(HELPER)).toBeNull();
   });
 
   it("keeps the export without players", () => {
@@ -224,11 +217,7 @@ describe("MicrocycleComparisonView", () => {
       />
     );
 
-    expect(
-      screen.getByText(
-        "Añade jugadores al equipo para ver la carga del microciclo."
-      )
-    ).toBeTruthy();
+    expect(screen.getByText("Sin jugadores")).toBeTruthy();
     expect(button("Exportar").disabled).toBe(false);
     expect(screen.queryByRole("table")).toBeNull();
   });

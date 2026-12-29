@@ -1,26 +1,21 @@
 "use client";
 
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
 import { SortableTableHead, useSortedRows } from "@/components/sortable-table";
-import {
-  LEVEL_THRESHOLDS,
-  type LoadDay,
-  type LoadIndices,
-  type LoadLevel,
-  type LoadSummary,
-  type MicrocycleComparison,
-  type PlayerComparison,
+import type {
+  LoadDay,
+  LoadIndices,
+  LoadLevel,
+  LoadSummary,
+  MicrocycleComparison,
+  PlayerComparison,
 } from "./comparison";
+import styles from "./comparison.module.css";
 import type { DayColumn } from "./microcycles";
 
 const TEAM_NAME = "Media del equipo";
-const [, , LOWEST_THRESHOLD] = LEVEL_THRESHOLDS;
 
 const LEVELS: Record<
   LoadLevel,
@@ -131,45 +126,6 @@ function sortValue(
   return column?.value(row.summary) ?? null;
 }
 
-function indicesReason(indices: LoadIndices): string {
-  if (indices.kind === "not-calculable") {
-    return indices.reason === "few-records"
-      ? "Índices no calculables: hacen falta al menos dos registros"
-      : "Índices no calculables: todas las cargas son iguales (desviación 0)";
-  }
-  const level = LEVELS[indices.level];
-  const prefix = `${level.name} · ${level.title}:`;
-  const reached = LEVEL_THRESHOLDS.find(
-    (threshold) => threshold.level === indices.level
-  );
-  if (!reached) {
-    return `${prefix} IM por debajo de ${formatShort(LOWEST_THRESHOLD.monotony)} e IFA por debajo de ${formatNumber(LOWEST_THRESHOLD.strain, 0)}`;
-  }
-  const conditions: string[] = [];
-  if (indices.monotony >= reached.monotony) {
-    conditions.push(
-      `IM ${formatNumber(indices.monotony, 2)} ≥ ${formatShort(reached.monotony)}`
-    );
-  }
-  if (indices.strain >= reached.strain) {
-    conditions.push(
-      `IFA ${formatNumber(indices.strain, 0)} ≥ ${formatNumber(reached.strain, 0)}`
-    );
-  }
-  return `${prefix} ${conditions.join(" · ")}`;
-}
-
-function excludedDaysNote(days: readonly LoadDay[]): string | null {
-  const excluded = days.filter(
-    (day) => day.kind === "missing" || day.kind === "no-minutes"
-  ).length;
-  if (excluded === 0) {
-    return null;
-  }
-  const noun = excluded === 1 ? "día" : "días";
-  return `${excluded} ${noun} sin registro fuera del cálculo`;
-}
-
 function TrafficLight({
   indices,
   subject,
@@ -193,6 +149,7 @@ function TrafficLight({
           ? `ring-2 ring-inset ${level.tone}`
           : "border border-border-primary border-dashed bg-bg-tertiary"
       )}
+      title={level?.title ?? "No calculable"}
     >
       <span aria-hidden="true">{children}</span>
       <span className="sr-only">{announcement}</span>
@@ -213,15 +170,22 @@ function RowToggle({
   readonly square: ReactNode;
   readonly onToggle: () => void;
 }) {
-  const Caret = open ? CaretUpIcon : CaretDownIcon;
   return (
     <button
       aria-controls={detailId}
       aria-expanded={open}
-      className="focus-visible:-outline-offset-2 flex min-h-11 w-full items-center gap-2 px-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
+      className={cn(
+        "focus-visible:-outline-offset-2 flex min-h-11 w-full items-center gap-1.5 px-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-ring",
+        styles.rowToggle
+      )}
       onClick={onToggle}
       type="button"
     >
+      <CaretDownIcon
+        aria-hidden
+        className={cn("size-3 shrink-0 text-text-secondary", styles.caret)}
+        weight="bold"
+      />
       {square}
       <span
         className="w-32 grow truncate font-medium text-text-primary md:w-44"
@@ -229,7 +193,6 @@ function RowToggle({
       >
         {name}
       </span>
-      <Caret aria-hidden className="size-4 shrink-0 text-text-tertiary" />
     </button>
   );
 }
@@ -253,18 +216,20 @@ function MetricCells({
         )}
         key={column.key}
       >
-        {value === null ? (
-          <>
-            <span aria-hidden="true" className="text-text-tertiary">
-              —
-            </span>
-            <span className="sr-only">
-              {summary.total === null ? "Sin registros" : "No calculable"}
-            </span>
-          </>
-        ) : (
-          formatNumber(value, column.digits)
-        )}
+        <span className={styles.appear}>
+          {value === null ? (
+            <>
+              <span aria-hidden="true" className="text-text-tertiary">
+                —
+              </span>
+              <span className="sr-only">
+                {summary.total === null ? "Sin registros" : "No calculable"}
+              </span>
+            </>
+          ) : (
+            formatNumber(value, column.digits)
+          )}
+        </span>
       </td>
     );
   });
@@ -308,52 +273,68 @@ function DayFacts({
 }
 
 function LoadDetail({
-  name,
+  id,
+  open,
+  columnCount,
   summary,
   days,
   responses,
 }: {
-  readonly name: string;
+  readonly id: string;
+  readonly open: boolean;
+  readonly columnCount: number;
   readonly summary: LoadSummary;
   readonly days: readonly DayColumn[];
   readonly responses?: readonly number[];
 }) {
-  const note = excludedDaysNote(summary.days);
+  const isTeam = responses !== undefined;
   return (
-    <div className="space-y-2 px-3 py-3 text-left">
-      <div className="text-sm">
-        <p>
-          <span className="font-semibold text-text-primary">{name}</span>{" "}
-          <span className="text-text-secondary">
-            {indicesReason(summary.indices)}
-          </span>
-        </p>
-        {note ? <p className="text-text-tertiary text-xs">{note}</p> : null}
-      </div>
-      <ul className="flex gap-2 overflow-x-auto md:grid md:grid-cols-7">
-        {days.map((day, index) => {
-          const load = summary.days[index];
-          return (
-            <li
-              className="w-32 shrink-0 space-y-0.5 rounded-md border border-border-secondary bg-bg-primary p-2 text-text-secondary text-xs tabular-nums md:w-auto"
-              key={day.key}
-            >
-              <p className="font-medium text-text-primary">
-                {day.weekday} {day.dateLabel}
-              </p>
-              {day.matchDay === null ? null : (
-                <p className="text-text-tertiary">
-                  {day.matchDay.replace("-", "−")}
-                </p>
+    <tr aria-hidden={!open}>
+      <td
+        className={cn("p-0", isTeam ? "bg-bg-tertiary" : "bg-bg-secondary")}
+        colSpan={columnCount}
+        id={id}
+      >
+        <div
+          className={cn("sticky left-0 w-[100cqw]", styles.detail)}
+          data-open={open}
+          inert={!open}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul
+              className={cn(
+                "flex gap-2 overflow-x-auto px-3 py-3 md:grid md:grid-cols-7",
+                isTeam
+                  ? "max-h-[40cqh] overflow-y-auto border-border-secondary border-t"
+                  : "border-border-secondary border-b"
               )}
-              {load ? (
-                <DayFacts day={load} responses={responses?.[index]} />
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+            >
+              {days.map((day, index) => {
+                const load = summary.days[index];
+                return (
+                  <li
+                    className="w-32 shrink-0 space-y-0.5 rounded-md border border-border-secondary bg-bg-primary p-2 text-text-secondary text-xs tabular-nums md:w-auto"
+                    key={day.key}
+                  >
+                    <p className="font-medium text-text-primary">
+                      {day.weekday} {day.dateLabel}
+                    </p>
+                    {day.matchDay === null ? null : (
+                      <p className="text-text-tertiary">
+                        {day.matchDay.replace("-", "−")}
+                      </p>
+                    )}
+                    {load ? (
+                      <DayFacts day={load} responses={responses?.[index]} />
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -389,7 +370,12 @@ export function ComparisonTable({
         teamOpen ? "scroll-pb-[calc(40%+3.5rem)]" : "scroll-pb-14"
       )}
     >
-      <table className="w-full border-separate border-spacing-0 text-sm">
+      <table
+        className={cn(
+          "w-full border-separate border-spacing-0 text-sm",
+          styles.table
+        )}
+      >
         <thead>
           <tr>
             <SortableTableHead
@@ -405,7 +391,7 @@ export function ComparisonTable({
                 key={column.key}
                 title={column.title}
               >
-                {column.label}
+                <span className={styles.appear}>{column.label}</span>
               </SortableTableHead>
             ))}
           </tr>
@@ -445,23 +431,14 @@ export function ComparisonTable({
                   summary={player.summary}
                 />
               </tr>,
-              <tr hidden={!open} key={detailId}>
-                <td
-                  className="border-border-secondary border-b bg-bg-secondary p-0"
-                  colSpan={columnCount}
-                  id={detailId}
-                >
-                  {open ? (
-                    <div className="sticky left-0 w-[100cqw]">
-                      <LoadDetail
-                        days={days}
-                        name={player.name}
-                        summary={player.summary}
-                      />
-                    </div>
-                  ) : null}
-                </td>
-              </tr>,
+              <LoadDetail
+                columnCount={columnCount}
+                days={days}
+                id={detailId}
+                key={detailId}
+                open={open}
+                summary={player.summary}
+              />,
             ];
           })}
         </tbody>
@@ -478,7 +455,10 @@ export function ComparisonTable({
                 open={teamOpen}
                 square={
                   <TrafficLight indices={team.summary.indices} subject={null}>
-                    <UsersThreeIcon className="size-4" weight="fill" />
+                    <span className={styles.icon}>
+                      <UsersThreeIcon className="size-4" />
+                      <UsersThreeIcon className="size-4" weight="fill" />
+                    </span>
                   </TrafficLight>
                 }
               />
@@ -489,24 +469,14 @@ export function ComparisonTable({
               summary={team.summary}
             />
           </tr>
-          <tr hidden={!teamOpen}>
-            <td
-              className="border-border-secondary border-t bg-bg-tertiary p-0"
-              colSpan={columnCount}
-              id="carga-detalle-equipo"
-            >
-              {teamOpen ? (
-                <div className="sticky left-0 max-h-[40cqh] w-[100cqw] overflow-y-auto">
-                  <LoadDetail
-                    days={days}
-                    name={TEAM_NAME}
-                    responses={team.responses}
-                    summary={team.summary}
-                  />
-                </div>
-              ) : null}
-            </td>
-          </tr>
+          <LoadDetail
+            columnCount={columnCount}
+            days={days}
+            id="carga-detalle-equipo"
+            open={teamOpen}
+            responses={team.responses}
+            summary={team.summary}
+          />
         </tfoot>
       </table>
     </div>

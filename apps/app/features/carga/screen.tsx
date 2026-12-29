@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { buildCargaCsvFilename, formatCargaMicrocycleCsv } from "./carga-csv";
 import { compareMicrocycle } from "./comparison";
+import styles from "./comparison.module.css";
 import { ComparisonTable } from "./comparison-table";
 import { MicrocycleChart } from "./microcycle-chart";
 import { type MicrocycleSheet, openingMicrocycle } from "./microcycles";
@@ -73,40 +74,59 @@ export function MicrocycleComparisonView({
         <div className="flex items-center gap-1">
           <Button
             aria-label="Microciclo anterior"
+            className={styles.toolbarButton}
             disabled={position === 0}
             onClick={() => setSelectedIndex(microcycles[position - 1]?.index)}
             size="icon-sm"
             variant="outline"
           >
-            <CaretLeftIcon weight="bold" />
+            <span aria-hidden className={styles.icon}>
+              <CaretLeftIcon weight="bold" />
+              <CaretLeftIcon weight="fill" />
+            </span>
           </Button>
           <p
             aria-live="polite"
-            className="flex min-w-32 flex-col items-center leading-tight"
+            className="flex min-w-32 flex-col items-center text-center leading-tight"
           >
-            <span className="font-semibold text-sm text-text-primary">
-              Microciclo {selected.index}
-            </span>
-            <span className="text-text-secondary text-xs tabular-nums">
-              {selected.days[0]?.dateLabel} – {selected.days.at(-1)?.dateLabel}
+            <span className={styles.appear} key={selected.index}>
+              <span className="block font-semibold text-sm text-text-primary">
+                Microciclo {selected.index}
+              </span>
+              <span className="block text-text-secondary text-xs tabular-nums">
+                {selected.days[0]?.dateLabel} –{" "}
+                {selected.days.at(-1)?.dateLabel}
+              </span>
             </span>
           </p>
           <Button
             aria-label="Microciclo siguiente"
+            className={styles.toolbarButton}
             disabled={position === microcycles.length - 1}
             onClick={() => setSelectedIndex(microcycles[position + 1]?.index)}
             size="icon-sm"
             variant="outline"
           >
-            <CaretRightIcon weight="bold" />
+            <span aria-hidden className={styles.icon}>
+              <CaretRightIcon weight="bold" />
+              <CaretRightIcon weight="fill" />
+            </span>
           </Button>
         </div>
         <Dialog onOpenChange={setEvolutionOpen} open={evolutionOpen}>
-          <DialogTrigger render={<Button size="sm" variant="outline" />}>
+          <DialogTrigger
+            render={
+              <Button
+                className={styles.toolbarButton}
+                size="sm"
+                variant="outline"
+              />
+            }
+          >
             Evolución
           </DialogTrigger>
           <DialogContent
-            className="grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:max-w-3xl"
+            className="grid-cols-[minmax(0,1fr)] gap-3 p-4 motion-reduce:animate-none! sm:max-w-3xl"
             showCloseButton={false}
           >
             <DialogTitle>Evolución</DialogTitle>
@@ -124,13 +144,17 @@ export function MicrocycleComparisonView({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button
             aria-expanded={!metricsFolded}
+            className={styles.toolbarButton}
             onClick={() => setMetricsFolded((folded) => !folded)}
             size="sm"
             variant="outline"
           >
-            {metricsFolded ? "Desplegar métricas" : "Plegar métricas"}
+            <span className={styles.appear} key={String(metricsFolded)}>
+              {metricsFolded ? "Desplegar métricas" : "Plegar métricas"}
+            </span>
           </Button>
           <Button
+            className={styles.toolbarButton}
             onClick={() =>
               downloadCsvFile(
                 buildCargaCsvFilename(sheet),
@@ -140,15 +164,16 @@ export function MicrocycleComparisonView({
             size="sm"
             variant="outline"
           >
-            <DownloadSimpleIcon weight="fill" />
+            <span aria-hidden className={styles.icon}>
+              <DownloadSimpleIcon />
+              <DownloadSimpleIcon weight="fill" />
+            </span>
             Exportar
           </Button>
         </div>
       </div>
       {sheet.players.length === 0 ? (
-        <p className="px-6 py-4 text-sm text-text-secondary">
-          Añade jugadores al equipo para ver la carga del microciclo.
-        </p>
+        <p className="px-6 py-4 text-sm text-text-secondary">Sin jugadores</p>
       ) : (
         <ComparisonTable
           comparison={compareMicrocycle({
