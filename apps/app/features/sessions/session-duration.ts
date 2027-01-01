@@ -17,6 +17,14 @@ export function defaultDurationMinutes(type: SessionDurationType): number {
     : SHARED_SESSION_MINUTES_DEFAULT;
 }
 
+export function fullSessionMinutes(session: {
+  readonly type: SessionDurationType;
+  readonly sharedMinutes: number | null;
+}): number {
+  const teamMinutes = session.type === "MATCH" ? null : session.sharedMinutes;
+  return teamMinutes ?? defaultDurationMinutes(session.type);
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

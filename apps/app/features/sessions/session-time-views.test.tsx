@@ -24,6 +24,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/components/layouts/header", () => ({ Header: () => null }));
+vi.mock("@/features/sessions/actions/catapult-actions", () => ({
+  previewCatapult: vi.fn(),
+  importCatapult: vi.fn(),
+}));
 vi.mock("@/lib/auth-context", () => ({
   getCurrentStaffContext: async () => ({
     club: { id: "club-1" },
@@ -47,6 +51,7 @@ vi.mock("@repo/database", () => {
     preReminderMinutes: null,
     postReminderMinutes: null,
     physicalTests: [],
+    externalLoads: [],
     attendance: [],
     lineup: null,
     ...state.session,

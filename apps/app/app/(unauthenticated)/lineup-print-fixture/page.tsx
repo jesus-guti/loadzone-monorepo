@@ -189,6 +189,8 @@ export default function LineupPrintFixturePage(): ReactElement {
               seriesId: null,
               preReminderMinutes: 60,
               postReminderMinutes: 30,
+              sharedMinutes: null,
+              externalLoads: [],
             }}
             tests={{ kinds: [], sheets: [], date: "2026-12-13" }}
             training={null}

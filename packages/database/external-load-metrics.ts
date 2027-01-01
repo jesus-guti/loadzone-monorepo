@@ -12,7 +12,7 @@ type Split = Pick<
   | "accelerationsOver3"
 >;
 
-const MIN_COMPARISON_MINUTES = 60;
+export const MIN_COMPARISON_MINUTES = 60;
 
 export function deriveExternalLoadMetrics(rows: readonly Split[]) {
   const first = new Map<string, number>();

@@ -19,6 +19,11 @@ vi.mock("@/features/minutes/actions", () => ({
   saveMatchLineup: vi.fn(),
 }));
 
+vi.mock("@/features/sessions/actions/catapult-actions", () => ({
+  previewCatapult: vi.fn(),
+  importCatapult: vi.fn(),
+}));
+
 vi.mock("@/features/sessions/actions/session-actions", () => ({
   cancelSession: vi.fn(),
   deleteSession: vi.fn(),
@@ -48,6 +53,8 @@ function session(type: SessionDetailModel["type"]): SessionDetailModel {
     seriesId: null,
     preReminderMinutes: 60,
     postReminderMinutes: 30,
+    sharedMinutes: null,
+    externalLoads: [],
   };
 }
 
@@ -234,6 +241,38 @@ describe("session detail body", () => {
     rerender(view({ ...cmj, sheets: null }));
     expect(sectionTitles()).toEqual(["Asistencia", "Test"]);
     expect(screen.queryByRole("textbox", { name: CMJ_FIELD })).toBeNull();
+  });
+
+  it.each([
+    ["MATCH", lineup, null],
+    ["TRAINING", null, training],
+  ] as const)("offers the Catapult import on a %s", (type, matchLineup, record) => {
+    render(
+      <SessionDetailBody
+        lineup={matchLineup}
+        session={session(type)}
+        tests={noTests}
+        training={record}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Carga externa" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Importar Catapult" })
+    ).toBeTruthy();
+  });
+
+  it("hides the external load of a cancelled session with no import", () => {
+    render(
+      <SessionDetailBody
+        lineup={null}
+        session={{ ...session("TRAINING"), status: "CANCELLED" }}
+        tests={noTests}
+        training={null}
+      />
+    );
+
+    expect(screen.queryByRole("heading", { name: "Carga externa" })).toBeNull();
   });
 
   it("does not offer tests on a match", () => {

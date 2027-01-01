@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { parseCatapultCsv } from "@repo/football-data/catapult";
 import {
   afterAll,
   beforeAll,
@@ -1044,15 +1045,18 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
       team: { create: { name: "Quartz XI", clubId: club.id } },
     },
   });
+  const match = {
+    teamId: luma.teamId,
+    clubId: club.id,
+    title: "Fixture Match",
+    type: "MATCH",
+    startsAt: new Date("2023-03-15T09:00:00Z"),
+    endsAt: new Date("2023-03-15T11:00:00Z"),
+    timezone: "UTC",
+  } as const;
   const session = await db.teamSession.create({
     data: {
-      teamId: luma.teamId,
-      clubId: club.id,
-      title: "Fixture Match",
-      type: "MATCH",
-      startsAt: new Date("2023-03-15T09:00:00Z"),
-      endsAt: new Date("2023-03-15T11:00:00Z"),
-      timezone: "UTC",
+      ...match,
       durationMinutes: 120,
       attendance: {
         create: [
@@ -1062,51 +1066,96 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
       },
     },
   });
-  const input = {
-    teamSessionId: session.id,
-    teamId: luma.teamId,
-    text: catapultCsv,
-    confirmations: [],
+  const cancelled = await db.teamSession.create({
+    data: { ...match, status: "CANCELLED" },
+  });
+  const rows = parseCatapultCsv(catapultCsv);
+  const input = { teamSessionId: session.id, teamId: luma.teamId, rows };
+  const lumaLoad = {
+    csvName: "Luma Fable",
+    playerId: luma.id,
+    minutesPlayed: 64,
   };
-  const confirmation = { csvName: "Luma Fable", playerId: luma.id };
-  const confirmTavi = { csvName: "Tavi Quartz", playerId: tavi.id };
+  const taviLoad = {
+    csvName: "Tavi Quartz",
+    playerId: tavi.id,
+    minutesPlayed: 33,
+  };
+
   const preview = await previewCatapultImport(db, input);
-  expect(preview).toHaveLength(12);
-  expect(preview.slice(0, 2)).toEqual([
+  expect(preview).toMatchObject({
+    session: {
+      title: "Fixture Match",
+      startsAt: match.startsAt,
+      type: "MATCH",
+    },
+    replacedPlayers: 0,
+    assumedMinutes: 95,
+  });
+  expect(preview?.roster).toEqual([
+    { id: luma.id, name: "Luma Fable", minutesPlayed: 64 },
+    { id: tavi.id, name: "Tavi Quartz", minutesPlayed: null },
+  ]);
+  expect(preview?.players).toHaveLength(12);
+  expect(preview?.players.slice(0, 2)).toMatchObject([
     { csvName: "Luma Fable", status: "suggested", suggestedPlayerId: luma.id },
     { csvName: "Tavi Quartz", status: "suggested", suggestedPlayerId: tavi.id },
   ]);
-  await expect(replaceCatapultImport(db, input)).rejects.toThrow(
-    "Confirm at least one"
+  expect(
+    await previewCatapultImport(db, { ...input, teamId: other.teamId })
+  ).toBeNull();
+  expect(
+    await previewCatapultImport(db, { ...input, teamSessionId: cancelled.id })
+  ).toBeNull();
+
+  const rejected = (players: (typeof lumaLoad)[]) =>
+    expect(replaceCatapultImport(db, { ...input, players })).rejects;
+  await rejected([]).toThrow("Confirm at least one");
+  await rejected([{ ...lumaLoad, csvName: "Nobody" }]).toThrow(
+    "Unknown or repeated"
+  );
+  await rejected([lumaLoad, { ...taviLoad, csvName: "Luma Fable" }]).toThrow(
+    "Unknown or repeated"
+  );
+  await rejected([{ ...lumaLoad, playerId: other.id }]).toThrow(
+    "not in the roster"
+  );
+  await rejected([lumaLoad, { ...taviLoad, playerId: luma.id }]).toThrow(
+    "same player"
+  );
+  await rejected([{ ...lumaLoad, minutesPlayed: 0 }]).toThrow(
+    "positive whole number"
+  );
+  await rejected([{ ...lumaLoad, minutesPlayed: 1.5 }]).toThrow(
+    "positive whole number"
   );
   await expect(
-    replaceCatapultImport(db, { ...input, teamId: other.teamId })
+    replaceCatapultImport(db, {
+      ...input,
+      teamId: other.teamId,
+      players: [lumaLoad],
+    })
   ).rejects.toThrow("Team session not found");
   await expect(
     replaceCatapultImport(db, {
       ...input,
-      confirmations: [{ ...confirmation, playerId: other.id }],
+      teamSessionId: cancelled.id,
+      players: [lumaLoad],
     })
-  ).rejects.toThrow("Invalid or duplicated Catapult player confirmation");
-  await expect(
-    replaceCatapultImport(db, {
-      ...input,
-      confirmations: [confirmation, { ...confirmTavi, playerId: luma.id }],
-    })
-  ).rejects.toThrow("same player");
+  ).rejects.toThrow("Team session not found");
   expect(await db.playerAlias.count()).toBe(0);
   expect(await db.externalLoad.count()).toBe(0);
 
-  await expect(
-    replaceCatapultImport(db, { ...input, confirmations: [confirmation] })
-  ).resolves.toEqual({
-    savedPlayerIds: [luma.id],
-    excludedNames: preview.slice(1).map(({ csvName }) => csvName),
-  });
+  await replaceCatapultImport(db, { ...input, players: [lumaLoad] });
   const readLoads = () =>
     db.externalLoad.findMany({
       where: { teamSessionId: session.id },
       orderBy: [{ playerId: "asc" }, { split: "asc" }],
+    });
+  const readAliases = () =>
+    db.playerAlias.findMany({
+      where: { teamId: luma.teamId },
+      orderBy: { normalizedName: "asc" },
     });
   const initial = await readLoads();
   expect(initial.map(({ split }) => split)).toEqual([
@@ -1131,14 +1180,17 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
     },
   });
   expect(JSON.stringify(initial)).not.toMatch(heartRateKey);
-  const next = { ...input, text: catapultCsv.replace("10.1234", "6.7") };
-  expect((await previewCatapultImport(db, next)).slice(0, 2)).toMatchObject([
+
+  const next = {
+    ...input,
+    rows: parseCatapultCsv(catapultCsv.replace("10.1234", "6.7")),
+  };
+  const nextPreview = await previewCatapultImport(db, next);
+  expect(nextPreview?.replacedPlayers).toBe(1);
+  expect(nextPreview?.players.slice(0, 2)).toMatchObject([
     { status: "confirmed", suggestedPlayerId: luma.id },
     { status: "suggested", suggestedPlayerId: tavi.id },
   ]);
-  await expect(
-    replaceCatapultImport(db, { ...next, confirmations: [confirmTavi] })
-  ).rejects.toThrow("Explicit minutes are required");
   await expect(
     replaceCatapultImport(
       {
@@ -1148,17 +1200,11 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
             throw new Error("injected Catapult replacement failure");
           }),
       },
-      {
-        ...next,
-        confirmations: [confirmTavi],
-        minutesOverrides: [{ playerId: tavi.id, minutesPlayed: 33 }],
-      }
+      { ...next, players: [taviLoad] }
     )
   ).rejects.toThrow("injected Catapult replacement failure");
   expect(await readLoads()).toEqual(initial);
-  expect(
-    await db.playerAlias.findMany({ where: { teamId: luma.teamId } })
-  ).toEqual([
+  expect(await readAliases()).toEqual([
     {
       teamId: luma.teamId,
       provider: "catapult",
@@ -1166,36 +1212,70 @@ it("stores confirmed Catapult splits and atomically replaces them using team ali
       playerId: luma.id,
     },
   ]);
-  await replaceCatapultImport(db, {
-    ...next,
-    minutesOverrides: [{ playerId: luma.id, minutesPlayed: 55 }],
-  });
+
+  await replaceCatapultImport(db, { ...next, players: [taviLoad] });
   expect(
-    (await readLoads()).map(({ split, distanceM, minutesPlayed }) => [
+    (await readLoads()).map(({ playerId, split, minutesPlayed }) => [
+      playerId,
       split,
-      distanceM,
       minutesPlayed,
     ])
+  ).toEqual([
+    [tavi.id, "1st.half", 33],
+    [tavi.id, "2nd.half", 33],
+    [tavi.id, "all", 33],
+  ]);
+
+  await replaceCatapultImport(db, {
+    ...next,
+    players: [{ ...lumaLoad, minutesPlayed: 55 }, taviLoad],
+  });
+  const both = await readLoads();
+  expect(both).toHaveLength(6);
+  expect(
+    both
+      .filter(({ playerId }) => playerId === luma.id)
+      .map(({ split, distanceM, minutesPlayed }) => [
+        split,
+        distanceM,
+        minutesPlayed,
+      ])
   ).toEqual([
     ["1st.half", 5234.5, 55],
     ["2nd.half", 4888.9, 55],
     ["all", 6700, 55],
   ]);
-  const partial = {
-    ...input,
-    text: catapultCsv.replaceAll("Luma Fable", "Lúma Fable"),
-  };
+
+  await db.playerAlias.deleteMany({ where: { teamId: luma.teamId } });
   await replaceCatapultImport(db, {
-    ...partial,
-    confirmations: [confirmTavi],
-    minutesOverrides: [{ playerId: tavi.id, minutesPlayed: 33 }],
+    ...input,
+    rows: parseCatapultCsv(catapultCsv.replaceAll("Tavi Quartz", "Lúma Fable")),
+    players: [lumaLoad, { ...taviLoad, csvName: "Lúma Fable" }],
   });
   expect(await readLoads()).toHaveLength(6);
-  await replaceCatapultImport(db, {
-    ...partial,
-    text: partial.text.split("\n").slice(0, 5).join("\n"),
+  expect(await readAliases()).toEqual([]);
+
+  await db.player.update({
+    where: { id: luma.id },
+    data: { isArchived: true },
   });
-  expect(await readLoads()).toEqual(initial);
+  const afterArchive = await previewCatapultImport(db, input);
+  expect(afterArchive?.players[0]).toMatchObject({
+    csvName: "Luma Fable",
+    suggestedPlayerId: luma.id,
+  });
+  await replaceCatapultImport(db, { ...input, players: [lumaLoad] });
+  expect((await readLoads()).map(({ playerId }) => playerId)).toEqual([
+    luma.id,
+    luma.id,
+    luma.id,
+  ]);
+
+  await db.player.update({
+    where: { id: tavi.id },
+    data: { isArchived: true },
+  });
+  await rejected([taviLoad]).toThrow("not in the roster");
 });
 
 async function playerGoogleFixture() {

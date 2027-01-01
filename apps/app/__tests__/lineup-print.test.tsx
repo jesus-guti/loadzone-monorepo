@@ -37,6 +37,10 @@ vi.mock("@/features/seasons/components/create-season-dialog", () => ({
 vi.mock("@/features/settings/components/create-team-dialog", () => ({
   CreateTeamDialog: () => null,
 }));
+vi.mock("@/features/sessions/actions/catapult-actions", () => ({
+  previewCatapult: vi.fn(),
+  importCatapult: vi.fn(),
+}));
 vi.mock("@/features/sessions/actions/session-actions", () => ({
   cancelSession: vi.fn(),
   deleteSession: vi.fn(),
