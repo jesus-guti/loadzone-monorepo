@@ -1,6 +1,6 @@
+import { csvDocument, csvField } from "@/lib/csv-field";
+
 const CIVIL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const CSV_SPECIAL_CHARS_PATTERN = /[;"\r\n]/;
-const UTF8_BOM = "\uFEFF";
 
 export const TEAM_WELLNESS_CSV_HEADERS = [
   "Jugador",
@@ -89,13 +89,6 @@ export function selectTeamWellnessCsvRows(
     }));
 }
 
-function csvField(value: string): string {
-  if (CSV_SPECIAL_CHARS_PATTERN.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
-  }
-  return value;
-}
-
 function metricField(value: number | null): string {
   return value === null ? "" : String(value);
 }
@@ -131,7 +124,7 @@ export function formatTeamWellnessCsv(
     ),
   ];
 
-  return `${UTF8_BOM}${lines.join("\r\n")}\r\n`;
+  return csvDocument(lines);
 }
 
 export function buildWellnessCsvFilename(

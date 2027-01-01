@@ -1,14 +1,5 @@
+import { csvDocument, csvField } from "@/lib/csv-field";
 import type { DayColumn, MicrocycleSheet } from "./microcycles";
-
-const CSV_SPECIAL_CHARS_PATTERN = /[;"\r\n]/;
-const UTF8_BOM = "\uFEFF";
-
-function csvField(value: string): string {
-  if (CSV_SPECIAL_CHARS_PATTERN.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
-  }
-  return value;
-}
 
 function commaDecimal(value: number): string {
   return value.toFixed(2).replace(".", ",");
@@ -68,7 +59,7 @@ export function formatCargaMicrocycleCsv(sheet: MicrocycleSheet): string {
     row("Sumatorio", sumatorio),
   ];
 
-  return `${UTF8_BOM}${lines.join("\r\n")}\r\n`;
+  return csvDocument(lines);
 }
 
 export function buildCargaCsvFilename(sheet: MicrocycleSheet): string {
