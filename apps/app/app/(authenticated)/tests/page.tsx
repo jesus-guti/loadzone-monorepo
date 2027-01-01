@@ -7,6 +7,7 @@ import { latestTestKind } from "@/features/physical-tests/test-history";
 import { TestsAnalysis } from "@/features/physical-tests/tests-analysis";
 import { parseTestsView } from "@/features/physical-tests/url";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Tests | LoadZone",
@@ -28,7 +29,7 @@ const TestsPage = async ({
   }
 
   const teamId = staffContext.activeTeam.id;
-  const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
   const players = await loadSquad(teamId);
   const playerIds = players.map((player) => player.id);
   const results = await loadTestResults({ teamId, timeZone, playerIds });

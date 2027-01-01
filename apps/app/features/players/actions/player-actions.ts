@@ -20,6 +20,7 @@ import { actionFailure } from "@/lib/action-failure";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
 import { optionalFormEntry } from "@/lib/optional-form-entry";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -42,7 +43,7 @@ async function getStaffTeamContext(): Promise<{
   }
   return {
     teamId: staffContext.activeTeam.id,
-    timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
+    timeZone: resolveTeamTimeZone(staffContext.activeTeam.timezone),
   };
 }
 

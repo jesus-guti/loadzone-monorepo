@@ -11,6 +11,7 @@ import { PlayersTable } from "@/features/players";
 import { loadTotalMatchMinutes } from "@/features/players/load-total-match-minutes";
 import { sortPlayersByMinutes } from "@/features/players/total-match-minutes";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Jugadores | LoadZone",
@@ -44,7 +45,7 @@ const PlayersPage = async () => {
     teamId: staffContext.activeTeam.id,
     playerIds: players.map((player) => player.id),
     season: staffContext.activeSeason,
-    timeZone: staffContext.activeTeam.timezone || "Europe/Madrid",
+    timeZone: resolveTeamTimeZone(staffContext.activeTeam.timezone),
   });
   const rows = sortPlayersByMinutes(players, minutesByPlayer).map((player) => ({
     id: player.id,

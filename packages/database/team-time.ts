@@ -72,3 +72,21 @@ export function fromWallClock(wallClock: string, timeZone: string): Date {
 export function clockTime(wallClock: string): string {
   return wallClock.slice(11);
 }
+
+const DEFAULT_TEAM_TIME_ZONE = "Europe/Madrid";
+const MAX_TIME_ZONE_LENGTH = 100;
+
+export function resolveTeamTimeZone(
+  timezone: string | null | undefined
+): string {
+  const value = timezone?.trim() ?? "";
+  if (value.length === 0 || value.length > MAX_TIME_ZONE_LENGTH) {
+    return DEFAULT_TEAM_TIME_ZONE;
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return value;
+  } catch {
+    return DEFAULT_TEAM_TIME_ZONE;
+  }
+}

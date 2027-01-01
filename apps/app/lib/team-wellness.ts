@@ -11,6 +11,7 @@ import {
   toCivilDateString,
 } from "@repo/database/recoverable-streak";
 import { resolveStorageUrl } from "@repo/storage/shared";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 import {
   defaultColumns,
   type WellnessColumn,
@@ -134,7 +135,7 @@ export async function getTeamWellnessWorkspaceData(
     return null;
   }
 
-  const timeZone = teamForClock.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(teamForClock.timezone);
   const evaluatedCivil = resolveEvaluatedCivil(evaluatedDateInput, timeZone);
   const today = civilDateToUtcMidnight(evaluatedCivil);
 

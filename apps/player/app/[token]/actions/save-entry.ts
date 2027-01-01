@@ -19,6 +19,7 @@ import {
 } from "@repo/database/check-in-questionnaire-store";
 import { recomputeAndPersistPlayerStreak } from "@repo/database/recompute-player-streak";
 import { civilDateToUtcMidnight } from "@repo/database/recoverable-streak";
+import { resolveTeamTimeZone } from "@repo/database/team-time";
 import {
   evaluateImmediateWellnessFlags,
   type ImmediateWellnessFlag,
@@ -129,7 +130,7 @@ async function getPlayerWithSeason(
     return null;
   }
 
-  const timeZone = player.team.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(player.team.timezone);
 
   return {
     playerId: player.id,

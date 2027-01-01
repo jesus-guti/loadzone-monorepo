@@ -14,7 +14,7 @@ import {
   playerPushConsentSelect,
   resolvePlayerPushConsent,
 } from "@repo/database/reminder-consent";
-import { toWallClock } from "@repo/database/team-time";
+import { resolveTeamTimeZone, toWallClock } from "@repo/database/team-time";
 import { readVapid } from "@repo/push-notifications";
 import { cromoMediaUrl } from "@repo/streak-cromo/model";
 import { notFound } from "next/navigation";
@@ -49,7 +49,7 @@ async function loadRachaWeek(
   teamId: string,
   rawTimezone: string
 ): Promise<ProjectRachaWeekResult> {
-  const timeZone = rawTimezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(rawTimezone);
   const asOf = new Date();
   const window = rachaWeekQueryWindow(asOf, timeZone);
   const sessions = await database.teamSession.findMany({
@@ -179,7 +179,7 @@ const PlayerPage = async ({ params, searchParams }: PageProperties) => {
         endpoints: player.subscriptions.map(({ endpoint }) => endpoint),
       }
     : null;
-  const timeZone = player.team.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(player.team.timezone);
   const todayCivil = toCivilDateString(new Date(), timeZone);
   const streakWrite = await recomputeAndPersistPlayerStreak(
     database,
