@@ -9,10 +9,8 @@ import {
   requestPasswordReset,
   StaffIdentityError,
 } from "@repo/database/staff-identity";
-import { env } from "@/env";
 import { getCurrentUserState } from "@/lib/auth-context";
-
-const TRAILING_SLASH_PATTERN = /\/$/;
+import { staffPasswordResetUrl } from "@/lib/staff-app-url";
 
 export type StaffPasswordActionResult = {
   success: boolean;
@@ -20,11 +18,6 @@ export type StaffPasswordActionResult = {
 };
 
 const clock = { now: () => new Date() };
-
-function resetUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
-  return `${base}/reset-password/${rawToken}`;
-}
 
 function asActionError(error: unknown): StaffPasswordActionResult {
   if (error instanceof StaffIdentityError) {
@@ -40,7 +33,7 @@ export async function requestStaffPasswordReset(
   try {
     await requestPasswordReset(database, clock, {
       email,
-      resetUrlForToken,
+      resetUrlForToken: staffPasswordResetUrl,
     });
     return { success: true };
   } catch (error) {
