@@ -17,10 +17,8 @@ import {
   staffCanInvite,
 } from "@repo/database/staff-identity";
 import { revalidatePath } from "next/cache";
-import { env } from "@/env";
 import { getCurrentStaffContext } from "@/lib/auth-context";
-
-const TRAILING_SLASH_PATTERN = /\/$/;
+import { staffInviteAcceptUrl } from "@/lib/staff-app-url";
 
 export type StaffInviteActionResult = {
   success: boolean;
@@ -30,11 +28,6 @@ export type StaffInviteActionResult = {
 };
 
 const clock = { now: () => new Date() };
-
-function acceptUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASH_PATTERN, "");
-  return `${base}/invite/${rawToken}`;
-}
 
 function asActionError(error: unknown): StaffInviteActionResult {
   if (error instanceof StaffIdentityError) {
@@ -94,7 +87,7 @@ export async function issueClubStaffInvitation(
       clubId,
       email,
       role,
-      acceptUrlForToken,
+      acceptUrlForToken: staffInviteAcceptUrl,
     });
     revalidatePath("/settings/usuarios");
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };
@@ -116,7 +109,7 @@ export async function resendClubStaffInvitation(
       actorUserId: gate.userId,
       actor: gate.actor,
       invitationId,
-      acceptUrlForToken,
+      acceptUrlForToken: staffInviteAcceptUrl,
     });
     revalidatePath("/settings/usuarios");
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };

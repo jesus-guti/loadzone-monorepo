@@ -16,8 +16,8 @@ import {
   transferMembership,
 } from "@repo/database/staff-identity";
 import { revalidatePath } from "next/cache";
-import { env } from "@/env";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { staffInviteAcceptUrl } from "@/lib/staff-app-url";
 
 export type ClubsActionResult = {
   success: boolean;
@@ -27,12 +27,6 @@ export type ClubsActionResult = {
 };
 
 const clock = { now: () => new Date() };
-const trailingSlash = /\/$/;
-
-function acceptUrlForToken(rawToken: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(trailingSlash, "");
-  return `${base}/invite/${rawToken}`;
-}
 
 function asActionError(error: unknown): ClubsActionResult {
   if (error instanceof StaffIdentityError) {
@@ -74,7 +68,7 @@ export async function createClubWithCoordinator(
       actorUserId: gate.userId,
       name,
       email,
-      acceptUrlForToken,
+      acceptUrlForToken: staffInviteAcceptUrl,
     });
     revalidatePath("/clubs");
     revalidatePath(`/clubs/${result.club.id}`);
@@ -104,7 +98,7 @@ export async function inviteClubMember(
       clubId,
       email,
       role,
-      acceptUrlForToken,
+      acceptUrlForToken: staffInviteAcceptUrl,
     });
     revalidateClub(clubId);
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };
@@ -126,7 +120,7 @@ export async function resendClubInvitation(
       actor: { kind: "platform" },
       actorUserId: gate.userId,
       invitationId,
-      acceptUrlForToken,
+      acceptUrlForToken: staffInviteAcceptUrl,
     });
     revalidateClub(clubId);
     return { success: true, acceptUrl: result.emailIntent.acceptUrl };
