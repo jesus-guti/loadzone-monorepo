@@ -22,19 +22,9 @@ import {
   SidebarMenuItem,
 } from "@repo/design-system/components/sidebar";
 import { useState } from "react";
-import { nameInitials } from "@/lib/name-initials";
+import { avatarInitials } from "@/lib/name-initials";
 import { useAppShell } from "./app-shell-context";
 import { EditProfileDialog } from "./edit-profile-dialog";
-
-function getInitials(
-  name: string | null | undefined,
-  email: string | null
-): string {
-  const letters = name ? nameInitials(name) : "";
-  return letters.length > 0
-    ? letters
-    : (email?.slice(0, 2).toUpperCase() ?? "U");
-}
 
 function membershipRoleLabel(
   role: "COORDINATOR" | "STAFF" | "PLAYER" | null,
@@ -79,7 +69,7 @@ export function SidebarUserMenu() {
                       />
                     ) : null}
                     <AvatarFallback className="bg-bg-secondary font-semibold text-text-primary text-xs">
-                      {getInitials(user?.name, user?.email ?? null)}
+                      {avatarInitials(user?.name, user?.email ?? null)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">

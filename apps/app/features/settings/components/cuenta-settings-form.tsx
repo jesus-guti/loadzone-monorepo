@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
 import { useFieldDraft } from "@/components/use-field-draft";
-import { nameInitials } from "@/lib/name-initials";
+import { avatarInitials } from "@/lib/name-initials";
 import { useSettingsAutosave } from "../hooks/use-settings-autosave";
 import { ChangePasswordForm } from "./change-password-form";
 import { SettingsRow } from "./settings-row";
@@ -34,11 +34,6 @@ type CuentaSettingsFormProps = {
   readonly name: string | null;
   readonly imageUrl: string | null;
 };
-
-function getInitials(name: string | null, email: string): string {
-  const letters = name ? nameInitials(name) : "";
-  return letters.length > 0 ? letters : email.slice(0, 2).toUpperCase();
-}
 
 export function CuentaSettingsForm({
   teamId,
@@ -141,7 +136,7 @@ export function CuentaSettingsForm({
                   />
                 ) : null}
                 <AvatarFallback className="bg-bg-secondary font-semibold text-sm text-text-primary">
-                  {getInitials(nameValue || name, email)}
+                  {avatarInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
               <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1 text-text-secondary">
