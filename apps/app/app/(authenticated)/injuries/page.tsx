@@ -5,6 +5,7 @@ import { Header } from "@/components/layouts/header";
 import { TeamInjuriesList } from "@/features/injuries/components/team-injuries-list";
 import { getTeamInjuriesList } from "@/features/injuries/queries/get-team-injuries-list";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Lesiones | LoadZone",
@@ -18,7 +19,7 @@ const InjuriesPage = async () => {
 
   const todayCivil = toCivilDateString(
     new Date(),
-    staffContext.activeTeam.timezone || "Europe/Madrid"
+    resolveTeamTimeZone(staffContext.activeTeam.timezone)
   );
   const data = await getTeamInjuriesList(staffContext.activeTeam.id);
 

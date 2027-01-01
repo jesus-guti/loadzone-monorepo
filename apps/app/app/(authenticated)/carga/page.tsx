@@ -5,6 +5,7 @@ import { Header } from "@/components/layouts/header";
 import { loadMicrocycleSheet } from "@/features/carga/load-microcycle-sheet";
 import { MicrocycleComparisonView } from "@/features/carga/screen";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Carga interna | LoadZone",
@@ -17,7 +18,7 @@ export default async function CargaPage() {
   }
 
   const season = staffContext.activeSeason;
-  const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
   const today = toCivilDateString(new Date(), timeZone);
   const sheet = season
     ? await loadMicrocycleSheet(staffContext.activeTeam.id, season.id, timeZone)

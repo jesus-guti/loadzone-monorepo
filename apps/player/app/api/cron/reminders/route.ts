@@ -11,6 +11,7 @@ import {
   playerPushConsentSelect,
   resolvePlayerPushConsent,
 } from "@repo/database/reminder-consent";
+import { resolveTeamTimeZone } from "@repo/database/team-time";
 import {
   assertCanSendReminder,
   isAutomatedReminderDue,
@@ -296,8 +297,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       continue;
     }
 
-    const sessionTimeZone =
-      session.timezone || session.team.timezone || "Europe/Madrid";
+    const sessionTimeZone = resolveTeamTimeZone(
+      session.timezone || session.team.timezone
+    );
     const dueKinds: ReminderDispatchKind[] = [];
     const obligations = resolveDayObligations(
       [session.formAssignments.map((assignment) => assignment.fillMoment)],
@@ -336,7 +338,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     const sessionDay = toCivilDateString(session.startsAt, sessionTimeZone);
-    const teamTimeZone = session.team.timezone || "Europe/Madrid";
+    const teamTimeZone = resolveTeamTimeZone(session.team.timezone);
     const playersById = await loadReminderPlayers({
       playerIds,
       sessionId: session.id,

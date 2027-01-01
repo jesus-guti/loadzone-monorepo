@@ -25,6 +25,7 @@ import { TestEvolution } from "@/features/physical-tests/test-evolution";
 import { CopyTokenButton } from "@/features/players/components/copy-token-button";
 import { PlayerDetailShell } from "@/features/players/components/player-detail-shell";
 import { getCurrentStaffContext } from "@/lib/auth-context";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export const metadata: Metadata = {
   title: "Detalle jugador | LoadZone",
@@ -103,7 +104,7 @@ const PlayerDetailPage = async ({
     activeSeasonId: staffContext.activeSeason?.id ?? null,
   });
 
-  const teamTimezone = staffContext.activeTeam.timezone || "Europe/Madrid";
+  const teamTimezone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
   const todayCivil = toCivilDateString(new Date(), teamTimezone);
 
   const testResults = await loadTestResults({

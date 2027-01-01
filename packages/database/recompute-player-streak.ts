@@ -17,6 +17,7 @@ import {
   STREAK_RULES_START,
   toCivilDateString,
 } from "./recoverable-streak";
+import { resolveTeamTimeZone } from "./team-time";
 
 export type PersistStreakResult = RecoverableStreakResult & {
   readonly seasonId: string;
@@ -68,7 +69,7 @@ export async function recomputeAndPersistPlayerStreak(
     return null;
   }
 
-  const timeZone = player.team.timezone || "Europe/Madrid";
+  const timeZone = resolveTeamTimeZone(player.team.timezone);
   const todayCivil = toCivilDateString(new Date(), timeZone);
   const todayDate = civilDateToUtcMidnight(todayCivil);
   const season = await findSeasonForTeamOnDate(db, player.teamId, todayDate);

@@ -16,6 +16,7 @@ import { z } from "zod";
 import { actionFailure } from "@/lib/action-failure";
 import { getCurrentStaffContext } from "@/lib/auth-context";
 import { blankToNull } from "@/lib/blank-to-null";
+import { resolveTeamTimeZone } from "@/lib/team-timezone";
 
 export type InjuryActionResult = {
   success: boolean;
@@ -126,7 +127,7 @@ export async function createInjury(
     }
 
     const teamId = staffContext.activeTeam.id;
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
 
     const player = await database.player.findFirst({
       where: {
@@ -216,7 +217,7 @@ export async function updateInjury(
     }
 
     const teamId = staffContext.activeTeam.id;
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
 
     const existing = await database.injury.findFirst({
       where: { id: parsed.data.injuryId, teamId, ...injuryNotDeletedWhere },
@@ -295,7 +296,7 @@ export async function closeInjury(
     }
 
     const teamId = staffContext.activeTeam.id;
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
 
     const existing = await database.injury.findFirst({
       where: { id: parsed.data.injuryId, teamId, ...injuryNotDeletedWhere },
@@ -363,7 +364,7 @@ export async function reopenInjury(
     }
 
     const teamId = staffContext.activeTeam.id;
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
 
     const existing = await database.injury.findFirst({
       where: { id: parsed.data.injuryId, teamId, ...injuryNotDeletedWhere },
@@ -417,7 +418,7 @@ export async function deleteInjury(
     }
 
     const teamId = staffContext.activeTeam.id;
-    const timeZone = staffContext.activeTeam.timezone || "Europe/Madrid";
+    const timeZone = resolveTeamTimeZone(staffContext.activeTeam.timezone);
 
     const existing = await database.injury.findFirst({
       where: { id: parsed.data.injuryId, teamId, ...injuryNotDeletedWhere },
