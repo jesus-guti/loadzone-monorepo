@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@arcjet/next": "1.0.0-beta.15",
+    "@arcjet/next": "1.17.0",
     "@phosphor-icons/react": "^2.1.10",
     "@repo/design-system": "workspace:*",
     "@repo/internationalization": "workspace:*",
