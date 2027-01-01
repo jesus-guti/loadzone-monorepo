@@ -29,7 +29,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateCurrentUserProfile } from "@/actions/profile-actions";
 import { useFieldDraft } from "@/components/use-field-draft";
-import { nameInitials } from "@/lib/name-initials";
+import { avatarInitials } from "@/lib/name-initials";
 
 type EditProfileDialogProperties = {
   readonly email: string;
@@ -38,11 +38,6 @@ type EditProfileDialogProperties = {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 };
-
-function getInitials(name: string | null, email: string): string {
-  const letters = name ? nameInitials(name) : "";
-  return letters.length > 0 ? letters : email.slice(0, 2).toUpperCase();
-}
 
 export function EditProfileDialog({
   email,
@@ -123,7 +118,7 @@ export function EditProfileDialog({
                   />
                 ) : null}
                 <AvatarFallback className="bg-bg-secondary font-semibold text-lg text-text-primary">
-                  {getInitials(nameValue || name, email)}
+                  {avatarInitials(nameValue || name, email)}
                 </AvatarFallback>
               </Avatar>
               <span className="-right-1 -bottom-1 absolute rounded-full border border-border-secondary bg-bg-primary p-1.5 text-text-secondary shadow-sm transition-colors group-hover:text-text-primary">
