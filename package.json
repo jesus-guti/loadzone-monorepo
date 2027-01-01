@@ -60,6 +60,7 @@
       "@langchain/core>zod": "3.25.76",
       "@stripe/agent-toolkit>zod": "3.25.76",
       "agents>zod": "3.25.76",
+      "hast-util-raw>parse5": "^8.1.0",
       "parse5": "^7.2.1",
       "shadcn>zod": "3.25.76"
     },
